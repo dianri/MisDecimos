@@ -156,6 +156,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
    - Cada vez que el depositario registra la firma de custodia del décimo (ya sea mediante **Certificado Digital** o mediante **Firma Manuscrita**), el sistema notifica de forma automática y no bloqueante (`public.notifications`, tanto in-app como Web Push) a todos los partícipes activos (`ACEPTADA`, excluyendo al propio depositario y las participaciones `RENUNCIADA`/`CANCELADA`/`RECHAZADA`) con enlace directo a `?tab=certification`.
 7. **Precarga y Reemplazo de la Prueba Gráfica del Anverso:**
    - Si el décimo fue dado de alta mediante el escáner GS1-128, la fotografía capturada automáticamente del visor se precarga en `Certificación Legal` (con su `SHA-256`) y puede sustituirse libremente por el depositario mientras no haya firmado con Certificado Digital (`canReplaceCertificationPhoto`).
+8. **Aceptación Obligatoria de Términos y Condiciones (`CURRENT_TERMS_VERSION`):**
+   - Todo acceso por OTP en `LoginPage.tsx` requiere aceptar la versión vigente de **Términos y Condiciones de uso** (`2026-11-v1`, 7 apartados en `src/lib/termsAndConditions.ts`), persistiendo `terms_accepted_at` y `terms_version` en `public.profiles` al iniciar sesión y ofreciendo consulta permanente desde **Mi Perfil**.
 
 ---
 

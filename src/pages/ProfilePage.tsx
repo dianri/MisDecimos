@@ -21,6 +21,7 @@ import { usePwaInstall } from '../hooks/usePwaInstall'
 import { useModalBackHandler } from '../hooks/useModalBackHandler'
 import { useTheme, type ThemeMode } from '../context/ThemeContext'
 import { VersionBadge } from '../components/common/VersionBadge'
+import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
 import {
   Camera,
   User,
@@ -69,6 +70,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   // Subida de avatar y selector de origen
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isAvatarSheetOpen, setIsAvatarSheetOpen] = useState(false)
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
@@ -1027,8 +1029,30 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         )}
       </div>
 
+      {/* Acceso permanente a Términos y Condiciones de uso */}
+      <div className="text-center pt-1 pb-2">
+        <button
+          type="button"
+          onClick={() => setIsTermsModalOpen(true)}
+          className="text-xs font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#3A5245] dark:hover:text-[#C5A880] underline underline-offset-2 transition cursor-pointer"
+        >
+          Términos y Condiciones de uso
+          {profile?.terms_accepted_at
+            ? ` (aceptados el ${new Date(profile.terms_accepted_at).toLocaleDateString('es-ES')})`
+            : ''}
+        </button>
+      </div>
+
       {/* Píldora flotante de versión exclusiva de Mi Perfil */}
       <VersionBadge variant="floating" />
+
+      <TermsAndConditionsModal
+        isOpen={isTermsModalOpen}
+        onClose={() => setIsTermsModalOpen(false)}
+        readOnly
+        acceptedAt={profile?.terms_accepted_at}
+        acceptedVersion={profile?.terms_version}
+      />
 
       {/* Menú de Selección de Foto de Perfil (Action Sheet / Bottom Sheet) */}
       {isAvatarSheetOpen && (

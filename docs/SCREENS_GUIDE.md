@@ -38,8 +38,9 @@ flowchart TD
 ```
 
 ### Funcionalidad y Controles:
-1. **Introducción de Correo Electrónico:**
-   - Valida el formato del email y ejecuta `signInWithOtp({ email, options: { shouldCreateUser: true } })`.
+1. **Introducción de Correo Electrónico y Aceptación de Términos:**
+   - Valida el formato del email y exige marcar el *checkbox* **`He leído y acepto los Términos y Condiciones de uso`** antes de ejecutar `signInWithOtp({ email, options: { shouldCreateUser: true } })`.
+   - Al pulsar el enlace subrayado **`Términos y Condiciones de uso`**, abre `<TermsAndConditionsModal />` (`z-50`, integrado con `useModalBackHandler`) con los 7 apartados completos y botón **`Aceptar y cerrar`** que marca el check y guarda `CURRENT_TERMS_VERSION` (`2026-11-v1`) en `localStorage` (`misdecimos_terms_accepted_version`), autorrellenándolo en accesos posteriores del mismo dispositivo. Tras verificar OTP, `AuthContext` sincroniza `terms_accepted_at` y `terms_version` en `public.profiles`.
    - Si la URL de entrada contiene un parámetro de invitación `?invite=TOKEN` o `/invite/:token`, [`AuthContext.tsx`](../src/context/AuthContext.tsx) lo persiste en `sessionStorage` (`pending_invite_token`) para reanudar la reclamación inmediatamente tras autenticarse.
 2. **Entrada de Código OTP de 6 Dígitos:**
    - 6 inputs numéricos independientes con avance y retroceso automático de cursor (`focus`), soporte completo para pegar (*paste*) un código de 6 dígitos copiado del portapapeles.
@@ -359,5 +360,6 @@ flowchart TD
    - Tarjeta interactiva destacada con icono de escudo criptográfico (`ShieldCheck`), chevron indicador y texto explicativo *"Historial inmutable de movimientos, participaciones y premios"*. Al pulsar, navega fluidamente a `/auditoria`.
 6. **Cierre de Sesión:**
    - Botón *"Cerrar sesión"* con diseño accesible en rojo suave e icono `LogOut`, confirmación previa, estado de carga durante el proceso y ejecución de `signOut()`, limpiando el estado global y devolviendo al usuario a la pantalla de Login.
-7. **Décimos Archivados (`Décimos archivados (X)`):**
+7. **Décimos Archivados (`Décimos archivados (X)`) y Términos y Condiciones:**
    - Sección desplegable situada encima de `<VersionBadge />`. Muestra el número de décimos y participaciones archivadas, con acceso directo al detalle (`/billetes/:id`), botón **`Restaurar`** (`ArchiveRestore`, `min-h-[44px]`) que devuelve el décimo a la pantalla principal con el toast *"Décimo restaurado a tu pantalla principal."*, y botón **`Eliminar`** (`Trash2`, `min-h-[44px]`) visible solo para el propietario (`owner_id === user.id`) con confirmación previa.
+   - Debajo de los archivados (encima de `<VersionBadge />`), enlace discreto **`Términos y Condiciones de uso`** (mostrando la fecha de aceptación si consta en `profile.terms_accepted_at`) que abre `<TermsAndConditionsModal />` en modo solo lectura.
