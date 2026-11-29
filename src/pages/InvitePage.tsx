@@ -225,7 +225,7 @@ export const InvitePage: React.FC<InvitePageProps> = ({
               </div>
 
               <div className="text-center py-2">
-                <span className="text-xs text-gray-500 block mb-0.5">Número del décimo</span>
+                <span className="text-xs text-gray-500 block mb-0.5">Décimo Nº</span>
                 <span className="text-4xl font-extrabold font-mono tracking-wider text-gray-950">
                   {preview.number}
                 </span>
@@ -233,7 +233,7 @@ export const InvitePage: React.FC<InvitePageProps> = ({
 
               <div className="border-t border-lottery/15 pt-2 flex items-center justify-between text-[11px] text-gray-600">
                 <span>Compartido por: <strong>{preview.owner_name}</strong></span>
-                <span className="font-mono">PIN: {preview.short_code}</span>
+                <span className="font-mono">Ref. invitación: {preview.short_code}</span>
               </div>
             </div>
 

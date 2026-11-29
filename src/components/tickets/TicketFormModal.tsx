@@ -14,6 +14,12 @@ import {
   getSelectableDrawYears,
 } from '../../lib/drawDateSelector'
 import {
+  FIXED_TICKET_PRICE_EUROS,
+  FIXED_TICKET_PRICE_LABEL,
+  normalizeTicketField,
+  normalizeTicketNumbers,
+} from '../../lib/ticketFormHelper'
+import {
   X,
   Camera,
   Calendar,
@@ -31,7 +37,7 @@ export interface TicketFormModalProps {
   initialTab?: 'scanner' | 'manual'
   initialScannedData?: SelaeParsedTicket | null
   onClose: () => void
-  onCreated: (ticketId: string) => void
+  onCreated: (ticketId: string, ticketNumber?: string) => void
   onInviteScanned?: (inviteCode: string) => void
   onRequestScanner?: () => void
 }
@@ -80,9 +86,6 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
             setSelectedYear(extractYearFromIsoDate(initialScannedData.drawDate))
             setHasManualYearSelection(true)
           }
-          if (initialScannedData.ticketPrice) {
-            setTicketPrice(initialScannedData.ticketPrice.toFixed(2))
-          }
         } else {
           setScanSuccessBanner(null)
           setErrorMsg(
@@ -100,6 +103,11 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
         setIsScannerOpen(false)
         setErrorMsg(null)
         setScanSuccessBanner(null)
+        setNumber('')
+        setSerie('')
+        setFraccion('')
+        setBarcodeRaw(null)
+        setOrigin('MANUAL')
       }
     } else {
       setIsScannerOpen(false)
@@ -109,15 +117,14 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
 
   // Campos del décimo
   const [number, setNumber] = useState('')
-  const [serie, setSerie] = useState('001')
-  const [fraccion, setFraccion] = useState('01')
+  const [serie, setSerie] = useState('')
+  const [fraccion, setFraccion] = useState('')
   const [drawType, setDrawType] = useState<'NAVIDAD' | 'EL_NINO'>('NAVIDAD')
   const [drawName, setDrawName] = useState('Sorteo Extraordinario de Navidad')
   const [selectedYear, setSelectedYear] = useState<number>(() => getDefaultDrawYear('NAVIDAD'))
   const [hasManualYearSelection, setHasManualYearSelection] = useState(false)
   const drawDate = buildDrawDateIso(drawType, selectedYear)
   const selectableYears = getSelectableDrawYears(new Date().getFullYear(), selectedYear)
-  const [ticketPrice, setTicketPrice] = useState('20.00')
   const [barcodeRaw, setBarcodeRaw] = useState<string | null>(null)
   const [origin, setOrigin] = useState<'BARCODE_GS1' | 'MANUAL'>('MANUAL')
 
@@ -181,7 +188,6 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
         setSelectedYear(getDefaultDrawYear('EL_NINO'))
       }
     }
-    setTicketPrice('20.00')
 
     // Vincular plantilla correspondiente si existe
     const matched = templates.find((t) => t.draw_type === type)
@@ -225,7 +231,6 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
         setSelectedYear(extractYearFromIsoDate(parsed.drawDate))
         setHasManualYearSelection(true)
       }
-      if (parsed.ticketPrice) setTicketPrice(parsed.ticketPrice.toFixed(2))
     } else {
       setScanSuccessBanner(null)
       setErrorMsg(parsed.errorMessage || 'Código de barras no reconocido como décimo de Lotería Nacional')
@@ -237,23 +242,26 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
     e.preventDefault()
     setErrorMsg(null)
 
-    const cleanNumber = number.replace(/\D/g, '')
-    if (cleanNumber.length !== 5) {
-      setErrorMsg('El número del décimo debe tener exactamente 5 dígitos (00000 al 99999).')
+    const normalized = normalizeTicketNumbers({ number, serie, fraccion })
+    if (normalized.number.length !== 5) {
+      setErrorMsg('El número del décimo debe tener entre 1 y 5 dígitos (00000 al 99999).')
       return
     }
+    setNumber(normalized.number)
+    if (normalized.serie) setSerie(normalized.serie)
+    if (normalized.fraccion) setFraccion(normalized.fraccion)
 
     try {
       setIsLoading(true)
 
       const { data, error } = await supabase.rpc('create_ticket', {
-        p_number: cleanNumber,
-        p_serie: serie.trim() || '001',
-        p_fraccion: fraccion.trim() || '01',
+        p_number: normalized.number,
+        p_serie: normalized.serie || '001',
+        p_fraccion: normalized.fraccion || '01',
         p_draw_type: drawType,
         p_draw_name: drawName,
         p_draw_date: drawDate,
-        p_ticket_price: parseFloat(ticketPrice) || 20.0,
+        p_ticket_price: FIXED_TICKET_PRICE_EUROS,
         p_barcode_raw: barcodeRaw || undefined,
         p_template_id: selectedTemplateId || undefined,
         p_origin: origin,
@@ -274,7 +282,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
       }
 
       if (createdTicketId) {
-        onCreated(createdTicketId)
+        onCreated(createdTicketId, normalized.number)
         onClose()
       } else {
         throw new Error('No se recibió el identificador único del décimo creado en el sistema.')
@@ -380,29 +388,32 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
 
             {/* Número del Décimo (5 cifras) */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-700">
+              <label className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">
                 Número del décimo <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <input
                   type="text"
                   inputMode="numeric"
+                  pattern="[0-9]*"
                   required
                   maxLength={5}
-                  placeholder="49307"
+                  placeholder="05234"
                   value={number}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setNumber(e.target.value.replace(/\D/g, '').slice(0, 5))}
-                  className="w-full text-center tracking-widest text-2xl font-bold font-mono py-2.5 px-4 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lottery/20 focus:border-lottery text-gray-900 shadow-sm transition"
+                  onBlur={() => setNumber((prev) => normalizeTicketField(prev, 5))}
+                  className="w-full text-center tracking-widest text-2xl font-bold font-mono py-2.5 px-4 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
                 />
               </div>
-              <p className="text-[10px] text-gray-400 text-center">
-                Debe contener exactamente 5 dígitos (ej. 05234)
+              <p className="text-[10px] text-gray-400 dark:text-gray-500 text-center">
+                Hasta 5 dígitos; se completa con ceros a la izquierda (ej. 05234)
               </p>
             </div>
 
             {/* Selector de Sorteo (Exclusivo Navidad y El Niño) */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-700">Tipo de Sorteo</label>
+              <label className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">Tipo de Sorteo</label>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
                   { id: 'NAVIDAD', label: 'Navidad' },
@@ -414,8 +425,8 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                     onClick={() => handleDrawTypeChange(item.id as 'NAVIDAD' | 'EL_NINO')}
                     className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl border text-xs font-semibold transition text-center cursor-pointer ${
                       drawType === item.id
-                        ? 'border-[#C5A880] bg-[#C5A880]/20 text-[#1D1D1F] font-bold shadow-xs'
-                        : 'border-gray-200 hover:border-gray-300 text-gray-600 bg-white'
+                        ? 'border-[#C5A880] bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#F5F5F7] font-bold shadow-xs'
+                        : 'border-gray-200 dark:border-white/15 hover:border-gray-300 dark:hover:border-white/30 text-gray-600 dark:text-[#F5F5F7]/75 bg-white dark:bg-[#2C2C2E]'
                     }`}
                   >
                     <span>{item.label}</span>
@@ -427,31 +438,39 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
             {/* Serie y Fracción */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-gray-700">Serie</label>
+                <label className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">Serie</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 dark:text-gray-500">
                     <Layers className="h-3.5 w-3.5" />
                   </div>
                   <input
                     type="text"
-                    maxLength={5}
-                    placeholder="115"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={3}
+                    placeholder="001"
                     value={serie}
-                    onChange={(e) => setSerie(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 text-xs font-mono rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lottery/20 focus:border-lottery"
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => setSerie(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                    onBlur={() => setSerie((prev) => normalizeTicketField(prev, 3))}
+                    className="w-full pl-8 pr-3 py-2 text-xs font-mono rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-gray-700">Fracción</label>
+                <label className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">Fracción</label>
                 <input
                   type="text"
-                  maxLength={5}
-                  placeholder="03"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={2}
+                  placeholder="01"
                   value={fraccion}
-                  onChange={(e) => setFraccion(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lottery/20 focus:border-lottery"
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => setFraccion(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                  onBlur={() => setFraccion((prev) => normalizeTicketField(prev, 2))}
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition"
                 />
               </div>
             </div>
@@ -459,12 +478,12 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
             {/* Fecha e Importe */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-gray-700">Fecha del Sorteo</label>
-                <div className="relative w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-lottery/20 focus-within:border-lottery text-gray-900 flex items-center justify-between transition">
+                <label className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">Fecha del Sorteo</label>
+                <div className="relative w-full px-3 py-2 text-xs rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] focus-within:bg-white dark:focus-within:bg-[#2C2C2E] focus-within:ring-2 focus-within:ring-[#C5A880]/40 focus-within:border-[#C5A880] text-gray-900 dark:text-white flex items-center justify-between transition">
                   <span className="tabular-nums font-medium">
                     {formatDrawDateDisplay(drawType, selectedYear)}
                   </span>
-                  <Calendar className="h-3.5 w-3.5 text-gray-500 shrink-0 pointer-events-none" />
+                  <Calendar className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400 shrink-0 pointer-events-none" />
                   <select
                     aria-label="Año del sorteo"
                     value={selectedYear}
@@ -472,7 +491,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                       setSelectedYear(Number(e.target.value))
                       setHasManualYearSelection(true)
                     }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer bg-white dark:bg-[#1D1D1F] text-gray-900 dark:text-white"
                   >
                     {selectableYears.map((yearOption) => (
                       <option key={yearOption} value={yearOption}>
@@ -484,16 +503,18 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-gray-700">Precio (€)</label>
+                <label className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">Precio (€)</label>
                 <input
-                  type="number"
-                  step="0.50"
-                  min="1"
-                  max="100"
-                  value={ticketPrice}
-                  onChange={(e) => setTicketPrice(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lottery/20 focus:border-lottery"
+                  type="text"
+                  readOnly
+                  disabled
+                  value={FIXED_TICKET_PRICE_LABEL}
+                  aria-label="Precio oficial fijo por décimo"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-gray-200 dark:border-white/15 bg-gray-100 dark:bg-[#2C2C2E]/80 text-gray-700 dark:text-white/80 cursor-not-allowed"
                 />
+                <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                  Importe oficial fijo por décimo
+                </p>
               </div>
             </div>
           </div>
@@ -502,7 +523,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
           <div className="shrink-0 border-t border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1D1D1F] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <button
                 type="submit"
-                disabled={isLoading || number.length !== 5}
+                disabled={isLoading || number.replace(/\D/g, '').length === 0}
                 className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold shadow-sm active:scale-98 transition disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
               >
                 {isLoading ? (

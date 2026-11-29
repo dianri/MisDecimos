@@ -44,10 +44,12 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [warningMsg, setWarningMsg] = useState<string | null>(null)
+  const [showProximityHint, setShowProximityHint] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
 
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null)
   const warningTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const proximityTimerRef = useRef<NodeJS.Timeout | null>(null)
   const sessionGenerationRef = useRef(0)
   const isTransitioningRef = useRef(false)
   const readerId = useRef(`mc-scanner-${Math.random().toString(36).substring(7)}`).current
@@ -98,12 +100,37 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
     }
   }, [readerId])
 
-  // Limpiar temporizador al desmontar
+  // Limpiar temporizadores al desmontar
   useEffect(() => {
     return () => {
       if (warningTimerRef.current) clearTimeout(warningTimerRef.current)
+      if (proximityTimerRef.current) clearTimeout(proximityTimerRef.current)
     }
   }, [])
+
+  // Temporizador de 4,5 s sin lectura mientras la cámara está activa
+  useEffect(() => {
+    if (proximityTimerRef.current) {
+      clearTimeout(proximityTimerRef.current)
+      proximityTimerRef.current = null
+    }
+
+    if (isOpen && !isInitializing && !errorMsg && !warningMsg) {
+      setShowProximityHint(false)
+      proximityTimerRef.current = setTimeout(() => {
+        setShowProximityHint(true)
+      }, 4500)
+    } else {
+      setShowProximityHint(false)
+    }
+
+    return () => {
+      if (proximityTimerRef.current) {
+        clearTimeout(proximityTimerRef.current)
+        proximityTimerRef.current = null
+      }
+    }
+  }, [isOpen, isInitializing, errorMsg, warningMsg])
 
   // 3. Manejar lectura exitosa con clasificación polimórfica y detención limpia
   const handleSuccess = useCallback(
@@ -122,7 +149,9 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
       // Código válido (TICKET o INVITE): limpiar avisos y liberar cámara antes de invocar callback
       setWarningMsg(null)
+      setShowProximityHint(false)
       if (warningTimerRef.current) clearTimeout(warningTimerRef.current)
+      if (proximityTimerRef.current) clearTimeout(proximityTimerRef.current)
 
       await forceReleaseCamera()
       onScanSuccessRef.current(decodedText)
@@ -331,6 +360,16 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+            </div>
+          )}
+
+          {/* Aviso de proximidad tras 4,5 s sin lectura */}
+          {showProximityHint && !warningMsg && !errorMsg && (
+            <div className="absolute top-4 inset-x-4 z-20 flex items-center gap-2 p-3 bg-[#1D1D1F]/90 border border-[#7AA38D]/50 text-[#F5F5F7] text-[11px] leading-snug rounded-xl shadow-lg backdrop-blur-xs animate-in fade-in slide-in-from-top-2 duration-200">
+              <AlertCircle className="h-4 w-4 text-[#7AA38D] shrink-0" />
+              <span className="flex-1">
+                Acerca el móvil al código de barras del décimo dentro del recuadro y asegúrate de tener buena luz.
+              </span>
             </div>
           )}
 

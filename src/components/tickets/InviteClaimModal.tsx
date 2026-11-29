@@ -198,7 +198,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
             >
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  Código de invitación (6 dígitos o token)
+                  Código de invitación (6 dígitos)
                 </label>
                 <input
                   type="text"
@@ -207,8 +207,11 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                   placeholder="Ej. 493072"
                   value={code}
                   onChange={(e) => setCode(e.target.value.trim())}
-                  className="w-full text-center tracking-widest text-xl font-bold font-mono py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-[#1D1D1F] dark:text-[#F5F5F7] shadow-sm transition"
+                  className="w-full text-center tracking-widest text-xl font-bold font-mono py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
                 />
+                <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
+                  No es el número del décimo; introduce el código de 6 caracteres que te ha enviado el propietario.
+                </p>
               </div>
 
               <div className="flex gap-2 pt-2">
@@ -255,10 +258,10 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
 
                 <div className="text-center py-2.5 bg-white dark:bg-[#1D1D1F] rounded-xl border border-[#1D1D1F]/[0.06] dark:border-[#F5F5F7]/[0.08] shadow-xs">
                   <p className="text-[10px] font-bold tracking-widest text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 uppercase">
-                    Número
+                    Décimo Nº
                   </p>
                   <p className="text-2xl font-black tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {preview.number}
+                    Décimo Nº {preview.number}
                   </p>
                 </div>
 
@@ -284,6 +287,11 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                       {preview.draw_date}
                     </span>
                   </p>
+                  {preview.short_code && (
+                    <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 font-mono">
+                      Ref. invitación: {preview.short_code}
+                    </p>
+                  )}
                   {preview.label && (
                     <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 italic">
                       Etiqueta: {preview.label}
