@@ -520,7 +520,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
           {/* Texto Central */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
-            <span className="text-2xl font-black text-[#3A5245] dark:text-[#C5A880] tracking-tight tabular-nums">
+            <span className="text-xl sm:text-2xl font-black text-[#3A5245] dark:text-[#C5A880] tracking-tight tabular-nums break-words">
               {ownerPct}%
             </span>
             <span className="text-[10px] font-semibold text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
@@ -613,7 +613,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             </div>
 
             <div className="text-right">
-              <span className="text-base font-extrabold tabular-nums text-[#3A5245] dark:text-[#C5A880]">
+              <span className="text-sm sm:text-base font-extrabold tabular-nums text-[#3A5245] dark:text-[#C5A880] break-words">
                 {ownerShare.percentage}%
               </span>
               {prizeAmountCents > 0 ? (
@@ -709,7 +709,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <span className="text-base font-bold tabular-nums text-[#1D1D1F] dark:text-[#C5A880]">
+                    <span className="text-sm sm:text-base font-bold tabular-nums text-[#1D1D1F] dark:text-[#C5A880] break-words">
                       {share.percentage}%
                     </span>
                     {prizeAmountCents > 0 ? (

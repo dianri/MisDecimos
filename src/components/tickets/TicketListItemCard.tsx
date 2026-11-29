@@ -1,7 +1,11 @@
 import React from 'react'
 import type { Database } from '../../types/database.types'
 import { Banknote, Clover, Calendar, Share2, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
-import { formatDrawLabel, resolveTicketCardPresentation } from '../../lib/ticketCardHelper'
+import {
+  formatDrawLabel,
+  resolvePrizeBannerTypography,
+  resolveTicketCardPresentation,
+} from '../../lib/ticketCardHelper'
 import type { TicketSealStatus } from '../../lib/legalAuditHelper'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
@@ -69,6 +73,9 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
 
   const primaryTextClass = 'text-[#1D1D1F] dark:text-[#F5F5F7]'
 
+  const userPrizeCents = Math.round((ticket.prize_amount_cents * userPercentage) / 100)
+  const prizeTypography = resolvePrizeBannerTypography(userPrizeCents)
+
   return (
     <div
       onClick={(e) => {
@@ -110,18 +117,27 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
 
       {/* Barra de resultado tras comprobar el sorteo */}
       {isPrized ? (
-        <div className="bg-[#3A5245] text-[#FFFFFF] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="bg-[#3A5245] text-[#FFFFFF] rounded-2xl px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <Banknote className="w-5 h-5 shrink-0 text-[#C5A880]" />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               {isUserActive ? (
                 <>
-                  <p className="text-[15px] sm:text-base font-black tabular-nums leading-tight text-[#FFFFFF] whitespace-nowrap">
-                    Has ganado <span className="whitespace-nowrap">{userPrizeFormatted}</span>
-                  </p>
+                  {prizeTypography.isStacked ? (
+                    <>
+                      <p className={`${prizeTypography.prefixClass} text-[#FFFFFF]`}>Has ganado</p>
+                      <p className={`${prizeTypography.amountClass} text-[#FFFFFF] truncate`}>
+                        {userPrizeFormatted}
+                      </p>
+                    </>
+                  ) : (
+                    <p className={`${prizeTypography.amountClass} text-[#FFFFFF]`}>
+                      Has ganado <span className="tabular-nums">{userPrizeFormatted}</span>
+                    </p>
+                  )}
                   {isShared && (
                     <p className="text-[11px] text-[#FFFFFF]/75 truncate">
-                      De un total de <span className="whitespace-nowrap">{totalPrizeFormatted}</span>
+                      De un total de <span className="tabular-nums">{totalPrizeFormatted}</span>
                     </p>
                   )}
                 </>

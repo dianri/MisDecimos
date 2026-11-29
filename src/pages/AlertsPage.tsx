@@ -146,8 +146,17 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
       return
     }
 
+    const meta = (notif.metadata as Record<string, unknown> | null) || null
+    const isCertificationTarget =
+      notif.type === 'CUSTODY_SIGN_REQUEST' ||
+      meta?.tab === 'certification' ||
+      (typeof notif.action_url === 'string' && notif.action_url.includes('tab=certification'))
+
     if (targetTicketId && onSelectTicket) {
-      onSelectTicket(targetTicketId)
+      onSelectTicket(
+        targetTicketId,
+        isCertificationTarget ? { state: { openTab: 'certificacion' } } : undefined
+      )
     }
   }
 

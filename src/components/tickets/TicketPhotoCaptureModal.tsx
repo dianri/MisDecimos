@@ -171,7 +171,7 @@ export const TicketPhotoCaptureModal: React.FC<TicketPhotoCaptureModalProps> = (
                 <span className="absolute -bottom-0.5 -left-0.5 h-4 w-4 border-b-2 border-l-2 border-[#7AA38D] rounded-bl-xl" />
                 <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 border-b-2 border-r-2 border-[#7AA38D] rounded-br-xl" />
                 <span className="absolute -top-9 inset-x-0 text-center text-[11px] font-medium text-[#F5F5F7]/90 tracking-wide px-2 leading-tight">
-                  Encuadra el anverso completo del décimo
+                  Encuadra el anverso (cara frontal donde se ve el número) completo del décimo
                 </span>
               </div>
             </div>
