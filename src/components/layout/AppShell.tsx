@@ -5,6 +5,8 @@ import { safeImageUrl } from '../../lib/sanitize'
 import { useAndroidBackNavigation, parseRouteFromPath } from '../../hooks/useAndroidBackNavigation'
 import { usePushPermissionPrompt } from '../../hooks/usePushPermissionPrompt'
 import { usePwaInstallPrompt } from '../../hooks/usePwaInstallPrompt'
+import { usePwaInstall } from '../../hooks/usePwaInstall'
+import { buildAppSharePayload } from '../../lib/shareHelper'
 import { PwaInstallBanner } from '../pwa/PwaInstallBanner'
 import { PushPermissionModal } from '../pwa/PushPermissionModal'
 import { syncPushSubscription } from '../../lib/pushNotifications'
@@ -13,7 +15,7 @@ import { TicketDetailPage } from '../../pages/TicketDetailPage'
 import { AlertsPage } from '../../pages/AlertsPage'
 import { AuditPage } from '../../pages/AuditPage'
 import { ProfilePage } from '../../pages/ProfilePage'
-import { Bell, User as UserIcon, LogOut, BellOff, X } from 'lucide-react'
+import { Bell, User as UserIcon, LogOut, BellOff, X, Share2, CheckCircle2 } from 'lucide-react'
 import {
   resolveAlertDotPriority,
   getAlertDotColorClass,
@@ -40,6 +42,41 @@ export const AppShell: React.FC = () => {
   // Estado del modal de push para coordinar exclusividad mutua con el instalador PWA
   const [isPushModalOpen, setIsPushModalOpen] = useState(false)
   const [homeResetCounter, setHomeResetCounter] = useState(0)
+  const [shareToastMsg, setShareToastMsg] = useState<string | null>(null)
+  const { isStandalone } = usePwaInstall()
+
+  const handleShareApp = async () => {
+    const payload = buildAppSharePayload()
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: payload.title,
+          text: payload.text,
+          url: payload.url,
+        })
+        return
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload.clipboardText)
+        setShareToastMsg('Enlace de MisDécimos copiado al portapapeles para compartir.')
+      }
+    } catch (err) {
+      console.warn('No se pudo copiar el enlace de la app al portapapeles:', err)
+    }
+  }
+
+  useEffect(() => {
+    if (!shareToastMsg) return
+    const t = window.setTimeout(() => setShareToastMsg(null), 3000)
+    return () => clearTimeout(t)
+  }, [shareToastMsg])
 
   // Instalador y guía PWA multiplataforma (evita solapamiento con modal push o detalle de ticket)
   const pwaPrompt = usePwaInstallPrompt({
@@ -229,30 +266,46 @@ export const AppShell: React.FC = () => {
             </button>
           </div>
 
-          {/* Derecha: Campana de Notificaciones / Alertas */}
-          <button
-            type="button"
-            onClick={() => navigateTo({ tab: 'alertas', ticketId: null })}
-            aria-label="Abrir notificaciones"
-            title="Notificaciones"
-            className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 cursor-pointer shrink-0 ${
-              isAlertsActive
-                ? 'bg-[#1D1D1F] text-[#F5F5F7] dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
-                : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
-            }`}
-          >
-            <Bell
-              className="w-5 h-5"
-              strokeWidth={1.75}
-              fill={isAlertsActive ? 'currentColor' : 'none'}
-            />
-            {alertDotPriority && (
-              <span
-                aria-label="Alertas sin leer"
-                className={`absolute top-2 right-2 w-[8px] h-[8px] rounded-full ${alertDotColorClass} ring-2 ring-white dark:ring-[#1D1D1F]`}
-              />
+          {/* Derecha: Compartir App (solo standalone) + Campana de Notificaciones / Alertas */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isStandalone && (
+              <button
+                type="button"
+                onClick={() => {
+                  void handleShareApp()
+                }}
+                aria-label="Compartir aplicación"
+                title="Compartir MisDécimos"
+                className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 cursor-pointer shrink-0"
+              >
+                <Share2 className="w-5 h-5" strokeWidth={1.75} />
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo({ tab: 'alertas', ticketId: null })}
+              aria-label="Abrir notificaciones"
+              title="Notificaciones"
+              className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 cursor-pointer shrink-0 ${
+                isAlertsActive
+                  ? 'bg-[#1D1D1F] text-[#F5F5F7] dark:bg-[#F5F5F7] dark:text-[#1D1D1F]'
+                  : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+              }`}
+            >
+              <Bell
+                className="w-5 h-5"
+                strokeWidth={1.75}
+                fill={isAlertsActive ? 'currentColor' : 'none'}
+              />
+              {alertDotPriority && (
+                <span
+                  aria-label="Alertas sin leer"
+                  className={`absolute top-2 right-2 w-[8px] h-[8px] rounded-full ${alertDotColorClass} ring-2 ring-white dark:ring-[#1D1D1F]`}
+                />
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -359,7 +412,19 @@ export const AppShell: React.FC = () => {
         </div>
       )}
 
-      {/* 8. Toast flotante de confirmación de salida en Android */}
+      {/* 8. Toast de confirmación al copiar enlace de MisDécimos */}
+      {shareToastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 inset-x-4 max-w-sm mx-auto z-50 px-4 py-3 bg-[#3A5245] text-white text-xs font-semibold rounded-[20px] shadow-2xl border border-[#3A5245] flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 duration-200"
+        >
+          <CheckCircle2 className="h-4 w-4 text-[#C5A880] shrink-0" />
+          <span>{shareToastMsg}</span>
+        </div>
+      )}
+
+      {/* 9. Toast flotante de confirmación de salida en Android */}
       {showExitToast && (
         <div
           role="status"
