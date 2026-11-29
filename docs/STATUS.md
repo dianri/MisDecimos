@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.1.0` (Producción Estable · Instalación PWA en Login y Encadenamiento Android)  
+**Versión Actual:** `1.2.0` (Producción Estable · UX de Alta de Décimos, Diálogo Post-Alta y Escáner con Proximidad)  
 **Última Actualización:** 2026-11-29  
-**Rama de Producción:** `main` (Tag `v1.1.0`)  
+**Rama de Producción:** `main` (Tag `v1.2.0`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -28,5 +28,5 @@
 
 ## 📋 Backlog / Pendientes Actuales
 
-- Sin bloqueantes abiertos en producción (`v1.1.0`).
+- Sin bloqueantes abiertos en producción (`v1.2.0`).
 - Mantenimiento continuo de cobertura unitaria pura (`npm test`) y sincronización documental automática en cada PR/merge hacia `develop`.
