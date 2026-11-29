@@ -5,6 +5,7 @@ import type { Database } from '../../types/database.types'
 import type { OwnershipShare, PendingInvite } from './OwnershipBreakdownCard'
 import { CertificateSignModal } from './CertificateSignModal'
 import { TicketPhotoCaptureModal } from './TicketPhotoCaptureModal'
+import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import {
   HandwrittenSignatureTab,
   type TicketHandwrittenSignatureRow,
@@ -40,6 +41,7 @@ import {
   ChevronDown,
   LogOut,
   Bell,
+  X,
 } from 'lucide-react'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
@@ -82,6 +84,13 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
   const [photoSha256, setPhotoSha256] = useState<string | null>(null)
   const [certPhotoSignedUrl, setCertPhotoSignedUrl] = useState<string | null>(null)
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false)
+  const [isPhotoFullscreenOpen, setIsPhotoFullscreenOpen] = useState(false)
+
+  useModalBackHandler({
+    isOpen: isPhotoFullscreenOpen,
+    onClose: () => setIsPhotoFullscreenOpen(false),
+    modalKey: 'ticket_photo_fullscreen',
+  })
   const galleryInputRef = useRef<HTMLInputElement | null>(null)
 
   const [signModalMode, setSignModalMode] = useState<
@@ -750,13 +759,18 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               </span>
             )}
           </div>
-          <div className="rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.02]">
+          <button
+            type="button"
+            onClick={() => setIsPhotoFullscreenOpen(true)}
+            aria-label="Ver fotografía del anverso a pantalla completa"
+            className="w-full block rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.02] cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]"
+          >
             <img
               src={sharedPhotoUrl}
               alt="Anverso del décimo"
-              className="w-full max-h-56 object-contain"
+              className="w-full max-h-80 sm:max-h-96 object-cover rounded-xl"
             />
-          </div>
+          </button>
           {!certification && isOwner && !existingPhotoPath && (
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -1161,6 +1175,32 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
         onPhotoCaptured={(file) => handlePhotoSelected(file)}
         onPickFromGallery={() => galleryInputRef.current?.click()}
       />
+
+      {/* Modal de inspección a pantalla completa de la foto del anverso */}
+      {isPhotoFullscreenOpen && sharedPhotoUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Fotografía del anverso del décimo a pantalla completa"
+          onClick={() => setIsPhotoFullscreenOpen(false)}
+          className="fixed inset-0 z-[70] bg-black/95 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setIsPhotoFullscreenOpen(false)}
+            aria-label="Cerrar vista completa"
+            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={sharedPhotoUrl}
+            alt="Anverso del décimo a pantalla completa"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-full object-contain rounded-lg"
+          />
+        </div>
+      )}
 
       {/* Modal unificado de firma digital */}
       <CertificateSignModal
