@@ -105,8 +105,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   2. **Sorteo de El Niño (`EL_NINO`):** Sorteo celebrado el 6 de enero, precio oficial 20,00 € por décimo.
   *(Quedan expresamente excluidos los sorteos ordinarios de jueves y sábados para focalizar la experiencia en custodia compartida de sorteos extraordinarios).*
 - **Captura y Prueba Gráfica en Certificación Legal:**
-  - El alta de décimos en el listado se realiza mediante **Código de Barras GS1-128 / Code-128** o **Entrada Manual Asistida** (sin subida libre de fotos en el alta).
-  - No obstante, dentro de la pestaña **Certificación Legal**, el depositario **sí** puede capturar o adjuntar la **fotografía del anverso del décimo** como prueba gráfica vinculada mediante huella criptográfica `SHA-256` (almacenada en el bucket privado `ticket-certifications` y compartida entre **Certificado Digital** y **Firma Manuscrita**, ocultando los botones de captura en cuanto ya existe una imagen asociada).
+  - El alta de décimos en el listado se realiza mediante **Código de Barras GS1-128 / Code-128** o **Entrada Manual Asistida**. Al escanear un décimo válido con la cámara, el escáner captura automáticamente el fotograma completo del visor (ancho máx. 1280 px, huella `SHA-256`) y lo precarga en el bucket privado `ticket-certifications` para **Certificación Legal** sin bloquear el alta si fallase.
+  - Dentro de la pestaña **Certificación Legal**, la fotografía del anverso es compartida entre **Certificado Digital** y **Firma Manuscrita**, manteniendo activos **`Repetir foto`** y **`Elegir otro archivo`** para el depositario mientras no exista certificación digital (`!certification`).
 - **Renderizado del Boleto Realista y Sello Digital (`<RealisticTicketCard />`):** La interfaz web utiliza el motor vectorial hiperrealista nativo (con orla guilloché, capilla artística con **`SELLO DIGITAL`** interactivo —`SIN FIRMAR` o `FIRMADO` como acceso directo a `Certificación Legal`—, tipografía matricial y código GS1-128), asegurando renderizado instantáneo y fallback anti-imagen rota sin errores 404. El disparador oculto de 5 pulsaciones del modo simulación de premios (solo propietario) reside en el recuadro **`NÚMERO / SERIE / FRACCIÓN`**.
 
 ---
@@ -154,6 +154,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
    - Incluye: **Sección 1** (datos del décimo, fotografía del anverso y `SHA-256`), **Sección 2** (certificación digital del depositario o aviso de acuerdo privado manuscrito), **Sección 3** (cuadro con participaciones `ACTIVA`, invitaciones `SIN RECLAMAR` y `RENUNCIADA` a 0%, priorizando la identidad del certificado digital) y **Sección 4** (anexo cronológico inmutable en español con `PARTICIPATION_ACCEPTED`, firmas y renuncias, huellas `SHA-256` e imágenes PNG de las firmas manuscritas incrustadas inline en orden temporal).
 6. **Notificación Automática de Custodia a Partícipes (`CUSTODY_CERTIFIED`):**
    - Cada vez que el depositario registra la firma de custodia del décimo (ya sea mediante **Certificado Digital** o mediante **Firma Manuscrita**), el sistema notifica de forma automática y no bloqueante (`public.notifications`, tanto in-app como Web Push) a todos los partícipes activos (`ACEPTADA`, excluyendo al propio depositario y las participaciones `RENUNCIADA`/`CANCELADA`/`RECHAZADA`) con enlace directo a `?tab=certification`.
+7. **Precarga y Reemplazo de la Prueba Gráfica del Anverso:**
+   - Si el décimo fue dado de alta mediante el escáner GS1-128, la fotografía capturada automáticamente del visor se precarga en `Certificación Legal` (con su `SHA-256`) y puede sustituirse libremente por el depositario mientras no haya firmado con Certificado Digital (`canReplaceCertificationPhoto`).
 
 ---
 

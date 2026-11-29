@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.5.0] - 2026-11-30
+
+### Added
+- **Captura automática de fotografía del anverso al escanear un décimo (`BarcodeScannerModal.tsx`, `TicketFormModal.tsx`, `TicketsPage.tsx`, `LegalCertificationTab.tsx`, `scannedPhotoHelper.ts`):**
+  - Al leer un código de barras SELAE válido (`kind === 'TICKET'`), `BarcodeScannerModal` captura el fotograma completo del visor antes de liberar la cámara (`computeViewfinderCropRect`, ancho máx. 1280 px, JPEG 0.85, huella `SHA-256` por Web Crypto API) sin bloquear el flujo si falla.
+  - Al guardar con `create_ticket`, `TicketFormModal` sube de forma no bloqueante la imagen al bucket privado `ticket-certifications` (`anverso-scan-<ts>-<sha256>.jpg`).
+  - `LegalCertificationTab` y `HandwrittenSignatureTab` cargan automáticamente la foto capturada y su `SHA-256`, manteniendo activos **`Repetir foto`** y **`Elegir otro archivo`** para el propietario mientras no exista certificación digital (`!certification`).
+- **Tests y documentación:** añadido `src/lib/__tests__/scannedPhotoHelper.test.ts` (tests unitarios puros sin `jsdom`) y actualizados `docs/SCREENS_GUIDE.md` y `docs/BUSINESS_RULES.md`.
+
 ## [1.4.0] - 2026-11-29
 
 ### Added
