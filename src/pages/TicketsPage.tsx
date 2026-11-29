@@ -7,6 +7,7 @@ import { SwipeableTicketCard } from '../components/tickets/SwipeableTicketCard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { InviteClaimModal } from '../components/tickets/InviteClaimModal'
 import { BarcodeScannerModal } from '../components/tickets/BarcodeScannerModal'
+import type { ScannedTicketPhoto } from '../lib/scannedPhotoHelper'
 import { parseSelaeBarcode, type SelaeParsedTicket } from '../lib/selaeBarcodeParser'
 import { classifyScannedPayload } from '../lib/scanPayloadClassifier'
 import { useSearchParams } from '../hooks/useSearchParams'
@@ -78,6 +79,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [addTicketInitialTab, setAddTicketInitialTab] = useState<'scanner' | 'manual'>('manual')
   const [isTicketScannerOpen, setIsTicketScannerOpen] = useState(false)
   const [scannedTicketData, setScannedTicketData] = useState<SelaeParsedTicket | null>(null)
+  const [scannedTicketPhoto, setScannedTicketPhoto] = useState<ScannedTicketPhoto | null>(null)
   const [createdTicketModal, setCreatedTicketModal] = useState<{ id: string; number: string } | null>(null)
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
 
@@ -160,21 +162,27 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   }, [])
 
   // Manejar escaneo inteligente unificado (décimos 1D o invitaciones QR)
-  const handleUnifiedBarcodeScanned = (rawCode: string) => {
+  const handleUnifiedBarcodeScanned = (
+    rawCode: string,
+    scannedPhoto?: ScannedTicketPhoto | null
+  ) => {
     setIsTicketScannerOpen(false)
     setIsQrScannerOpen(false)
 
     const classified = classifyScannedPayload(rawCode)
     if (classified.kind === 'INVITE') {
+      setScannedTicketPhoto(null)
       setClaimInitialCode(classified.inviteCodeOrToken)
       setIsClaimModalOpen(true)
     } else if (classified.kind === 'TICKET') {
       setScannedTicketData(classified.parsed)
+      setScannedTicketPhoto(scannedPhoto ?? null)
       setAddTicketInitialTab('manual')
       setIsAddTicketOpen(true)
     } else {
       const parsed = parseSelaeBarcode(rawCode)
       setScannedTicketData(parsed)
+      setScannedTicketPhoto(scannedPhoto ?? null)
       setAddTicketInitialTab('manual')
       setIsAddTicketOpen(true)
     }
@@ -707,9 +715,11 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         isOpen={isAddTicketOpen}
         initialTab={addTicketInitialTab}
         initialScannedData={scannedTicketData}
+        initialScannedPhoto={scannedTicketPhoto}
         onClose={() => {
           setIsAddTicketOpen(false)
           setScannedTicketData(null)
+          setScannedTicketPhoto(null)
         }}
         onCreated={(newTicketId, createdNumber) => {
           loadTickets()
@@ -740,6 +750,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         onManualEntry={() => {
           setIsTicketScannerOpen(false)
           setScannedTicketData(null)
+          setScannedTicketPhoto(null)
           setAddTicketInitialTab('manual')
           setIsAddTicketOpen(true)
         }}

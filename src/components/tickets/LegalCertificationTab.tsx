@@ -26,6 +26,11 @@ import {
 } from '../../lib/handwrittenCustody'
 import { buildCustodySignedNotifications } from '../../lib/custodyNotifications'
 import {
+  canReplaceCertificationPhoto,
+  computeBlobSha256Hex,
+  extractSha256FromScannedPhotoName,
+} from '../../lib/scannedPhotoHelper'
+import {
   ShieldCheck,
   Lock,
   Unlock,
@@ -84,6 +89,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
   const [photoSha256, setPhotoSha256] = useState<string | null>(null)
   const [certPhotoSignedUrl, setCertPhotoSignedUrl] = useState<string | null>(null)
+  const [scannedStoragePhotoPath, setScannedStoragePhotoPath] = useState<string | null>(null)
+  const [scannedStoragePhotoSha256, setScannedStoragePhotoSha256] = useState<string | null>(null)
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false)
   const [isPhotoFullscreenOpen, setIsPhotoFullscreenOpen] = useState(false)
 
@@ -132,17 +139,64 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
     [certification, acceptedThirdPartyCount]
   )
 
-  const existingPhotoPath =
+  const dbPhotoPath =
     certification?.photo_path ||
     handwrittenSignatures.find((h) => h.photo_path)?.photo_path ||
     null
+  const existingPhotoPath = dbPhotoPath || scannedStoragePhotoPath || null
   const sharedPhotoSha256 =
     photoSha256 ||
     certification?.photo_sha256 ||
     handwrittenSignatures.find((h) => h.photo_sha256)?.photo_sha256 ||
+    scannedStoragePhotoSha256 ||
     null
   const sharedPhotoUrl = photoPreviewUrl || certPhotoSignedUrl
   const hasCapturedPhoto = Boolean(sharedPhotoUrl)
+
+  // Buscar foto precargada del escáner en Storage si aún no hay registro en certificación ni manuscrita
+  useEffect(() => {
+    let active = true
+    if (dbPhotoPath) {
+      setScannedStoragePhotoPath(null)
+      setScannedStoragePhotoSha256(null)
+      return
+    }
+
+    const folderPath = `${ticket.owner_id}/${ticket.id}`
+    supabase.storage
+      .from('ticket-certifications')
+      .list(folderPath, { limit: 20, sortBy: { column: 'created_at', order: 'desc' } })
+      .then(async ({ data }) => {
+        if (!active || !data || data.length === 0) return
+        const scanFile = data.find((f) => f.name.startsWith('anverso-scan-'))
+        if (!scanFile) return
+
+        const fullPath = `${folderPath}/${scanFile.name}`
+        let sha = extractSha256FromScannedPhotoName(scanFile.name)
+        if (!sha) {
+          const { data: downloaded } = await supabase.storage
+            .from('ticket-certifications')
+            .download(fullPath)
+          if (downloaded) {
+            sha = await computeBlobSha256Hex(downloaded)
+          }
+        }
+        if (active) {
+          setScannedStoragePhotoPath(fullPath)
+          setScannedStoragePhotoSha256(sha)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setScannedStoragePhotoPath(null)
+          setScannedStoragePhotoSha256(null)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [dbPhotoPath, ticket.owner_id, ticket.id])
 
   // Cargar URL firmada de la foto del anverso si ya existe en certificación o firma manuscrita
   useEffect(() => {
@@ -788,7 +842,10 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               className="w-full h-auto max-h-72 object-contain rounded-xl"
             />
           </button>
-          {!certification && isOwner && !existingPhotoPath && (
+          {canReplaceCertificationPhoto({
+            isDigitallyCertified: Boolean(certification),
+            isOwner,
+          }) && (
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1175,6 +1232,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               handwrittenSignatures={handwrittenSignatures}
               legalEvents={legalEvents}
               sharedPhotoFile={photoFile}
+              sharedPhotoPath={existingPhotoPath}
               sharedPhotoSha256={sharedPhotoSha256}
               hasSharedPhoto={hasCapturedPhoto}
               onSharedPhotoSelected={handlePhotoSelected}

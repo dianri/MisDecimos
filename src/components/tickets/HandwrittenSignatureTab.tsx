@@ -36,6 +36,7 @@ export interface HandwrittenSignatureTabProps {
   handwrittenSignatures: TicketHandwrittenSignatureRow[]
   legalEvents: TicketLegalEventRow[]
   sharedPhotoFile?: File | null
+  sharedPhotoPath?: string | null
   sharedPhotoSha256?: string | null
   hasSharedPhoto?: boolean
   onSharedPhotoSelected?: (file: File | null) => Promise<void> | void
@@ -52,6 +53,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
   handwrittenSignatures,
   legalEvents,
   sharedPhotoFile,
+  sharedPhotoPath = null,
   sharedPhotoSha256,
   hasSharedPhoto,
   onSharedPhotoSelected,
@@ -167,8 +169,8 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
 
     setIsSubmitting(true)
     try {
-      let finalPhotoPath = reusablePhotoPath
-      let finalPhotoSha = reusablePhotoSha
+      let finalPhotoPath = reusablePhotoPath || sharedPhotoPath || null
+      let finalPhotoSha = reusablePhotoSha || sharedPhotoSha256 || null
 
       if (isOwner && effectivePhotoFile && effectivePhotoSha) {
         const ext = effectivePhotoFile.name.split('.').pop()?.toLowerCase() || 'jpg'

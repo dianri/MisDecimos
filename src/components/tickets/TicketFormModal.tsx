@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
 import { parseSelaeBarcode, type SelaeParsedTicket } from '../../lib/selaeBarcodeParser'
 import { classifyScannedPayload } from '../../lib/scanPayloadClassifier'
 import { BarcodeScannerModal } from './BarcodeScannerModal'
+import {
+  buildScannedPhotoStoragePath,
+  type ScannedTicketPhoto,
+} from '../../lib/scannedPhotoHelper'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import type { Database } from '../../types/database.types'
 import { DecimoIcon } from '../icons/DecimoIcon'
@@ -36,6 +41,7 @@ export interface TicketFormModalProps {
   isOpen: boolean
   initialTab?: 'scanner' | 'manual'
   initialScannedData?: SelaeParsedTicket | null
+  initialScannedPhoto?: ScannedTicketPhoto | null
   onClose: () => void
   onCreated: (ticketId: string, ticketNumber?: string) => void
   onInviteScanned?: (inviteCode: string) => void
@@ -46,11 +52,13 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
   isOpen,
   initialTab = 'manual',
   initialScannedData = null,
+  initialScannedPhoto = null,
   onClose,
   onCreated,
   onInviteScanned,
   onRequestScanner,
 }) => {
+  const { user } = useAuth()
   useModalBackHandler({ isOpen, onClose, modalKey: 'ticket_form_modal' })
 
   const [tab, setTab] = useState<'scan' | 'manual'>('manual')
@@ -65,6 +73,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
         setIsScannerOpen(false)
         setBarcodeRaw(initialScannedData.barcodeRaw || null)
         setOrigin('BARCODE_GS1')
+        setScannedPhoto(initialScannedPhoto || null)
 
         if (initialScannedData.isValid) {
           setScanSuccessBanner('Código leído correctamente — Verifica los datos antes de guardar')
@@ -108,17 +117,20 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
         setFraccion('')
         setBarcodeRaw(null)
         setOrigin('MANUAL')
+        setScannedPhoto(null)
       }
     } else {
       setIsScannerOpen(false)
       setScanSuccessBanner(null)
+      setScannedPhoto(null)
     }
-  }, [isOpen, initialTab, initialScannedData])
+  }, [isOpen, initialTab, initialScannedData, initialScannedPhoto])
 
   // Campos del décimo
   const [number, setNumber] = useState('')
   const [serie, setSerie] = useState('')
   const [fraccion, setFraccion] = useState('')
+  const [scannedPhoto, setScannedPhoto] = useState<ScannedTicketPhoto | null>(null)
   const [drawType, setDrawType] = useState<'NAVIDAD' | 'EL_NINO'>('NAVIDAD')
   const [drawName, setDrawName] = useState('Sorteo Extraordinario de Navidad')
   const [selectedYear, setSelectedYear] = useState<number>(() => getDefaultDrawYear('NAVIDAD'))
@@ -197,7 +209,10 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
   }
 
   // Manejar lectura desde el escáner de código de barras
-  const handleBarcodeScanned = (scannedCode: string) => {
+  const handleBarcodeScanned = (
+    scannedCode: string,
+    capturedPhoto?: ScannedTicketPhoto | null
+  ) => {
     setIsScannerOpen(false)
     const classified = classifyScannedPayload(scannedCode)
 
@@ -213,6 +228,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
 
     setBarcodeRaw(scannedCode)
     setOrigin('BARCODE_GS1')
+    setScannedPhoto(capturedPhoto ?? null)
     setTab('manual') // Pasar a formulario para confirmación visual
 
     if (parsed.isValid) {
@@ -282,6 +298,27 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
       }
 
       if (createdTicketId) {
+        if (scannedPhoto && user?.id) {
+          try {
+            const storagePath = buildScannedPhotoStoragePath(
+              user.id,
+              createdTicketId,
+              scannedPhoto.sha256
+            )
+            const { error: uploadErr } = await supabase.storage
+              .from('ticket-certifications')
+              .upload(storagePath, scannedPhoto.blob, {
+                contentType: scannedPhoto.blob.type || 'image/jpeg',
+                upsert: false,
+              })
+            if (uploadErr) {
+              console.warn('No se pudo subir la fotografía capturada del escáner:', uploadErr)
+            }
+          } catch (photoErr) {
+            console.warn('Error subiendo la fotografía capturada del escáner:', photoErr)
+          }
+        }
+
         onCreated(createdTicketId, normalized.number)
         onClose()
       } else {
