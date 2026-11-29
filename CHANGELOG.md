@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.6.0] - 2026-11-30
+
+### Added
+- **Aceptación obligatoria de Términos y Condiciones (`LoginPage.tsx`, `TermsAndConditionsModal.tsx`, `AuthContext.tsx`, `ProfilePage.tsx`, `src/lib/termsAndConditions.ts`):**
+  - Creada fuente única de verdad con `CURRENT_TERMS_VERSION = '2026-11-v1'` y los 7 apartados legales de MisDécimos (`termsAndConditions.ts`).
+  - Migración SQL `20261130005200_add_terms_acceptance_to_profiles.sql` (con backup previo `npm run db:backup` y bloque `-- ROLLBACK:`) añadiendo `terms_accepted_at` y `terms_version` a `public.profiles`, con tipos regenerados en `src/types/database.types.ts`.
+  - Checkbox táctil obligatorio en `LoginPage.tsx` con modal de lectura completa (`TermsAndConditionsModal`, integrado con `useModalBackHandler`), persistencia en `localStorage` (`misdecimos_terms_accepted_version`), sincronización automática en `AuthContext.tsx` tras login OTP y enlace de consulta en `ProfilePage.tsx`.
+- **Tests y documentación:** añadido `src/lib/__tests__/termsAndConditions.test.ts` (tests unitarios puros sin `jsdom`) y actualizados `docs/SCREENS_GUIDE.md`, `docs/ARCHITECTURE.md` y `docs/BUSINESS_RULES.md`.
+
 ## [1.5.1] - 2026-11-30
 
 ### Fixed
