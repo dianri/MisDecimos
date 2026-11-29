@@ -120,6 +120,7 @@ export function usePwaInstall(): UsePwaInstallReturn {
     }
 
     window.addEventListener('beforeinstallprompt', handlePrompt)
+    window.addEventListener('misdecimos:pwa-prompt-ready', handleCustomPromptReady)
     window.addEventListener('pwa-deferred-prompt-ready', handleCustomPromptReady)
     window.addEventListener('appinstalled', handleAppInstalled)
 
@@ -131,6 +132,7 @@ export function usePwaInstall(): UsePwaInstallReturn {
     return () => {
       mediaQuery.removeEventListener('change', handleMediaChange)
       window.removeEventListener('beforeinstallprompt', handlePrompt)
+      window.removeEventListener('misdecimos:pwa-prompt-ready', handleCustomPromptReady)
       window.removeEventListener('pwa-deferred-prompt-ready', handleCustomPromptReady)
       window.removeEventListener('appinstalled', handleAppInstalled)
     }

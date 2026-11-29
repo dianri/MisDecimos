@@ -44,6 +44,7 @@ export const AppShell: React.FC = () => {
   // Instalador y guía PWA multiplataforma (evita solapamiento con modal push o detalle de ticket)
   const pwaPrompt = usePwaInstallPrompt({
     isBlocked: isPushModalOpen || !!selectedTicketId,
+    isPushPromptOpen: isPushModalOpen,
   })
 
   // Onboarding inteligente de permisos de notificaciones push (evita solapamiento con modal PWA o ticket)

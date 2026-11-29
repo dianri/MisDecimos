@@ -4,6 +4,7 @@ import {
   type PwaPlatform,
 } from '../../hooks/usePwaInstallPrompt'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
+import { isAndroidInAppBrowser } from '../../lib/pwaPromptDecision'
 import {
   Download,
   Share,
@@ -150,15 +151,29 @@ export const PwaInstallBanner: React.FC<PwaInstallBannerProps> = ({
               </div>
 
               {!hasNativePrompt && (
-                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-emerald-900 text-xs">
-                  <p className="font-semibold mb-1 flex items-center gap-1.5">
-                    <Smartphone className="h-3.5 w-3.5 text-emerald-700" />
-                    <span>Instalación manual desde el navegador:</span>
-                  </p>
-                  <p className="text-[11px] text-emerald-800 leading-relaxed">
-                    Pulsa el menú de opciones (tres puntos <span className="font-bold">⋮</span>) de tu navegador y selecciona <span className="font-bold">«Instalar aplicación»</span> o <span className="font-bold">«Añadir a pantalla de inicio»</span>.
-                  </p>
-                </div>
+                typeof navigator !== 'undefined' && isAndroidInAppBrowser(navigator.userAgent || '') ? (
+                  <div className="p-3 rounded-xl bg-amber-50/90 dark:bg-[#262017] border border-amber-300/80 dark:border-[#C5A880]/40 text-amber-950 dark:text-[#F5F5F7] text-xs space-y-1.5">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <Smartphone className="h-3.5 w-3.5 text-amber-700 dark:text-[#C5A880]" />
+                      <span>Navegador integrado detectado:</span>
+                    </p>
+                    <p className="text-[11px] leading-relaxed">
+                      Estás viendo MisDecimos dentro de otra app. Pulsa el menú <span className="font-bold">⋮</span> y selecciona <span className="font-bold">«Abrir en Chrome»</span> para instalarla en tu móvil.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-[#1C2620] border border-emerald-200/80 dark:border-[#3A5245]/60 text-emerald-900 dark:text-[#F5F5F7] text-xs space-y-2">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <Smartphone className="h-3.5 w-3.5 text-emerald-700 dark:text-[#7AA38D]" />
+                      <span>Guía rápida de instalación en 3 pasos:</span>
+                    </p>
+                    <ol className="list-decimal list-inside space-y-1 text-[11px] text-emerald-800 dark:text-[#F5F5F7]/85 leading-relaxed">
+                      <li>Pulsa el menú <span className="font-bold">⋮</span> arriba a la derecha.</li>
+                      <li>Selecciona <span className="font-bold">«Añadir a pantalla de inicio»</span> o <span className="font-bold">«Instalar aplicación»</span>.</li>
+                      <li>Confirma en <span className="font-bold">«Instalar»</span>.</li>
+                    </ol>
+                  </div>
+                )
               )}
             </div>
           )}

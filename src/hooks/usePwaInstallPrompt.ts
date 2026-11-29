@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { evaluatePwaPromptDecision } from '../lib/pwaPromptDecision.ts'
 
 export type PwaPlatform = 'chromium' | 'ios' | 'macos-safari' | 'desktop-other'
 
@@ -24,6 +25,7 @@ if (typeof window !== 'undefined') {
     e.preventDefault()
     globalDeferredPrompt = e as BeforeInstallPromptEvent
     window.__deferredPwaPrompt = e as BeforeInstallPromptEvent
+    window.dispatchEvent(new Event('misdecimos:pwa-prompt-ready'))
     window.dispatchEvent(new CustomEvent('pwa-deferred-prompt-ready'))
   })
 
@@ -231,14 +233,18 @@ export function detectPwaPlatform(customNav?: {
 
 export interface UsePwaInstallPromptOptions {
   isBlocked?: boolean
+  isPushPromptOpen?: boolean
 }
 
 export function usePwaInstallPrompt(options?: UsePwaInstallPromptOptions) {
   const [isOpen, setIsOpen] = useState(false)
   const [isManualTrigger, setIsManualTrigger] = useState(false)
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(globalDeferredPrompt)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
+    () => (typeof window !== 'undefined' && window.__deferredPwaPrompt) || globalDeferredPrompt
+  )
   const [platform, setPlatform] = useState<PwaPlatform>('desktop-other')
   const [isInstalled, setIsInstalled] = useState(false)
+  const prevPushOpenRef = useRef<boolean>(Boolean(options?.isPushPromptOpen))
 
   // Inicializar plataforma, estado de instalación y listeners
   useEffect(() => {
@@ -247,7 +253,7 @@ export function usePwaInstallPrompt(options?: UsePwaInstallPromptOptions) {
     clearStalePwaInstalledState()
     setPlatform(detectPwaPlatform())
     setIsInstalled(isPwaInstalled())
-    setDeferredPrompt(globalDeferredPrompt)
+    setDeferredPrompt(window.__deferredPwaPrompt || globalDeferredPrompt)
 
     // Comprobación asíncrona de app relacionada/instalada en Chromium
     checkGetInstalledRelatedApps().then((installed) => {
@@ -257,7 +263,19 @@ export function usePwaInstallPrompt(options?: UsePwaInstallPromptOptions) {
     })
 
     const handlePromptReady = () => {
-      setDeferredPrompt(globalDeferredPrompt)
+      const nextPrompt = window.__deferredPwaPrompt || globalDeferredPrompt
+      if (nextPrompt) {
+        globalDeferredPrompt = nextPrompt
+        setDeferredPrompt(nextPrompt)
+      }
+    }
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault()
+      const nextPrompt = e as BeforeInstallPromptEvent
+      globalDeferredPrompt = nextPrompt
+      window.__deferredPwaPrompt = nextPrompt
+      setDeferredPrompt(nextPrompt)
     }
 
     const handleAppInstalled = () => {
@@ -270,12 +288,16 @@ export function usePwaInstallPrompt(options?: UsePwaInstallPromptOptions) {
       setIsOpen(true)
     }
 
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener('misdecimos:pwa-prompt-ready', handlePromptReady)
     window.addEventListener('pwa-deferred-prompt-ready', handlePromptReady)
     window.addEventListener('pwa-installed-event', handleAppInstalled)
     window.addEventListener('trigger-pwa-install', handleManualTrigger)
     window.addEventListener('open-pwa-install-dialog', handleManualTrigger)
 
     return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener('misdecimos:pwa-prompt-ready', handlePromptReady)
       window.removeEventListener('pwa-deferred-prompt-ready', handlePromptReady)
       window.removeEventListener('pwa-installed-event', handleAppInstalled)
       window.removeEventListener('trigger-pwa-install', handleManualTrigger)
@@ -283,44 +305,58 @@ export function usePwaInstallPrompt(options?: UsePwaInstallPromptOptions) {
     }
   }, [])
 
-  // Disparador automático: solo tras 2.5s, máximo 3 veces, 1 vez por sesión y si no está en pausa temporal de 7 días
+  // Disparador automático y encadenamiento secuencial tras cerrar PushPermissionModal (500ms)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (isInstalled || isPwaInstalled()) return
-    if (isPwaPromptDismissed()) return
-    if (options?.isBlocked) return
+    const isPushOpen = Boolean(options?.isPushPromptOpen)
+    const justClosedPushPrompt = prevPushOpenRef.current && !isPushOpen
+    prevPushOpenRef.current = isPushOpen
 
-    // Comprobar si ya se mostró en esta sesión
-    if (sessionStorage.getItem(PWA_SESSION_SHOWN_KEY) === 'true') {
+    const preCheck = evaluatePwaPromptDecision({
+      isStandalone: isStandaloneDisplay(),
+      isInstalled: isInstalled || isPwaInstalled(),
+      isDismissed: isPwaPromptDismissed(),
+      isPushPromptOpen: isPushOpen,
+      isBlocked: Boolean(options?.isBlocked),
+      shownInSession: sessionStorage.getItem(PWA_SESSION_SHOWN_KEY) === 'true',
+      promptCount: getPwaPromptCount(),
+      hasNativePrompt: Boolean(deferredPrompt || window.__deferredPwaPrompt || globalDeferredPrompt),
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+      platform: detectPwaPlatform(),
+    })
+
+    if (!preCheck.shouldOpen) {
       return
     }
 
-    // Comprobar si ya alcanzó el límite de 3 avisos automáticos
-    const count = getPwaPromptCount()
-    if (count >= 3) {
-      return
-    }
+    const delayMs = justClosedPushPrompt ? 500 : 2500
+    const timer = window.setTimeout(() => {
+      const decision = evaluatePwaPromptDecision({
+        isStandalone: isStandaloneDisplay(),
+        isInstalled: isPwaInstalled(),
+        isDismissed: isPwaPromptDismissed(),
+        isPushPromptOpen: Boolean(options?.isPushPromptOpen),
+        isBlocked: Boolean(options?.isBlocked),
+        shownInSession: sessionStorage.getItem(PWA_SESSION_SHOWN_KEY) === 'true',
+        promptCount: getPwaPromptCount(),
+        hasNativePrompt: Boolean(window.__deferredPwaPrompt || globalDeferredPrompt),
+        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+        platform: detectPwaPlatform(),
+      })
 
-    const timer = window.setTimeout(async () => {
-      // Re-verificar si fue instalada o descartada mientras corría el timer
-      if (isPwaInstalled() || isPwaPromptDismissed() || options?.isBlocked) {
+      if (!decision.shouldOpen) {
         return
       }
 
-      // En navegadores Chromium, si la PWA ya está instalada, el navegador suprime beforeinstallprompt.
-      // NUNCA mostrar el modal automático de tres puntos si deferredPrompt es null en Chromium.
-      const currentPlatform = detectPwaPlatform()
-      if (currentPlatform === 'chromium' && !globalDeferredPrompt) {
-        return
+      if (decision.shouldMarkSessionShown) {
+        sessionStorage.setItem(PWA_SESSION_SHOWN_KEY, 'true')
       }
-
-      sessionStorage.setItem(PWA_SESSION_SHOWN_KEY, 'true')
       setIsManualTrigger(false)
       setIsOpen(true)
-    }, 2500)
+    }, delayMs)
 
     return () => clearTimeout(timer)
-  }, [options?.isBlocked, isInstalled])
+  }, [options?.isBlocked, options?.isPushPromptOpen, isInstalled, deferredPrompt])
 
   const install = useCallback(async (): Promise<boolean> => {
     if (!deferredPrompt) {

@@ -5,6 +5,17 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-11-29
+
+### Added
+- **Botón `Instalar aplicación` en pantalla de Login (`LoginPage.tsx`):**
+  - Reutiliza `usePwaInstall` para mostrar el botón **`Instalar aplicación`** cuando `!isStandalone`, lanzando el prompt nativo o abriendo `<PwaInstallBanner />` con guía adaptada al dispositivo (incluyendo detección de *in-app browsers* en Android).
+- **Encadenamiento secuencial tras `PushPermissionModal` y escucha reactiva (`usePwaInstallPrompt.ts`, `main.tsx`, `AppShell.tsx`):**
+  - `main.tsx` despacha el evento `misdecimos:pwa-prompt-ready` al capturar `beforeinstallprompt`, escuchado reactivamente por `usePwaInstall` y `usePwaInstallPrompt`.
+  - `misdecimos_pwa_prompt_shown_session` solo se registra al abrirse realmente `PwaInstallBanner`; al cerrarse `PushPermissionModal` (`true` → `false`), se evalúa y abre automáticamente tras **500 ms**.
+  - Soporte completo en Android nuevo cuando `deferredPrompt` aún es `null` (aviso *"Abrir en Chrome"* en WebViews integrados o guía rápida en 3 pasos con actualización automática al llegar el prompt nativo).
+- **Tests y documentación:** añadido helper puro `src/lib/pwaPromptDecision.ts`, suite unitaria `src/lib/__tests__/pwaPromptDecision.test.ts` (sin `jsdom`) y actualizada la Sección 1 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.0.118] - 2026-11-29
 
 ### Fixed
