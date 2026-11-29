@@ -5,6 +5,17 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.1] - 2026-11-29
+
+### Fixed
+- **Encuadre de fotografía del anverso y vista a pantalla completa (`LegalCertificationTab.tsx`):**
+  - Sustituido `max-h-56 object-contain` por `w-full max-h-80 sm:max-h-96 object-cover rounded-xl` eliminando las franjas laterales vacías en fotos verticales.
+  - Añadido modal de inspección a pantalla completa (`object-contain` sobre fondo oscuro `z-[70]` integrado con `useModalBackHandler`) al pulsar la imagen.
+- **Extractor ASN.1/DER/BER directo para certificados X.509 ECDSA / RSA-PSS y PKCS#7 (`src/lib/digitalSignature.ts`):**
+  - Añadido parser TLV ASN.1 (DER + BER longitud indefinida `0x80`) como fallback automático tras `node-forge` en `parseAutoFirmaSignature`.
+  - Extracción directa desde `tbsCertificate` (`serialNumber`, `issuer`, `validity`, `subject` incluyendo `2.5.4.5` con limpieza de `IDCES-`/`NIF:`/`DNI:`) y desde `PKCS#7 SignedData` (`1.2.840.113549.1.7.2`) con validación mínima de integridad.
+- **Tests:** añadido `src/lib/__tests__/digitalSignature.test.ts` (tests unitarios puros sin `jsdom` con buffers DER reales ECDSA y PKCS#7).
+
 ## [1.2.0] - 2026-11-29
 
 ### Added
