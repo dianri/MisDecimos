@@ -1,5 +1,47 @@
 export type HomeTicketFilter = 'todos' | 'premiados' | 'sin_premio'
 
+export type PrizeAmountTier = 'short' | 'medium' | 'large'
+
+export interface PrizeBannerTypography {
+  tier: PrizeAmountTier
+  isStacked: boolean
+  prefixClass: string
+  amountClass: string
+}
+
+/**
+ * Calcula las clases tipográficas y de disposición del importe de premio en tarjetas
+ * para evitar solapamientos horizontales con el badge PREMIADO/COBRADO en móviles (360px).
+ */
+export function resolvePrizeBannerTypography(userPrizeCents: number): PrizeBannerTypography {
+  const safeCents = Math.max(0, Math.round(userPrizeCents))
+  if (safeCents >= 1_000_000) {
+    // >= 10.000,00 € (ej. 40.000,00 €, 125.000,00 €, 400.000,00 €)
+    return {
+      tier: 'large',
+      isStacked: true,
+      prefixClass: 'text-xs font-medium opacity-90 leading-tight',
+      amountClass: 'text-base sm:text-lg font-extrabold tabular-nums leading-tight',
+    }
+  }
+  if (safeCents >= 10_000) {
+    // 100,00 € a 9.999,99 € (ej. 1.000,00 €)
+    return {
+      tier: 'medium',
+      isStacked: false,
+      prefixClass: '',
+      amountClass: 'text-sm sm:text-base font-bold tabular-nums leading-tight',
+    }
+  }
+  // < 100,00 € (ej. 6,67 €)
+  return {
+    tier: 'short',
+    isStacked: false,
+    prefixClass: '',
+    amountClass: 'text-base sm:text-lg font-bold tabular-nums leading-tight',
+  }
+}
+
 export interface TicketCardPresentation {
   isPrized: boolean
   isCheckedWithoutPrize: boolean

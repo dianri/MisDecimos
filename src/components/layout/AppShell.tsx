@@ -90,11 +90,19 @@ export const AppShell: React.FC = () => {
         const { ticketId, notificationId, url } = data
 
         // 1. Navegación directa al recurso especificado
+        const parsedUrl = url ? parseRouteFromPath(url) : null
         if (ticketId) {
-          navigateTo({ tab: 'billetes', ticketId })
-        } else if (url) {
-          const target = parseRouteFromPath(url)
-          navigateTo(target)
+          navigateTo({
+            tab: 'billetes',
+            ticketId,
+            state: parsedUrl?.openTab ? { openTab: parsedUrl.openTab } : undefined,
+          })
+        } else if (parsedUrl) {
+          navigateTo({
+            tab: parsedUrl.tab,
+            ticketId: parsedUrl.ticketId,
+            state: parsedUrl.openTab ? { openTab: parsedUrl.openTab } : undefined,
+          })
         } else {
           navigateTo({ tab: 'alertas', ticketId: null })
         }
