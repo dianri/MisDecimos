@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { Mail, ArrowRight, KeyRound, Loader2, RefreshCw, AlertCircle } from 'lucide-react'
+import { Mail, ArrowRight, KeyRound, Loader2, RefreshCw, AlertCircle, Download } from 'lucide-react'
+import { usePwaInstall } from '../hooks/usePwaInstall'
+import { detectPwaPlatform } from '../hooks/usePwaInstallPrompt'
+import { shouldShowLoginInstallButton } from '../lib/pwaPromptDecision'
+import { PwaInstallBanner } from '../components/pwa/PwaInstallBanner'
 
 export const LoginPage: React.FC = () => {
   const [step, setStep] = useState<'email' | 'otp'>('email')
@@ -12,6 +16,13 @@ export const LoginPage: React.FC = () => {
   const [countdown, setCountdown] = useState(0)
 
   const otpInputsRef = useRef<(HTMLInputElement | null)[]>([])
+  const {
+    isStandalone,
+    hasNativePrompt,
+    installApp,
+    isInstructionModalOpen,
+    closeInstructionsModal,
+  } = usePwaInstall()
 
   // Temporizador de reenvío de 60 segundos
   useEffect(() => {
@@ -293,9 +304,31 @@ export const LoginPage: React.FC = () => {
         )}
       </div>
 
-      <p className="mt-6 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center max-w-xs">
+      {shouldShowLoginInstallButton(isStandalone) && (
+        <button
+          type="button"
+          onClick={() => {
+            void installApp()
+          }}
+          className="mt-5 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#C5A880]/45 bg-white dark:bg-[#1D1D1F] hover:bg-[#C5A880]/15 text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold shadow-xs active:scale-98 transition cursor-pointer"
+        >
+          <Download className="h-3.5 w-3.5 text-[#3A5245] dark:text-[#C5A880]" />
+          <span>Instalar aplicación</span>
+        </button>
+      )}
+
+      <p className="mt-4 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center max-w-xs">
         Mis Décimos · Plataforma segura PWA de reparto de Lotería
       </p>
+
+      <PwaInstallBanner
+        isOpen={isInstructionModalOpen}
+        platform={detectPwaPlatform()}
+        hasNativePrompt={hasNativePrompt}
+        onInstall={installApp}
+        onDismiss={closeInstructionsModal}
+        onNeverShowAgain={closeInstructionsModal}
+      />
     </div>
   )
 }
