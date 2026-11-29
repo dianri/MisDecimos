@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.2] - 2026-11-29
+
+### Fixed
+- **Recorte exacto de captura al visor en fotografía del anverso (`TicketPhotoCaptureModal.tsx`, `src/lib/imageCropHelper.ts`, `LegalCertificationTab.tsx`):**
+  - Añadido `computeViewfinderCropRect` para calcular `(sx, sy, sWidth, sHeight)` sobre el fotograma nativo del vídeo compensando el escalado `object-cover` y proyectando el marco guía interior (`guideRef`), con ancho máximo de salida `1280 px`.
+  - Ajustada la vista previa `ANVERSO DEL DÉCIMO` en `LegalCertificationTab.tsx` a `w-full h-auto max-h-72 object-contain rounded-xl`.
+- **Tests:** añadido `src/lib/__tests__/imageCropHelper.test.ts` (tests unitarios puros sin `jsdom`).
+
 ## [1.2.1] - 2026-11-29
 
 ### Fixed

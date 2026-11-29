@@ -768,7 +768,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             <img
               src={sharedPhotoUrl}
               alt="Anverso del décimo"
-              className="w-full max-h-80 sm:max-h-96 object-cover rounded-xl"
+              className="w-full h-auto max-h-72 object-contain rounded-xl"
             />
           </button>
           {!certification && isOwner && !existingPhotoPath && (
