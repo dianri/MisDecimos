@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.2.1` (Producción Estable · Encuadre Foto Anverso y Extractor ASN.1 ECDSA/BER para AutoFirma)  
+**Versión Actual:** `1.2.2` (Producción Estable · Recorte de Captura de Anverso al Visor)  
 **Última Actualización:** 2026-11-29  
-**Rama de Producción:** `main` (Tag `v1.2.1`)  
+**Rama de Producción:** `main` (Tag `v1.2.2`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -28,5 +28,5 @@
 
 ## 📋 Backlog / Pendientes Actuales
 
-- Sin bloqueantes abiertos en producción (`v1.2.1`).
+- Sin bloqueantes abiertos en producción (`v1.2.2`).
 - Mantenimiento continuo de cobertura unitaria pura (`npm test`) y sincronización documental automática en cada PR/merge hacia `develop`.
