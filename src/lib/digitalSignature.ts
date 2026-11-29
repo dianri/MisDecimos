@@ -286,6 +286,421 @@ function toHexPreview(derBytes: string, maxBytes = 12): string {
   return parts.join(' ')
 }
 
+interface Asn1TlvNode {
+  tag: number
+  isConstructed: boolean
+  isIndefinite: boolean
+  headerStart: number
+  valueStart: number
+  valueEnd: number
+  totalEnd: number
+  bytes: Uint8Array
+  children: Asn1TlvNode[]
+}
+
+function binaryStringToUint8Array(binary: string): Uint8Array {
+  const arr = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) {
+    arr[i] = binary.charCodeAt(i) & 0xff
+  }
+  return arr
+}
+
+function bytesToHexUpper(bytes: Uint8Array): string {
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 1) {
+    out += bytes[i].toString(16).padStart(2, '0').toUpperCase()
+  }
+  return out
+}
+
+function parseAsn1Tlv(bytes: Uint8Array, offset = 0, limit = bytes.length): Asn1TlvNode | null {
+  if (offset >= limit || offset < 0) return null
+
+  const headerStart = offset
+  const firstTag = bytes[offset++]
+  const isConstructed = (firstTag & 0x20) !== 0
+  let tag = firstTag
+
+  // High-tag-number form
+  if ((firstTag & 0x1f) === 0x1f) {
+    let multiTag = firstTag
+    while (offset < limit) {
+      const b = bytes[offset++]
+      multiTag = (multiTag << 8) | b
+      if ((b & 0x80) === 0) break
+    }
+    tag = multiTag
+  }
+
+  if (offset >= limit) return null
+  const lenByte = bytes[offset++]
+
+  if (lenByte === 0x80) {
+    // BER indefinite length (only valid for constructed)
+    if (!isConstructed) return null
+    const valueStart = offset
+    const children: Asn1TlvNode[] = []
+    let cursor = valueStart
+    while (cursor + 1 < limit) {
+      if (bytes[cursor] === 0x00 && bytes[cursor + 1] === 0x00) {
+        return {
+          tag,
+          isConstructed,
+          isIndefinite: true,
+          headerStart,
+          valueStart,
+          valueEnd: cursor,
+          totalEnd: cursor + 2,
+          bytes,
+          children,
+        }
+      }
+      const child = parseAsn1Tlv(bytes, cursor, limit)
+      if (!child || child.totalEnd <= cursor) break
+      children.push(child)
+      cursor = child.totalEnd
+    }
+    return {
+      tag,
+      isConstructed,
+      isIndefinite: true,
+      headerStart,
+      valueStart,
+      valueEnd: cursor,
+      totalEnd: cursor,
+      bytes,
+      children,
+    }
+  }
+
+  let length = 0
+  if ((lenByte & 0x80) === 0) {
+    length = lenByte
+  } else {
+    const numOctets = lenByte & 0x7f
+    if (numOctets === 0 || numOctets > 6 || offset + numOctets > limit) return null
+    for (let i = 0; i < numOctets; i += 1) {
+      length = length * 256 + bytes[offset++]
+    }
+  }
+
+  const valueStart = offset
+  const valueEnd = Math.min(limit, valueStart + length)
+  const children: Asn1TlvNode[] = []
+
+  if (isConstructed) {
+    let cursor = valueStart
+    while (cursor < valueEnd) {
+      const child = parseAsn1Tlv(bytes, cursor, valueEnd)
+      if (!child || child.totalEnd <= cursor) break
+      children.push(child)
+      cursor = child.totalEnd
+    }
+  }
+
+  return {
+    tag,
+    isConstructed,
+    isIndefinite: false,
+    headerStart,
+    valueStart,
+    valueEnd,
+    totalEnd: valueEnd,
+    bytes,
+    children,
+  }
+}
+
+function decodeOid(bytes: Uint8Array, start: number, end: number): string {
+  if (start >= end) return ''
+  const first = bytes[start]
+  const arcs: number[] = [Math.floor(first / 40), first % 40]
+  let val = 0
+  for (let i = start + 1; i < end; i += 1) {
+    const b = bytes[i]
+    val = val * 128 + (b & 0x7f)
+    if ((b & 0x80) === 0) {
+      arcs.push(val)
+      val = 0
+    }
+  }
+  return arcs.join('.')
+}
+
+function decodeAsn1String(node: Asn1TlvNode): string {
+  const slice = node.bytes.subarray(node.valueStart, node.valueEnd)
+  if (node.tag === 0x1e) {
+    // BMPString (UTF-16BE / UCS-2)
+    let out = ''
+    for (let i = 0; i + 1 < slice.length; i += 2) {
+      out += String.fromCharCode((slice[i] << 8) | slice[i + 1])
+    }
+    return out.trim()
+  }
+  if (node.tag === 0x14) {
+    // T61String / Latin-1
+    try {
+      return new TextDecoder('iso-8859-1').decode(slice).trim()
+    } catch {
+      let out = ''
+      for (let i = 0; i < slice.length; i += 1) out += String.fromCharCode(slice[i])
+      return out.trim()
+    }
+  }
+  // UTF8String (0x0C), PrintableString (0x13), IA5String (0x16), fallback UTF-8
+  try {
+    return new TextDecoder('utf-8').decode(slice).trim()
+  } catch {
+    let out = ''
+    for (let i = 0; i < slice.length; i += 1) out += String.fromCharCode(slice[i])
+    return out.trim()
+  }
+}
+
+function decodeAsn1Time(node: Asn1TlvNode): Date | null {
+  const raw = decodeAsn1String(node)
+  if (!raw) return null
+
+  if (node.tag === 0x17) {
+    // UTCTime: YYMMDDHHMMSSZ (or YYMMDDHHMMZ)
+    const m = raw.match(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?Z?$/)
+    if (!m) return null
+    const yy = Number(m[1])
+    const year = yy >= 50 ? 1900 + yy : 2000 + yy
+    const month = Number(m[2]) - 1
+    const day = Number(m[3])
+    const hour = Number(m[4])
+    const minute = Number(m[5])
+    const second = Number(m[6] || '0')
+    return new Date(Date.UTC(year, month, day, hour, minute, second))
+  }
+
+  if (node.tag === 0x18) {
+    // GeneralizedTime: YYYYMMDDHHMMSSZ
+    const m = raw.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?/)
+    if (!m) return null
+    return new Date(
+      Date.UTC(
+        Number(m[1]),
+        Number(m[2]) - 1,
+        Number(m[3]),
+        Number(m[4]),
+        Number(m[5]),
+        Number(m[6] || '0')
+      )
+    )
+  }
+
+  return null
+}
+
+function extractNameAttributesFromAsn1(nameNode: Asn1TlvNode): Record<string, string[]> {
+  const attrs: Record<string, string[]> = {}
+  for (const rdnSet of nameNode.children) {
+    if (rdnSet.tag !== 0x31) continue
+    for (const atv of rdnSet.children) {
+      if (atv.tag !== 0x30 || atv.children.length < 2) continue
+      const oidNode = atv.children[0]
+      const valNode = atv.children[1]
+      if (oidNode.tag !== 0x06) continue
+      const oid = decodeOid(oidNode.bytes, oidNode.valueStart, oidNode.valueEnd)
+      const value = decodeAsn1String(valNode)
+      if (oid && value) {
+        if (!attrs[oid]) attrs[oid] = []
+        attrs[oid].push(value)
+      }
+    }
+  }
+  return attrs
+}
+
+function firstAttr(attrs: Record<string, string[]>, oids: string[]): string {
+  for (const oid of oids) {
+    if (attrs[oid]?.length) return attrs[oid][0]
+  }
+  return ''
+}
+
+function cleanSerialPrefixForNif(raw: string): string {
+  return raw
+    .replace(/^\s*(IDCES-|NIF\s*:?\s*|DNI\s*:?\s*)/i, '')
+    .trim()
+}
+
+interface ParsedDerCertificate {
+  identity: ExtractedCertificateIdentity
+  isSelfSigned: boolean
+}
+
+function parseX509CertificateNode(
+  certNode: Asn1TlvNode,
+  now: Date = new Date()
+): ParsedDerCertificate | null {
+  if (certNode.tag !== 0x30 || certNode.children.length < 1) return null
+  const tbs = certNode.children[0]
+  if (tbs.tag !== 0x30 || tbs.children.length < 5) return null
+
+  let idx = 0
+  // Optional [0] EXPLICIT version
+  if (tbs.children[idx]?.tag === 0xa0) {
+    idx += 1
+  }
+
+  const serialNode = tbs.children[idx++]
+  const _sigAlgNode = tbs.children[idx++]
+  const issuerNode = tbs.children[idx++]
+  const validityNode = tbs.children[idx++]
+  const subjectNode = tbs.children[idx++]
+
+  if (
+    !serialNode ||
+    serialNode.tag !== 0x02 ||
+    !_sigAlgNode ||
+    !issuerNode ||
+    issuerNode.tag !== 0x30 ||
+    !validityNode ||
+    validityNode.tag !== 0x30 ||
+    !subjectNode ||
+    subjectNode.tag !== 0x30
+  ) {
+    return null
+  }
+
+  const serialHex = bytesToHexUpper(
+    serialNode.bytes.subarray(serialNode.valueStart, serialNode.valueEnd)
+  )
+  const issuerAttrs = extractNameAttributesFromAsn1(issuerNode)
+  const subjectAttrs = extractNameAttributesFromAsn1(subjectNode)
+
+  const notBeforeNode = validityNode.children[0]
+  const notAfterNode = validityNode.children[1]
+  const notBefore = notBeforeNode ? decodeAsn1Time(notBeforeNode) : null
+  const notAfter = notAfterNode ? decodeAsn1Time(notAfterNode) : null
+
+  if (notBefore && now < notBefore) {
+    throw new Error('El certificado digital aún no es válido (fecha de inicio futura).')
+  }
+  if (notAfter && now > notAfter) {
+    throw new Error('El certificado digital está caducado.')
+  }
+
+  const cn = firstAttr(subjectAttrs, ['2.5.4.3'])
+  const surname = firstAttr(subjectAttrs, ['2.5.4.4'])
+  const givenName = firstAttr(subjectAttrs, ['2.5.4.42'])
+  const serialAttr = firstAttr(subjectAttrs, ['2.5.4.5'])
+  const orgIdAttr = firstAttr(subjectAttrs, ['2.5.4.97'])
+
+  const cleanedSerial = cleanSerialPrefixForNif(serialAttr)
+  const nif =
+    extractNifFromText(serialAttr) ||
+    extractNifFromText(cleanedSerial) ||
+    extractNifFromText(cn) ||
+    extractNifFromText(orgIdAttr) ||
+    'NO-ESPECIFICADO'
+
+  // Validación mínima de integridad: subject (CN o NIF o nombre) y serialNumber no vacíos
+  if (!serialHex || (!cn && nif === 'NO-ESPECIFICADO' && !givenName && !surname)) {
+    return null
+  }
+
+  let fullName = ''
+  if (givenName && surname) {
+    fullName = `${givenName} ${surname}`.trim()
+  } else if (cn) {
+    fullName = cn
+      .replace(/(-\s*)?\bNIF\s+[A-Z0-9-]+/i, '')
+      .replace(NIF_NIE_REGEX, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s\-–]+|[\s\-–]+$/g, '')
+      .trim()
+  }
+
+  if (!fullName) {
+    fullName = cn || 'Titular certificado'
+  }
+
+  const issuer =
+    firstAttr(issuerAttrs, ['2.5.4.3']) ||
+    firstAttr(issuerAttrs, ['2.5.4.10']) ||
+    firstAttr(issuerAttrs, ['2.5.4.11']) ||
+    'Autoridad Certificadora'
+
+  const subjectHex = bytesToHexUpper(
+    subjectNode.bytes.subarray(subjectNode.valueStart, subjectNode.valueEnd)
+  )
+  const issuerHex = bytesToHexUpper(
+    issuerNode.bytes.subarray(issuerNode.valueStart, issuerNode.valueEnd)
+  )
+
+  return {
+    identity: {
+      fullName,
+      nif,
+      issuer,
+      serialNumber: serialHex,
+      validFrom: notBefore ? notBefore.toISOString() : '',
+      validTo: notAfter ? notAfter.toISOString() : '',
+    },
+    isSelfSigned: subjectHex === issuerHex,
+  }
+}
+
+/**
+ * Extractor ASN.1/DER/BER directo para certificados X.509 (incluyendo ECDSA y RSA-PSS).
+ */
+export function extractIdentityFromX509Der(
+  derBytes: Uint8Array,
+  now: Date = new Date()
+): ExtractedCertificateIdentity | null {
+  const root = parseAsn1Tlv(derBytes, 0, derBytes.length)
+  if (!root) return null
+  const parsed = parseX509CertificateNode(root, now)
+  return parsed ? parsed.identity : null
+}
+
+/**
+ * Extractor ASN.1/DER/BER directo para envoltorios PKCS#7 / CMS SignedData (OID 1.2.840.113549.1.7.2).
+ */
+export function extractLeafIdentityFromPkcs7Der(
+  derBytes: Uint8Array,
+  now: Date = new Date()
+): ExtractedCertificateIdentity | null {
+  const root = parseAsn1Tlv(derBytes, 0, derBytes.length)
+  if (!root || root.tag !== 0x30 || root.children.length < 2) return null
+
+  const contentTypeNode = root.children[0]
+  if (contentTypeNode.tag !== 0x06) return null
+  const oid = decodeOid(contentTypeNode.bytes, contentTypeNode.valueStart, contentTypeNode.valueEnd)
+  if (oid !== '1.2.840.113549.1.7.2') return null
+
+  const contentWrapper = root.children[1]
+  if (contentWrapper.tag !== 0xa0 || contentWrapper.children.length < 1) return null
+
+  const signedData = contentWrapper.children[0]
+  if (signedData.tag !== 0x30) return null
+
+  // Buscar campo opcional [0] certificates (0xA0) antes de [1] crls o signerInfos (0x31)
+  const certsContainer = signedData.children.find((child) => child.tag === 0xa0)
+  if (!certsContainer) return null
+
+  let leafIdentity: ExtractedCertificateIdentity | null = null
+  let fallbackIdentity: ExtractedCertificateIdentity | null = null
+
+  for (const child of certsContainer.children) {
+    if (child.tag !== 0x30) continue
+    const parsed = parseX509CertificateNode(child, now)
+    if (!parsed) continue
+    if (!parsed.isSelfSigned) {
+      if (!leafIdentity) leafIdentity = parsed.identity
+    } else if (!fallbackIdentity) {
+      fallbackIdentity = parsed.identity
+    }
+  }
+
+  return leafIdentity || fallbackIdentity
+}
+
 /**
  * Decodifica la respuesta de AutoFirma (<cert_b64>|<cms_b64> o paquete CMS/X.509 único,
  * incluyendo cadenas DER concatenadas de Android KeyChain) y extrae el certificado X.509 del titular.
@@ -307,6 +722,8 @@ export async function parseAutoFirmaSignature(
 
   let signerCert: forge.pki.Certificate | undefined
   let fallbackCert: forge.pki.Certificate | undefined
+  let rawSignerIdentity: ExtractedCertificateIdentity | null = null
+  let rawFallbackIdentity: ExtractedCertificateIdentity | null = null
   let signatureB64 = ''
   const diagnostics: string[] = []
 
@@ -322,6 +739,7 @@ export async function parseAutoFirmaSignature(
     }
 
     diagnostics.push(`len=${derBytes.length} hex=${toHexPreview(derBytes)}`)
+    const derUint8 = binaryStringToUint8Array(derBytes)
 
     // 1. Intentar parsear como certificado X.509 (modo no estricto para tolerar cadenas DER concatenadas en Android)
     let parsedAsCert = false
@@ -335,7 +753,12 @@ export async function parseAutoFirmaSignature(
         fallbackCert = cert
       }
     } catch {
-      // No es un certificado X.509 en cabeza
+      // Fallback ASN.1/DER/BER directo para certificados ECDSA / RSA-PSS no soportados por forge
+      const directCertIdentity = extractIdentityFromX509Der(derUint8, now)
+      if (directCertIdentity) {
+        parsedAsCert = true
+        if (!rawSignerIdentity) rawSignerIdentity = directCertIdentity
+      }
     }
 
     // 2. Intentar parsear como paquete PKCS#7 / CMS (modo no estricto)
@@ -354,7 +777,13 @@ export async function parseAutoFirmaSignature(
         }
       }
     } catch {
-      // No es un paquete PKCS#7 completo o es una firma raw/detached
+      // Fallback ASN.1/DER/BER directo para PKCS#7 / CMS con certificados ECDSA o BER indefinido
+      const directPkcs7Identity = extractLeafIdentityFromPkcs7Der(derUint8, now)
+      if (directPkcs7Identity) {
+        parsedAsPkcs7 = true
+        signatureB64 = stdB64
+        if (!rawFallbackIdentity) rawFallbackIdentity = directPkcs7Identity
+      }
     }
 
     // Si es el segmento de firma (no certificado) y aún no hay signatureB64, conservarlo
@@ -364,7 +793,11 @@ export async function parseAutoFirmaSignature(
   }
 
   const chosenCert = signerCert || fallbackCert
-  if (!chosenCert) {
+  const identity = chosenCert
+    ? extractIdentityFromX509Cert(chosenCert, now)
+    : rawSignerIdentity || rawFallbackIdentity
+
+  if (!identity) {
     throw new Error(
       `No se pudo extraer ningún certificado X.509 válido de AutoFirma (${diagnostics.join('; ')}).`
     )
@@ -374,7 +807,6 @@ export async function parseAutoFirmaSignature(
     signatureB64 = fromBase64UrlSafeToStandard(segments[segments.length - 1])
   }
 
-  const identity = extractIdentityFromX509Cert(chosenCert, now)
   const payloadSha256 = await computeSha256Hex(canonicalPayload)
 
   return {
