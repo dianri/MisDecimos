@@ -25,6 +25,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault()
     window.__deferredPwaPrompt = e as BeforeInstallPromptEvent
+    window.dispatchEvent(new Event('misdecimos:pwa-prompt-ready'))
     window.dispatchEvent(new CustomEvent('pwa-deferred-prompt-ready'))
   })
 

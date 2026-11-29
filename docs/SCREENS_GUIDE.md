@@ -47,7 +47,10 @@ flowchart TD
 3. **Temporizador de Reenvío:**
    - Cuenta atrás regresiva de 60 segundos antes de permitir reenviar el código.
    - Botón *"Cambiar correo"* para retroceder de paso en caso de errata.
-4. **Pie de Página Dinámico:**
+4. **Botón de Instalación PWA (`Instalar aplicación`) en Login:**
+   - Cuando la app se abre desde un navegador (`!isStandalone`), `LoginPage.tsx` muestra el botón **`Instalar aplicación`** sobre el pie informativo. Si `beforeinstallprompt` ya está capturado, lanza el diálogo nativo en un toque; si aún no está disponible (iOS Safari, navegador integrado de WhatsApp/Telegram o Android antes del Service Worker), abre `<PwaInstallBanner />` con la guía adaptada al dispositivo (y se actualiza a instalación en 1 toque si llega `misdecimos:pwa-prompt-ready`).
+   - Tras iniciar sesión, `AppShell` encadena automáticamente el instalador PWA **500 ms** después de cerrarse `PushPermissionModal` sin quemar la marca de sesión mientras el aviso de notificaciones está abierto.
+5. **Pie de Página Dinámico:**
    - Muestra la versión real en ejecución `MisDecimos v${__APP_VERSION__}` enlazada a la constante de compilación.
 
 ---
