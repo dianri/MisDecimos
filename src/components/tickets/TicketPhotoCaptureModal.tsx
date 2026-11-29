@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
+import { computeViewfinderCropRect } from '../../lib/imageCropHelper'
 import { X, Camera, FolderOpen, RefreshCw, AlertCircle } from 'lucide-react'
 
 export interface TicketPhotoCaptureModalProps {
@@ -22,6 +23,7 @@ export const TicketPhotoCaptureModal: React.FC<TicketPhotoCaptureModalProps> = (
   useModalBackHandler({ isOpen, onClose, modalKey: 'ticket_photo_capture_modal' })
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const guideRef = useRef<HTMLDivElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const nativeCameraInputRef = useRef<HTMLInputElement | null>(null)
   const [isInitializing, setIsInitializing] = useState(true)
@@ -97,13 +99,34 @@ export const TicketPhotoCaptureModal: React.FC<TicketPhotoCaptureModalProps> = (
     const video = videoRef.current
     if (!video || video.videoWidth === 0 || video.videoHeight === 0) return
 
+    const videoRect = video.getBoundingClientRect()
+    const guideElRect = guideRef.current?.getBoundingClientRect()
+    const guideRect =
+      guideElRect && videoRect.width > 0 && videoRect.height > 0
+        ? {
+            left: guideElRect.left - videoRect.left,
+            top: guideElRect.top - videoRect.top,
+            width: guideElRect.width,
+            height: guideElRect.height,
+          }
+        : null
+
+    const { sx, sy, sWidth, sHeight, targetWidth, targetHeight } = computeViewfinderCropRect({
+      videoWidth: video.videoWidth,
+      videoHeight: video.videoHeight,
+      clientWidth: video.clientWidth || videoRect.width || video.videoWidth,
+      clientHeight: video.clientHeight || videoRect.height || video.videoHeight,
+      guideRect,
+      maxOutputWidth: 1280,
+    })
+
     const canvas = document.createElement('canvas')
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
+    canvas.width = targetWidth
+    canvas.height = targetHeight
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, targetWidth, targetHeight)
     canvas.toBlob(
       (blob) => {
         if (!blob) return
@@ -165,7 +188,10 @@ export const TicketPhotoCaptureModal: React.FC<TicketPhotoCaptureModalProps> = (
           {/* Marco guía horizontal para el décimo */}
           {!errorMsg && !isInitializing && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="relative w-72 h-44 border-2 border-[#3A5245] rounded-2xl shadow-lg">
+              <div
+                ref={guideRef}
+                className="relative w-72 h-44 border-2 border-[#3A5245] rounded-2xl shadow-lg"
+              >
                 <span className="absolute -top-0.5 -left-0.5 h-4 w-4 border-t-2 border-l-2 border-[#7AA38D] rounded-tl-xl" />
                 <span className="absolute -top-0.5 -right-0.5 h-4 w-4 border-t-2 border-r-2 border-[#7AA38D] rounded-tr-xl" />
                 <span className="absolute -bottom-0.5 -left-0.5 h-4 w-4 border-b-2 border-l-2 border-[#7AA38D] rounded-bl-xl" />
