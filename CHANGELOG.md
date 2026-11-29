@@ -5,6 +5,20 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-11-29
+
+### Added
+- **Diálogo intermedio «Décimo añadido» (`TicketsPage.tsx`, `TicketFormModal.tsx`):**
+  - Tras guardar un décimo con `create_ticket`, muestra un diálogo centrado (`z-50`, con `useModalBackHandler`) con botón `X`, **`Añadir otro décimo`** (reabre el escáner/alta) y **`Detalles`** (navega a `/billetes/:id`).
+- **Normalización automática, modo oscuro OLED y precio fijo (`TicketFormModal.tsx`, `src/lib/ticketFormHelper.ts`):**
+  - Corregido el contraste en modo oscuro (`dark:bg-[#2C2C2E] dark:text-white`) en todos los inputs y botones de tipo de sorteo.
+  - Teclado numérico (`inputMode="numeric"`), selección automática al enfocar, relleno con ceros a la izquierda (`normalizeTicketNumbers`: 5/3/2 dígitos) y precio fijo bloqueado en **`20,00 €`**.
+- **Claridad entre Código de Invitación y Número del Décimo (`InviteClaimModal.tsx`, `InvitePage.tsx`):**
+  - Etiqueta **`Código de invitación (6 dígitos)`** con ayuda explícita, resumen destacando **`Décimo Nº XXXXX`** y referencia secundaria **`Ref. invitación: XXXXXX`**.
+- **Aviso de proximidad en escáner (`BarcodeScannerModal.tsx`):**
+  - Tras 4,5 s con la cámara activa sin lectura, muestra el aviso guía para acercar el móvil con buena luz.
+- **Tests y documentación:** añadido `src/lib/__tests__/ticketFormHelper.test.ts` (tests unitarios puros sin `jsdom`) y actualizada la Sección 3 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
