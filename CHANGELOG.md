@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-11-29
+
+### Added
+- **Notificación automática (in-app y Web Push) a partícipes activos al firmar la custodia (`custodyNotifications.ts`, `LegalCertificationTab.tsx`, `HandwrittenSignatureTab.tsx`):**
+  - Añadida función pura `buildCustodySignedNotifications` que filtra partícipes activos (`ACEPTADA`, excluyendo `PROPIETARIO`, `signerUserId` y `RENUNCIADA`/`CANCELADA`/`RECHAZADA`), deduplica por `user_id` y genera alertas `CUSTODY_CERTIFIED` con enlace directo `/billetes/${ticket.id}?tab=certification`.
+  - Disparada de forma no bloqueante (`try / catch` independiente) tras completar tanto la certificación con **Certificado Digital** (`method: 'digital'`) como la **Firma Manuscrita** del depositario (`method: 'handwritten'`).
+- **Tests y documentación:** añadido `src/lib/__tests__/custodyNotifications.test.ts` (tests unitarios puros sin `jsdom`) y actualizados `docs/SCREENS_GUIDE.md` (Secciones 4 y 5) y `docs/BUSINESS_RULES.md` (Sección 9).
+
 ## [1.2.2] - 2026-11-29
 
 ### Fixed
