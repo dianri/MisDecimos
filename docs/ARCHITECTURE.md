@@ -36,6 +36,8 @@ erDiagram
         text phone
         text avatar_url
         boolean push_enabled
+        timestamptz terms_accepted_at
+        text terms_version
         timestamptz created_at
         timestamptz updated_at
     }

@@ -2,6 +2,10 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database.types'
+import {
+  CURRENT_TERMS_VERSION,
+  getLocalAcceptedTermsVersion,
+} from '../lib/termsAndConditions'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
 
@@ -57,6 +61,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) {
         console.error('Error al recuperar perfil de usuario:', error)
       } else if (data) {
+        const localTerms = getLocalAcceptedTermsVersion()
+        if (
+          localTerms === CURRENT_TERMS_VERSION &&
+          data.terms_version !== CURRENT_TERMS_VERSION
+        ) {
+          const acceptedAtIso = new Date().toISOString()
+          const { error: termsErr } = await supabase
+            .from('profiles')
+            .update({
+              terms_accepted_at: acceptedAtIso,
+              terms_version: CURRENT_TERMS_VERSION,
+            })
+            .eq('id', userId)
+
+          if (!termsErr) {
+            setProfile({
+              ...data,
+              terms_accepted_at: acceptedAtIso,
+              terms_version: CURRENT_TERMS_VERSION,
+            })
+            return
+          }
+        }
         setProfile(data)
       }
     } catch (err) {

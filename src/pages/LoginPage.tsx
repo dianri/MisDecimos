@@ -5,6 +5,13 @@ import { usePwaInstall } from '../hooks/usePwaInstall'
 import { detectPwaPlatform } from '../hooks/usePwaInstallPrompt'
 import { shouldShowLoginInstallButton } from '../lib/pwaPromptDecision'
 import { PwaInstallBanner } from '../components/pwa/PwaInstallBanner'
+import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
+import {
+  CURRENT_TERMS_VERSION,
+  TERMS_ACCEPTED_STORAGE_KEY,
+  getLocalAcceptedTermsVersion,
+  saveLocalAcceptedTermsVersion,
+} from '../lib/termsAndConditions'
 
 export const LoginPage: React.FC = () => {
   const [step, setStep] = useState<'email' | 'otp'>('email')
@@ -14,6 +21,10 @@ export const LoginPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [countdown, setCountdown] = useState(0)
+  const [acceptedTerms, setAcceptedTerms] = useState<boolean>(
+    () => getLocalAcceptedTermsVersion() === CURRENT_TERMS_VERSION
+  )
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
 
   const otpInputsRef = useRef<(HTMLInputElement | null)[]>([])
   const {
@@ -42,6 +53,11 @@ export const LoginPage: React.FC = () => {
     const cleanEmail = email.trim().toLowerCase()
     if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
       setErrorMsg('Por favor, introduce un correo electrónico válido.')
+      return
+    }
+
+    if (!acceptedTerms) {
+      setErrorMsg('Debes leer y aceptar los Términos y Condiciones de uso para continuar.')
       return
     }
 
@@ -217,6 +233,39 @@ export const LoginPage: React.FC = () => {
               </p>
             </div>
 
+            <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-left text-xs text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  setAcceptedTerms(checked)
+                  if (checked) {
+                    setErrorMsg(null)
+                    saveLocalAcceptedTermsVersion(CURRENT_TERMS_VERSION)
+                  } else if (typeof localStorage !== 'undefined') {
+                    localStorage.removeItem(TERMS_ACCEPTED_STORAGE_KEY)
+                  }
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-black/20 accent-[#3A5245] shrink-0 cursor-pointer"
+              />
+              <span className="leading-relaxed">
+                He leído y acepto los{' '}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setIsTermsModalOpen(true)
+                  }}
+                  className="underline font-semibold text-[#3A5245] dark:text-[#C5A880] hover:opacity-80 cursor-pointer"
+                >
+                  Términos y Condiciones de uso
+                </button>
+                .
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={isLoading || !email.trim()}
@@ -328,6 +377,15 @@ export const LoginPage: React.FC = () => {
         onInstall={installApp}
         onDismiss={closeInstructionsModal}
         onNeverShowAgain={closeInstructionsModal}
+      />
+
+      <TermsAndConditionsModal
+        isOpen={isTermsModalOpen}
+        onClose={() => setIsTermsModalOpen(false)}
+        onAccept={() => {
+          setAcceptedTerms(true)
+          setErrorMsg(null)
+        }}
       />
     </div>
   )
