@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.5.0` (Producción Estable · Captura Automática del Anverso al Escanear Décimo)  
+**Versión Actual:** `1.5.1` (Producción Estable · Encuadre Horizontal 16:10 y Guía Compuesta en Escáner)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.5.0`)  
+**Rama de Producción:** `main` (Tag `v1.5.1`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -28,5 +28,5 @@
 
 ## 📋 Backlog / Pendientes Actuales
 
-- Sin bloqueantes abiertos en producción (`v1.5.0`).
+- Sin bloqueantes abiertos en producción (`v1.5.1`).
 - Mantenimiento continuo de cobertura unitaria pura (`npm test`) y sincronización documental automática en cada PR/merge hacia `develop`.

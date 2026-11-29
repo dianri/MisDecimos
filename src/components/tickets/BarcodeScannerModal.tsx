@@ -55,6 +55,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const [isInitializing, setIsInitializing] = useState(true)
 
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null)
+  const ticketGuideRef = useRef<HTMLDivElement | null>(null)
   const warningTimerRef = useRef<NodeJS.Timeout | null>(null)
   const proximityTimerRef = useRef<NodeJS.Timeout | null>(null)
   const sessionGenerationRef = useRef(0)
@@ -146,12 +147,23 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null
 
       const videoRect = video.getBoundingClientRect()
+      const guideElRect = ticketGuideRef.current?.getBoundingClientRect()
+      const guideRect =
+        guideElRect && videoRect.width > 0 && videoRect.height > 0
+          ? {
+              left: guideElRect.left - videoRect.left,
+              top: guideElRect.top - videoRect.top,
+              width: guideElRect.width,
+              height: guideElRect.height,
+            }
+          : null
+
       const { sx, sy, sWidth, sHeight, targetWidth, targetHeight } = computeViewfinderCropRect({
         videoWidth: video.videoWidth,
         videoHeight: video.videoHeight,
         clientWidth: video.clientWidth || videoRect.width || video.videoWidth,
         clientHeight: video.clientHeight || videoRect.height || video.videoHeight,
-        guideRect: null,
+        guideRect,
         maxOutputWidth: 1280,
       })
 
@@ -242,7 +254,12 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           {
             fps: 15,
             qrbox,
-            aspectRatio: 1.333333,
+            aspectRatio: 1.6,
+            videoConstraints: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+            },
           },
           (decodedText) => {
             handleSuccess(decodedText)
@@ -391,9 +408,14 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         </div>
 
         {/* Visor de la Cámara */}
-        <div className="relative bg-[#000000] flex items-center justify-center min-h-[300px] overflow-hidden">
+        <div className="relative bg-[#000000] flex items-center justify-center w-full aspect-[16/10] overflow-hidden rounded-2xl">
           {/* El elemento de video del escáner se oculta visualmente si hay error activo para evitar mostrar imagen congelada */}
-          <div id={readerId} className={`w-full h-full ${errorMsg ? 'hidden' : 'block'}`} />
+          <div
+            id={readerId}
+            className={`w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover ${
+              errorMsg ? 'hidden' : 'block'
+            }`}
+          />
 
           {/* Banner de aviso inline si se escanea un código no reconocido */}
           {warningMsg && !errorMsg && (
@@ -421,12 +443,13 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             </div>
           )}
 
-          {/* Guía visual láser sobre el código */}
+          {/* Guía visual compuesta (Décimo completo + Sub-guía inferior derecha para código de barras) */}
           {!errorMsg && !isInitializing && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div
+                ref={ticketGuideRef}
                 className={`relative border-2 border-[#3A5245] rounded-2xl shadow-lg transition-all ${
-                  mode === 'INVITE_QR' ? 'w-56 h-56' : 'w-64 h-40'
+                  mode === 'INVITE_QR' ? 'w-56 h-56' : 'w-[90%] aspect-[1.64/1]'
                 }`}
               >
                 {/* Marcadores de esquina nítidos en Verde Granito claro */}
@@ -435,12 +458,21 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 <span className="absolute -bottom-0.5 -left-0.5 h-4 w-4 border-b-2 border-l-2 border-[#7AA38D] rounded-bl-xl" />
                 <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 border-b-2 border-r-2 border-[#7AA38D] rounded-br-xl" />
 
-                {/* Línea láser de escaneo animada */}
-                <div className="absolute inset-x-2 h-0.5 bg-gradient-to-r from-transparent via-[#7AA38D] to-transparent shadow-[0_0_8px_#3A5245] animate-pulse top-1/2 -translate-y-1/2" />
-                <span className="absolute -top-7 inset-x-0 text-center text-[11px] font-medium text-[#F5F5F7]/80 tracking-wide px-2 leading-tight">
+                {mode === 'INVITE_QR' ? (
+                  <div className="absolute inset-x-2 h-0.5 bg-gradient-to-r from-transparent via-[#7AA38D] to-transparent shadow-[0_0_8px_#3A5245] animate-pulse top-1/2 -translate-y-1/2" />
+                ) : (
+                  <div
+                    style={{ left: '36%', right: '6%', top: '56%', bottom: '12%' }}
+                    className="absolute border border-[#C5A880]/85 bg-[#C5A880]/10 rounded-lg"
+                  >
+                    <div className="absolute inset-x-1.5 h-0.5 bg-gradient-to-r from-transparent via-[#C5A880] to-transparent shadow-[0_0_8px_#C5A880] animate-pulse top-1/2 -translate-y-1/2" />
+                  </div>
+                )}
+
+                <span className="absolute -top-6 inset-x-0 text-center text-[10px] sm:text-[11px] font-medium text-[#F5F5F7]/90 tracking-wide px-2 leading-tight">
                   {mode === 'INVITE_QR'
                     ? 'Apunta al código QR de invitación'
-                    : 'Apunta al código de barras del décimo o al código QR de una participación'}
+                    : 'Encuadra el décimo completo con el código de barras en la zona inferior derecha'}
                 </span>
               </div>
             </div>
