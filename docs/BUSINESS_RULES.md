@@ -152,6 +152,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 5. **Documento Legal PDF Unificado (`generateLegalCustodyPdf`):**
    - Se exporta desde un único botón **`Descargar Documento Legal (PDF)`**, válido tanto si existe Certificado Digital como si únicamente existen Firmas Manuscritas.
    - Incluye: **Sección 1** (datos del décimo, fotografía del anverso y `SHA-256`), **Sección 2** (certificación digital del depositario o aviso de acuerdo privado manuscrito), **Sección 3** (cuadro con participaciones `ACTIVA`, invitaciones `SIN RECLAMAR` y `RENUNCIADA` a 0%, priorizando la identidad del certificado digital) y **Sección 4** (anexo cronológico inmutable en español con `PARTICIPATION_ACCEPTED`, firmas y renuncias, huellas `SHA-256` e imágenes PNG de las firmas manuscritas incrustadas inline en orden temporal).
+6. **Notificación Automática de Custodia a Partícipes (`CUSTODY_CERTIFIED`):**
+   - Cada vez que el depositario registra la firma de custodia del décimo (ya sea mediante **Certificado Digital** o mediante **Firma Manuscrita**), el sistema notifica de forma automática y no bloqueante (`public.notifications`, tanto in-app como Web Push) a todos los partícipes activos (`ACEPTADA`, excluyendo al propio depositario y las participaciones `RENUNCIADA`/`CANCELADA`/`RECHAZADA`) con enlace directo a `?tab=certification`.
 
 ---
 

@@ -24,6 +24,7 @@ import {
   evaluateHandwrittenAccordionState,
   resolveEffectiveSignerIdentity,
 } from '../../lib/handwrittenCustody'
+import { buildCustodySignedNotifications } from '../../lib/custodyNotifications'
 import {
   ShieldCheck,
   Lock,
@@ -367,6 +368,22 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       share_amount: Number(ticket.ticket_price || 20),
       metadata: { verification_code: verificationCode, photo_sha256: photoSha256 },
     })
+
+    // Notificar de forma no bloqueante a todos los partícipes activos
+    try {
+      const notifPayloads = buildCustodySignedNotifications({
+        ticket,
+        shares,
+        signerUserId: user.id,
+        method: 'digital',
+        verificationCode,
+      })
+      if (notifPayloads.length > 0) {
+        await supabase.from('notifications').insert(notifPayloads)
+      }
+    } catch (notifErr) {
+      console.warn('No se pudieron enviar las notificaciones de certificación digital:', notifErr)
+    }
 
     setFeedback({
       type: 'success',
