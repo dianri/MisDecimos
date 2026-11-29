@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.4.0] - 2026-11-29
+
+### Added
+- **Botón para compartir MisDécimos en modo app instalada (`standalone`) (`AppShell.tsx`, `shareHelper.ts`):**
+  - Añadido helper puro `buildAppSharePayload()` con título `MisDécimos`, URL canónica `https://misdecimos.dianrie.com`, mensaje descriptivo seguro en UTF-8 y `clipboardText`.
+  - En `AppShell.tsx` (`isStandalone === true`), añadido el botón táctil `Share2` (`min-w-[40px] min-h-[40px]`) a la izquierda de la campana de alertas, invocando `navigator.share` (ignorando `AbortError`) o copiando al portapapeles con toast de confirmación.
+- **Tests y documentación:** ampliado `src/lib/__tests__/whatsappShare.test.ts` y actualizada la Sección 2 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added

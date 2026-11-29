@@ -40,3 +40,27 @@ export function buildWhatsAppShareMessage(params: WhatsAppShareParams): string {
 export function buildWhatsAppShareUrl(message: string): string {
   return `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`
 }
+
+export interface AppSharePayload {
+  title: string
+  url: string
+  text: string
+  clipboardText: string
+}
+
+/**
+ * Construye el payload para compartir la aplicación MisDécimos desde el modo instalado (standalone).
+ */
+export function buildAppSharePayload(): AppSharePayload {
+  const title = 'MisDécimos'
+  const url = 'https://misdecimos.dianrie.com'
+  const ticketEmoji = '\u{1F3AB}'
+  const text = `${ticketEmoji} Gestiona y comparte tus décimos de Lotería Nacional con custodia legal y firma digital en MisDécimos.`
+  const clipboardText = `${text}\n${url}`
+  return {
+    title,
+    url,
+    text,
+    clipboardText,
+  }
+}
