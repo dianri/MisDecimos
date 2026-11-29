@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildAppSharePayload,
   buildWhatsAppShareMessage,
   buildWhatsAppShareUrl,
 } from '../shareHelper.ts'
@@ -77,4 +78,16 @@ test('buildWhatsAppShareUrl - codifica limpiamente y permite decodificación exa
   assert.ok(decodedText.includes('\u{1F3AB}'), 'Debe conservar el emoji 🎟️')
   assert.ok(decodedText.includes('\u{1F511}'), 'Debe conservar el emoji 🔑')
   assert.ok(decodedText.includes('\u{1F449}'), 'Debe conservar el emoji 👉')
+})
+
+test('buildAppSharePayload - devuelve URL canonica, sin caracter corrupto y clipboardText completo', () => {
+  const payload = buildAppSharePayload()
+
+  assert.equal(payload.title, 'MisDécimos')
+  assert.equal(payload.url, 'https://misdecimos.dianrie.com')
+  assert.equal(payload.text.includes('\uFFFD'), false)
+  assert.equal(payload.clipboardText.includes('\uFFFD'), false)
+  assert.ok(payload.text.length > 10)
+  assert.ok(payload.clipboardText.includes(payload.text))
+  assert.ok(payload.clipboardText.includes('https://misdecimos.dianrie.com'))
 })
