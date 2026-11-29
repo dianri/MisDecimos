@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.5.1] - 2026-11-30
+
+### Fixed
+- **Visor horizontal `16:10` y guía compuesta de décimo completo en `BarcodeScannerModal.tsx`:**
+  - Sustituido el visor anterior por contenedor horizontal `w-full aspect-[16/10]` con `videoConstraints` `1920×1080` ideal.
+  - Añadido marco guía exterior horizontal (`w-[90%] aspect-[1.64/1]`) y sub-guía láser en la zona inferior derecha (`36%–94%` H, `56%–88%` V) con el texto *"Encuadra el décimo completo con el código de barras en la zona inferior derecha"*.
+  - Recorte fotográfico `computeViewfinderCropRect` ajustado al marco exterior `1.64:1` (`ticketGuideRef`) garantizando captura panorámica centrada sin recortar el borde izquierdo.
+- **Tests y documentación:** ampliado `src/lib/__tests__/imageCropHelper.test.ts` y actualizada la Sección 3 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.5.0] - 2026-11-30
 
 ### Added

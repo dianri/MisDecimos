@@ -50,3 +50,26 @@ test('computeViewfinderCropRect - ajusta recorte al marco guia interior y limita
   assert.equal(highResCrop.targetWidth, 1280)
   assert.ok(highResCrop.targetHeight < 1280)
 })
+
+test('computeViewfinderCropRect - visor 16:10 y marco exterior 1.64:1 sobre sensor 1080x1920 produce panoramica centrada', () => {
+  // Visor horizontal 360x225 (aspect-[16/10]), marco 90% ancho (324px) y ratio 1.64:1 (~198px alto)
+  const crop = computeViewfinderCropRect({
+    videoWidth: 1080,
+    videoHeight: 1920,
+    clientWidth: 360,
+    clientHeight: 225,
+    guideRect: {
+      left: 18,
+      top: 13.5,
+      width: 324,
+      height: 198,
+    },
+    maxOutputWidth: 1280,
+  })
+
+  assert.ok(crop.sWidth > crop.sHeight, 'La captura del décimo debe ser horizontal')
+  const ratio = crop.sWidth / crop.sHeight
+  assert.ok(ratio >= 1.55 && ratio <= 1.72, `Ratio esperado ~1.64:1, obtenido ${ratio.toFixed(2)}`)
+  assert.ok(crop.sx > 0 && crop.sy > 0, 'El recorte debe centrarse en el marco del billete')
+  assert.ok(crop.targetWidth <= 1280 && crop.targetWidth > crop.targetHeight)
+})
