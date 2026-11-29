@@ -125,26 +125,26 @@ export const PrizesPage: React.FC<PrizesPageProps> = () => {
           </span>
         </div>
 
-        <p className="text-4xl font-black tracking-tight tabular-nums leading-none text-[#1D1D1F] dark:text-[#F5F5F7]">
+        <p className="text-2xl sm:text-4xl font-black tracking-tight tabular-nums leading-none text-[#1D1D1F] dark:text-[#F5F5F7] break-words">
           {currencyFormatter.format(summary.totalPrizeEuros)} €
         </p>
 
         <div className="space-y-2.5 pt-3 border-t border-[#C5A880]/30">
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-[11px] font-medium text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
                 Jugado
               </p>
-              <p className="text-base font-extrabold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] mt-0.5">
+              <p className="text-sm sm:text-base font-extrabold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] mt-0.5 break-words">
                 {currencyFormatter.format(summary.totalPlayedEuros)} €
               </p>
             </div>
 
-            <div className="text-right">
+            <div className="text-right min-w-0">
               <p className="text-[11px] font-medium text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
                 Cobrado
               </p>
-              <p className="text-base font-extrabold tabular-nums text-[#3A5245] dark:text-[#96BFA9] mt-0.5">
+              <p className="text-sm sm:text-base font-extrabold tabular-nums text-[#3A5245] dark:text-[#96BFA9] mt-0.5 break-words">
                 {currencyFormatter.format(summary.totalCollectedEuros)} €
               </p>
             </div>

@@ -390,7 +390,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
             {isOwner && !hasAnyCapturedPhoto && (
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  Fotografía del anverso del décimo (obligatoria) *
+                  Fotografía del anverso del décimo (cara frontal donde aparece el número, serie y fracción) *
                 </label>
                 <input
                   ref={galleryInputRef}
@@ -409,7 +409,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
                   className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
                 >
                   <Camera className="w-4 h-4 text-[#C5A880] shrink-0" />
-                  <span>Adjuntar o capturar foto del anverso</span>
+                  <span>Adjuntar o capturar foto del anverso (cara frontal donde se ve el número)</span>
                 </button>
               </div>
             )}

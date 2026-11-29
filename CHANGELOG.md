@@ -5,6 +5,19 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.118] - 2026-11-29
+
+### Fixed
+- **Layout y tipografía adaptativa para importes de premio grandes (`TicketListItemCard.tsx`, `ticketCardHelper.ts`, `PrizesHeroCard.tsx`, `PrizesPage.tsx`, `OwnershipBreakdownCard.tsx`):**
+  - Añadido `resolvePrizeBannerTypography` con 3 tramos (`< 100 €`, `100 €–9.999,99 €` y `>= 10.000 €`) y contención Flexbox estricta (`min-w-0 flex-1` + `shrink-0`) evitando solapamientos con `PREMIADO` / `COBRADO` en pantallas de `360px` hasta `400.000,00 €`.
+  - Ajustados tamaños `tabular-nums` y `break-words` en `PrizesHeroCard.tsx`, `PrizesPage.tsx` y `OwnershipBreakdownCard.tsx` para importes de 6 cifras.
+- **Navegación directa a `?tab=certification` desde notificaciones de firma (`LegalCertificationTab.tsx`, `AlertsPage.tsx`, `AppShell.tsx`, `useAndroidBackNavigation.ts`):**
+  - Las notificaciones `CUSTODY_SIGN_REQUEST` incluyen `action_url: '/billetes/${ticket.id}?tab=certification'` y `metadata.tab = 'certification'`.
+  - `AlertsPage.tsx`, `AppShell.tsx` (`PUSH_NOTIFICATION_CLICK`) y `useAndroidBackNavigation.ts` preservan `?tab=certification` y `openTab: 'certificacion'` al abrir el décimo.
+- **Aclaración de «anverso» en fotografía de certificación (`LegalCertificationTab.tsx`, `HandwrittenSignatureTab.tsx`, `TicketPhotoCaptureModal.tsx`):**
+  - Añadida la aclaración entre paréntesis *(cara frontal donde se ve el número)* / *(cara frontal donde aparece el número, serie y fracción)* manteniendo intactas las etiquetas del PDF.
+- **Tests:** añadido `src/lib/__tests__/prizeBannerTypography.test.ts` (tests unitarios puros sin `jsdom`).
+
 ## [1.0.117] - 2026-11-28
 
 ### Docs

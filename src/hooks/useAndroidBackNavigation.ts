@@ -15,15 +15,32 @@ interface HistoryItemState {
   directFallbackTab?: string
 }
 
-export function parseRouteFromPath(rawPath: string): { tab: TabType; ticketId: string | null } {
+export function parseRouteFromPath(rawPath: string): {
+  tab: TabType
+  ticketId: string | null
+  openTab?: string
+} {
   let pathname = rawPath || '/'
+  let search = ''
   try {
     if (pathname.includes('://')) {
-      pathname = new URL(pathname).pathname
+      const parsed = new URL(pathname)
+      pathname = parsed.pathname
+      search = parsed.search
+    } else if (pathname.includes('?')) {
+      const qIdx = pathname.indexOf('?')
+      search = pathname.slice(qIdx).split('#')[0]
+      pathname = pathname.slice(0, qIdx)
     }
   } catch {
     // fallback si no es URL absoluta válida
   }
+
+  const queryTab = search ? new URLSearchParams(search).get('tab')?.trim().toLowerCase() : undefined
+  const openTab =
+    queryTab === 'certification' || queryTab === 'certificacion'
+      ? 'certificacion'
+      : queryTab || undefined
 
   const cleanPath = pathname.split('?')[0].split('#')[0].trim()
   const lower = cleanPath.toLowerCase()
@@ -40,7 +57,7 @@ export function parseRouteFromPath(rawPath: string): { tab: TabType; ticketId: s
   for (const prefix of ticketPrefixes) {
     if (lower.startsWith(prefix)) {
       const id = cleanPath.substring(prefix.length).replace(/\/+$/, '').trim()
-      return { tab: 'billetes', ticketId: id || null }
+      return { tab: 'billetes', ticketId: id || null, ...(openTab ? { openTab } : {}) }
     }
   }
 
@@ -67,8 +84,18 @@ function parseInitialRoute(): { tab: TabType; ticketId: string | null } {
   return parseRouteFromPath(window.location.pathname)
 }
 
-function getPathForRoute(tab: TabType, ticketId: string | null): string {
-  if (ticketId) return `/billetes/${ticketId}`
+function getPathForRoute(
+  tab: TabType,
+  ticketId: string | null,
+  extraState?: Record<string, unknown>
+): string {
+  if (ticketId) {
+    const openTab = typeof extraState?.openTab === 'string' ? extraState.openTab.trim().toLowerCase() : ''
+    if (openTab === 'certificacion' || openTab === 'certification') {
+      return `/billetes/${ticketId}?tab=certification`
+    }
+    return `/billetes/${ticketId}`
+  }
   if (tab === 'billetes') return '/'
   return `/${tab}`
 }
@@ -299,7 +326,7 @@ export function useAndroidBackNavigation() {
         return
       }
 
-      const targetPath = getPathForRoute(tab, ticketId)
+      const targetPath = getPathForRoute(tab, ticketId, extraState)
       const nextIdx = historyIdxRef.current + 1
       historyIdxRef.current = nextIdx
 
