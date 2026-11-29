@@ -2,14 +2,21 @@ import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import { classifyScannedPayload } from '../../lib/scanPayloadClassifier'
+import { computeViewfinderCropRect } from '../../lib/imageCropHelper'
+import {
+  computeBlobSha256Hex,
+  type ScannedTicketPhoto,
+} from '../../lib/scannedPhotoHelper'
 import { X, Camera, AlertCircle, RefreshCw, KeyRound } from 'lucide-react'
 import { DecimoIcon } from '../icons/DecimoIcon'
+
+export type { ScannedTicketPhoto }
 
 export interface BarcodeScannerModalProps {
   isOpen: boolean
   mode: 'TICKET_BARCODE' | 'INVITE_QR'
   onClose: () => void
-  onScanSuccess: (decodedText: string) => void
+  onScanSuccess: (decodedText: string, scannedPhoto?: ScannedTicketPhoto | null) => void
   onManualEntry?: () => void
   onHaveCode?: () => void
 }
@@ -132,6 +139,44 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
     }
   }, [isOpen, isInitializing, errorMsg, warningMsg])
 
+  const captureViewfinderPhoto = useCallback(async (): Promise<ScannedTicketPhoto | null> => {
+    try {
+      const container = document.getElementById(readerId)
+      const video = container?.querySelector('video') as HTMLVideoElement | null
+      if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null
+
+      const videoRect = video.getBoundingClientRect()
+      const { sx, sy, sWidth, sHeight, targetWidth, targetHeight } = computeViewfinderCropRect({
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        clientWidth: video.clientWidth || videoRect.width || video.videoWidth,
+        clientHeight: video.clientHeight || videoRect.height || video.videoHeight,
+        guideRect: null,
+        maxOutputWidth: 1280,
+      })
+
+      const canvas = document.createElement('canvas')
+      canvas.width = targetWidth
+      canvas.height = targetHeight
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return null
+
+      ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, targetWidth, targetHeight)
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.85)
+      )
+      if (!blob) return null
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+      const sha256 = await computeBlobSha256Hex(blob)
+      return { blob, dataUrl, sha256 }
+    } catch (err) {
+      console.warn('No se pudo capturar el fotograma del décimo durante el escaneo:', err)
+      return null
+    }
+  }, [readerId])
+
   // 3. Manejar lectura exitosa con clasificación polimórfica y detención limpia
   const handleSuccess = useCallback(
     async (decodedText: string) => {
@@ -147,16 +192,19 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         return
       }
 
-      // Código válido (TICKET o INVITE): limpiar avisos y liberar cámara antes de invocar callback
+      // Código válido (TICKET o INVITE): capturar fotograma del décimo antes de liberar la cámara
+      const scannedPhoto =
+        classified.kind === 'TICKET' ? await captureViewfinderPhoto() : null
+
       setWarningMsg(null)
       setShowProximityHint(false)
       if (warningTimerRef.current) clearTimeout(warningTimerRef.current)
       if (proximityTimerRef.current) clearTimeout(proximityTimerRef.current)
 
       await forceReleaseCamera()
-      onScanSuccessRef.current(decodedText)
+      onScanSuccessRef.current(decodedText, scannedPhoto)
     },
-    [forceReleaseCamera]
+    [captureViewfinderPhoto, forceReleaseCamera]
   )
 
   // 4. Arranque de cámara con reintento inteligente y suscripción a eventos de hardware

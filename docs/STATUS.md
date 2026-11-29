@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.4.0` (Producción Estable · Botón de Compartir App en Modo Standalone)  
-**Última Actualización:** 2026-11-29  
-**Rama de Producción:** `main` (Tag `v1.4.0`)  
+**Versión Actual:** `1.5.0` (Producción Estable · Captura Automática del Anverso al Escanear Décimo)  
+**Última Actualización:** 2026-11-30  
+**Rama de Producción:** `main` (Tag `v1.5.0`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -28,5 +28,5 @@
 
 ## 📋 Backlog / Pendientes Actuales
 
-- Sin bloqueantes abiertos en producción (`v1.4.0`).
+- Sin bloqueantes abiertos en producción (`v1.5.0`).
 - Mantenimiento continuo de cobertura unitaria pura (`npm test`) y sincronización documental automática en cada PR/merge hacia `develop`.
