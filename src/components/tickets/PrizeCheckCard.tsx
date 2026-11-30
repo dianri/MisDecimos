@@ -2,6 +2,11 @@ import React, { useState, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import { checkTicketPrize, toggleOwnerPrizeCollected } from '../../services/prizeService'
 import { evaluateHistoricalDraw } from '../../lib/historicalDraws'
+import { ConfirmActionModal } from '../common/ConfirmActionModal'
+import {
+  buildConfirmPrizeReceivedConfirmConfig,
+  type ConfirmDialogConfig,
+} from '../../lib/confirmDialogs'
 import type { Database } from '../../types/database.types'
 import type { OwnershipShare } from './OwnershipBreakdownCard'
 import {
@@ -42,6 +47,10 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
     type: 'success' | 'error' | 'historical_unavailable' | 'future' | 'in_progress'
     text: string
   } | null>(null)
+  const [confirmState, setConfirmState] = useState<
+    (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
+  >(null)
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false)
 
   // Determinar si el sorteo ya se ha celebrado en hora peninsular española (Europe/Madrid)
   // Navidad: 22 de diciembre a las 09:00 CET
@@ -160,45 +169,46 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
       (Number(userShare.percentage) / 100)
     ).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-    const confirmationText =
-      userShare.role === 'PROPIETARIO'
-        ? `¿Confirmas que has cobrado el premio de ${myShareAmount} €? El décimo pasará a estado LIQUIDADO.`
-        : `¿Confirmas que el propietario te ha abonado tu parte del premio (${myShareAmount} €)? Esta acción quedará registrada de forma inmutable en la auditoría del décimo.`
+    setConfirmState({
+      ...buildConfirmPrizeReceivedConfirmConfig(
+        myShareAmount,
+        userShare.role === 'PROPIETARIO'
+      ),
+      onConfirm: async () => {
+        setIsActionLoading(true)
+        setFeedbackMsg(null)
+        try {
+          const { data, error } = await supabase.rpc('confirm_prize_received', {
+            p_ticket_id: ticket.id,
+          })
 
-    if (!confirm(confirmationText)) return
+          if (error) throw error
 
-    setIsActionLoading(true)
-    setFeedbackMsg(null)
-    try {
-      const { data, error } = await supabase.rpc('confirm_prize_received', {
-        p_ticket_id: ticket.id,
-      })
+          const res = data as { fully_liquidated?: boolean }
+          if (res?.fully_liquidated) {
+            setFeedbackMsg({
+              type: 'success',
+              text: '¡Enhorabuena! Todos los participantes han confirmado su cobro. Décimo LIQUIDADO.',
+            })
+          } else {
+            setFeedbackMsg({
+              type: 'success',
+              text: 'Cobro confirmado correctamente. Ha quedado registrado en la auditoría.',
+            })
+          }
 
-      if (error) throw error
-
-      const res = data as { fully_liquidated?: boolean }
-      if (res?.fully_liquidated) {
-        setFeedbackMsg({
-          type: 'success',
-          text: '¡Enhorabuena! Todos los participantes han confirmado su cobro. Décimo LIQUIDADO.',
-        })
-      } else {
-        setFeedbackMsg({
-          type: 'success',
-          text: 'Cobro confirmado correctamente. Ha quedado registrado en la auditoría.',
-        })
-      }
-
-      await onRefresh()
-    } catch (err: unknown) {
-      console.error('Error confirmando cobro de premio:', err)
-      setFeedbackMsg({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Error al confirmar el cobro.',
-      })
-    } finally {
-      setIsActionLoading(false)
-    }
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error confirmando cobro de premio:', err)
+          setFeedbackMsg({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Error al confirmar el cobro.',
+          })
+        } finally {
+          setIsActionLoading(false)
+        }
+      },
+    })
   }
 
   // Propietario envía recordatorio a participantes con cobro pendiente
@@ -564,6 +574,31 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
           )}
         </div>
       ) : null}
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirmar'}
+        cancelLabel={confirmState?.cancelLabel}
+        variant={confirmState?.variant}
+        icon={confirmState?.icon}
+        isLoading={isConfirmLoading}
+        modalKey="prize_check_confirm_action_modal"
+        onClose={() => {
+          if (!isConfirmLoading) setConfirmState(null)
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return
+          setIsConfirmLoading(true)
+          try {
+            await confirmState.onConfirm()
+          } finally {
+            setIsConfirmLoading(false)
+            setConfirmState(null)
+          }
+        }}
+      />
     </div>
   )
 }
