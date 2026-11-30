@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
@@ -121,7 +122,13 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
   >(null)
   const [isConfirmLoading, setIsConfirmLoading] = useState(false)
-  const [activeMenuShareId, setActiveMenuShareId] = useState<string | null>(null)
+  const [activeMenu, setActiveMenu] = useState<{
+    shareId: string
+    top: number
+    right: number
+    openUpward: boolean
+    isResend: boolean
+  } | null>(null)
   const [openSwipeShareId, setOpenSwipeShareId] = useState<string | null>(null)
   const [renouncingShare, setRenouncingShare] = useState<OwnershipShare | null>(null)
   const [isRenouncing, setIsRenouncing] = useState(false)
@@ -133,7 +140,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     hasCustomLabel: boolean
   } | null>(null)
   const [isSavingAlias, setIsSavingAlias] = useState(false)
-  const menuContainerRef = useRef<HTMLDivElement>(null)
 
   const handleSaveAlias = async () => {
     if (!editingAlias || isSavingAlias) return
@@ -193,27 +199,23 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     }
   }, [autoOpenCreateShare, isOwner, onAutoOpenHandled])
 
-  // Cerrar menú al hacer clic o tocar fuera
+  // Cerrar menú flotante al hacer scroll o pulsar Escape
   useEffect(() => {
-    if (!activeMenuShareId) return
+    if (!activeMenu) return
 
-    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(e.target as Node)
-      ) {
-        setActiveMenuShareId(null)
-      }
+    const handleClose = () => setActiveMenu(null)
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveMenu(null)
     }
 
-    document.addEventListener('mousedown', handleClickOutside)
-    document.addEventListener('touchstart', handleClickOutside)
+    window.addEventListener('scroll', handleClose, { passive: true, capture: true })
+    window.addEventListener('keydown', handleKeyDown)
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-      document.removeEventListener('touchstart', handleClickOutside)
+      window.removeEventListener('scroll', handleClose, { capture: true })
+      window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [activeMenuShareId])
+  }, [activeMenu])
 
   const openShareModal = (invites: ShareableInviteItem[]) => {
     if (invites.length === 0) return
@@ -273,7 +275,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
       ...buildRequestWaiverConfirmConfig(),
       onConfirm: async () => {
         setActionLoadingId(shareId)
-        setActiveMenuShareId(null)
+        setActiveMenu(null)
         setActionMsg(null)
         try {
           const { error } = await supabase.rpc('request_share_waiver', {
@@ -601,9 +603,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               }}
             >
               <div
-                className={`bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 relative shadow-xs space-y-2.5 transition overflow-hidden ${
-                  activeMenuShareId === share.id ? 'z-30' : 'z-10'
-                }`}
+                className="bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 relative shadow-xs space-y-2.5 transition overflow-hidden z-10"
               >
                 <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#C5A880]" />
                 {swipeAction !== null && (
@@ -719,17 +719,24 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                     if (!canRequestPayout) return null
 
                     return (
-                      <div
-                        className="relative"
-                        ref={activeMenuShareId === share.id ? menuContainerRef : null}
-                      >
+                      <div className="relative">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
-                            setActiveMenuShareId(
-                              activeMenuShareId === share.id ? null : share.id
-                            )
+                            if (activeMenu?.shareId === share.id) {
+                              setActiveMenu(null)
+                              return
+                            }
+                            const rect = e.currentTarget.getBoundingClientRect()
+                            const openUpward = rect.bottom + 80 > window.innerHeight
+                            setActiveMenu({
+                              shareId: share.id,
+                              top: openUpward ? rect.top - 6 : rect.bottom + 6,
+                              right: Math.max(12, window.innerWidth - rect.right),
+                              openUpward,
+                              isResend: Boolean(share.prize_payout_requested_at),
+                            })
                           }}
                           className="p-1.5 rounded-lg text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
                           title="Opciones del participante"
@@ -737,27 +744,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                         >
                           <MoreVertical className="h-4 w-4" />
                         </button>
-
-                        {activeMenuShareId === share.id && (
-                          <div className="absolute right-0 top-full mt-1.5 min-w-[220px] rounded-xl bg-white dark:bg-[#1D1D1F] shadow-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 z-40 py-1 text-xs animate-in fade-in zoom-in-95 duration-100">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveMenuShareId(null)
-                                handleRequestPrizePayoutConfirmation(share.id)
-                              }}
-                              disabled={actionLoadingId === share.id}
-                              className="w-full text-left py-2.5 px-3.5 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#C5A880]/15 flex items-center gap-2 font-medium transition cursor-pointer"
-                            >
-                              <BadgeCheck className="h-4 w-4 text-[#C5A880] shrink-0" />
-                              <span>
-                                {share.prize_payout_requested_at
-                                  ? 'Reenviar solicitud de cobro'
-                                  : 'Solicitar confirmación de cobro'}
-                              </span>
-                            </button>
-                          </div>
-                        )}
                       </div>
                     )
                   })()}
@@ -1306,6 +1292,50 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
           }
         }}
       />
+
+      {activeMenu &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-40"
+              onClick={(e) => {
+                e.stopPropagation()
+                setActiveMenu(null)
+              }}
+            />
+            <div
+              role="menu"
+              style={{
+                position: 'fixed',
+                top: `${activeMenu.top}px`,
+                right: `${activeMenu.right}px`,
+                transform: activeMenu.openUpward ? 'translateY(-100%)' : undefined,
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="z-50 min-w-[240px] rounded-2xl bg-white dark:bg-[#1D1D1F] shadow-2xl border border-[#1D1D1F]/12 dark:border-[#F5F5F7]/15 py-1.5 text-xs animate-in fade-in zoom-in-95 duration-100"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const targetId = activeMenu.shareId
+                  setActiveMenu(null)
+                  handleRequestPrizePayoutConfirmation(targetId)
+                }}
+                disabled={actionLoadingId === activeMenu.shareId}
+                className="w-full text-left py-2.5 px-4 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-[#C5A880]/15 flex items-center gap-2.5 font-medium whitespace-nowrap transition cursor-pointer"
+              >
+                <BadgeCheck className="h-4 w-4 text-[#C5A880] shrink-0" />
+                <span>
+                  {activeMenu.isResend
+                    ? 'Reenviar solicitud de cobro'
+                    : 'Solicitar confirmación de cobro'}
+                </span>
+              </button>
+            </div>
+          </>,
+          document.body
+        )}
     </div>
   )
 }

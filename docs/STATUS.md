@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.10.1` (Producción Estable · Mejoras UX en Reparto, Cabecera y Modal Compartir)  
+**Versión Actual:** `1.10.2` (Producción Estable · Conservación de Scroll en Lista y Menú Portal sin Recortes)  
 **Última Actualización:** 2026-12-01  
-**Rama de Producción:** `main` (Tag `v1.10.1`)  
+**Rama de Producción:** `main` (Tag `v1.10.2`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
