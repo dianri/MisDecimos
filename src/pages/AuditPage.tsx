@@ -23,7 +23,18 @@ import {
   CheckCheck,
   Trash2,
   ArrowLeft,
+  Camera,
+  PenTool,
+  Edit3,
 } from 'lucide-react'
+import {
+  filterAuditEvents,
+  getAuditMetadataRecord,
+  resolveAuditEventMeta,
+  resolveAuditTicketInfo,
+  type AuditCategory,
+  type AuditIconName,
+} from '../lib/auditHelper'
 
 type AuditEventRow = Database['public']['Tables']['audit_events']['Row'] & {
   actor?: {
@@ -50,139 +61,23 @@ export interface AuditPageProps {
   onBack?: () => void
 }
 
-type FilterCategory = 'ALL' | 'TICKETS' | 'SHARES' | 'WAIVERS' | 'PRIZES'
-
-const ACTION_CONFIGS: Record<
-  string,
-  {
-    title: string
-    category: FilterCategory
-    icon: React.ElementType
-    colorClass: string
-    bgClass: string
-    borderClass: string
-  }
-> = {
-  DECIMO_CREADO: {
-    title: 'Décimo registrado',
-    category: 'TICKETS',
-    icon: Ticket,
-    colorClass: 'text-lottery',
-    bgClass: 'bg-lottery-50',
-    borderClass: 'border-lottery-200',
-  },
-  ESCANEO_CODIGO_BARRAS: {
-    title: 'Escaneo GS1-128',
-    category: 'TICKETS',
-    icon: Ticket,
-    colorClass: 'text-lottery',
-    bgClass: 'bg-lottery-50',
-    borderClass: 'border-lottery-200',
-  },
-  PARTICIPACION_CREADA: {
-    title: 'Invitación creada',
-    category: 'SHARES',
-    icon: UserPlus,
-    colorClass: 'text-blue-700',
-    bgClass: 'bg-blue-50',
-    borderClass: 'border-blue-200',
-  },
-  REPARTO_IGUALITARIO: {
-    title: 'Reparto a partes iguales',
-    category: 'SHARES',
-    icon: PieChart,
-    colorClass: 'text-blue-700',
-    bgClass: 'bg-blue-50',
-    borderClass: 'border-blue-200',
-  },
-  INVITACION_ENVIADA: {
-    title: 'Invitación generada',
-    category: 'SHARES',
-    icon: Send,
-    colorClass: 'text-amber-700',
-    bgClass: 'bg-amber-50',
-    borderClass: 'border-amber-200',
-  },
-  PARTICIPACION_ACEPTADA: {
-    title: 'Participación aceptada',
-    category: 'SHARES',
-    icon: BadgeCheck,
-    colorClass: 'text-emerald-700',
-    bgClass: 'bg-emerald-50',
-    borderClass: 'border-emerald-200',
-  },
-  PARTICIPACION_RECHAZADA: {
-    title: 'Participación rechazada',
-    category: 'SHARES',
-    icon: X,
-    colorClass: 'text-rose-700',
-    bgClass: 'bg-rose-50',
-    borderClass: 'border-rose-200',
-  },
-  PARTICIPACION_CANCELADA: {
-    title: 'Invitación cancelada',
-    category: 'SHARES',
-    icon: Trash2,
-    colorClass: 'text-gray-700',
-    bgClass: 'bg-gray-100',
-    borderClass: 'border-gray-300',
-  },
-  SOLICITUD_RENUNCIA_ENVIADA: {
-    title: 'Solicitud de renuncia',
-    category: 'WAIVERS',
-    icon: AlertTriangle,
-    colorClass: 'text-amber-800',
-    bgClass: 'bg-amber-100',
-    borderClass: 'border-amber-300',
-  },
-  SOLICITUD_RENUNCIA_ACEPTADA: {
-    title: 'Renuncia aceptada',
-    category: 'WAIVERS',
-    icon: CheckCheck,
-    colorClass: 'text-emerald-800',
-    bgClass: 'bg-emerald-50',
-    borderClass: 'border-emerald-200',
-  },
-  SOLICITUD_RENUNCIA_RECHAZADA: {
-    title: 'Renuncia rechazada',
-    category: 'WAIVERS',
-    icon: ShieldAlert,
-    colorClass: 'text-rose-800',
-    bgClass: 'bg-rose-50',
-    borderClass: 'border-rose-200',
-  },
-  PREMIO_COMPROBADO: {
-    title: 'Sorteo comprobado',
-    category: 'PRIZES',
-    icon: Trophy,
-    colorClass: 'text-amber-700',
-    bgClass: 'bg-amber-50',
-    borderClass: 'border-amber-200',
-  },
-  SOLICITUD_VALIDAR_COBRO: {
-    title: 'Recordatorio de cobro',
-    category: 'PRIZES',
-    icon: Clock,
-    colorClass: 'text-amber-800',
-    bgClass: 'bg-amber-50',
-    borderClass: 'border-amber-200',
-  },
-  COBRO_PREMIO_CONFIRMADO: {
-    title: 'Cobro de premio confirmado',
-    category: 'PRIZES',
-    icon: BadgeCheck,
-    colorClass: 'text-emerald-800',
-    bgClass: 'bg-emerald-50',
-    borderClass: 'border-emerald-200',
-  },
-  DECIMO_LIQUIDADO: {
-    title: 'Décimo liquidado',
-    category: 'PRIZES',
-    icon: ShieldCheck,
-    colorClass: 'text-emerald-900',
-    bgClass: 'bg-emerald-100',
-    borderClass: 'border-emerald-300',
-  },
+const ICON_COMPONENTS: Record<AuditIconName, React.ElementType> = {
+  ticket: Ticket,
+  trash: Trash2,
+  edit: Edit3,
+  'user-plus': UserPlus,
+  'pie-chart': PieChart,
+  send: Send,
+  'badge-check': BadgeCheck,
+  x: X,
+  alert: AlertTriangle,
+  'check-check': CheckCheck,
+  'shield-alert': ShieldAlert,
+  'shield-check': ShieldCheck,
+  camera: Camera,
+  pen: PenTool,
+  trophy: Trophy,
+  clock: Clock,
 }
 
 export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) => {
@@ -190,7 +85,7 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('ALL')
+  const [selectedCategory, setSelectedCategory] = useState<AuditCategory>('all')
   const [showGuarantees, setShowGuarantees] = useState(false)
 
   const loadAuditEvents = async () => {
@@ -233,35 +128,14 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
   }, [])
 
   // Filtrado reactivo en memoria
-  const filteredEvents = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim()
-
-    return events.filter((evt) => {
-      const config = ACTION_CONFIGS[evt.action]
-      const categoryMatch =
-        selectedCategory === 'ALL' || (config && config.category === selectedCategory)
-
-      if (!categoryMatch) return false
-      if (!q) return true
-
-      const ticketNum = evt.ticket?.number?.toLowerCase() || ''
-      const drawName = evt.ticket?.draw_name?.toLowerCase() || ''
-      const actorName = evt.actor?.display_name?.toLowerCase() || ''
-      const actorEmail = evt.actor?.email?.toLowerCase() || ''
-      const meta = evt.metadata as Record<string, unknown> | null
-      const shortCode = String(meta?.short_code || '').toLowerCase()
-      const label = String(meta?.label || '').toLowerCase()
-
-      return (
-        ticketNum.includes(q) ||
-        drawName.includes(q) ||
-        actorName.includes(q) ||
-        actorEmail.includes(q) ||
-        shortCode.includes(q) ||
-        label.includes(q)
-      )
-    })
-  }, [events, searchQuery, selectedCategory])
+  const filteredEvents = useMemo(
+    () =>
+      filterAuditEvents(events, {
+        category: selectedCategory,
+        query: searchQuery,
+      }),
+    [events, searchQuery, selectedCategory]
+  )
 
   const formatFullDate = (isoString: string) => {
     const d = new Date(isoString)
@@ -424,17 +298,19 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
 
         {/* Chips de Categorías */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-[11px] font-semibold">
-          {[
-            { id: 'ALL', label: 'Todos' },
-            { id: 'TICKETS', label: 'Décimos' },
-            { id: 'SHARES', label: 'Participaciones' },
-            { id: 'WAIVERS', label: 'Renuncias' },
-            { id: 'PRIZES', label: 'Premios y Cobros' },
-          ].map((cat) => (
+          {(
+            [
+              { id: 'all', label: 'Todos' },
+              { id: 'ticket', label: 'Décimos' },
+              { id: 'share', label: 'Participaciones' },
+              { id: 'legal', label: 'Firmas y Legal' },
+              { id: 'prize', label: 'Premios y Cobros' },
+            ] as const
+          ).map((cat) => (
             <button
               key={cat.id}
               type="button"
-              onClick={() => setSelectedCategory(cat.id as FilterCategory)}
+              onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl border whitespace-nowrap transition active:scale-95 cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-[#C5A880] text-[#1D1D1F] border-[#C5A880] shadow-xs'
@@ -467,17 +343,10 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
       ) : (
         <div className="space-y-3">
           {filteredEvents.map((evt) => {
-            const config = ACTION_CONFIGS[evt.action] || {
-              title: evt.action.replace(/_/g, ' '),
-              category: 'ALL',
-              icon: Clock,
-              colorClass: 'text-[#1D1D1F] dark:text-[#F5F5F7]',
-              bgClass: 'bg-[#F5F5F7] dark:bg-[#2C2C2E]',
-              borderClass: 'border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10',
-            }
-
-            const Icon = config.icon
-            const meta = evt.metadata as Record<string, unknown> | null
+            const config = resolveAuditEventMeta(evt.action)
+            const Icon = ICON_COMPONENTS[config.iconName] || Clock
+            const meta = getAuditMetadataRecord(evt.metadata)
+            const ticketInfo = resolveAuditTicketInfo(evt)
 
             return (
               <div
@@ -486,19 +355,33 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
               >
                 {/* Cabecera de la tarjeta: Píldora del décimo + Fecha */}
                 <div className="flex items-center justify-between gap-2">
-                  {evt.ticket ? (
+                  {ticketInfo.ticketId ? (
                     <button
                       type="button"
-                      onClick={() => onSelectTicket && onSelectTicket(evt.ticket!.id)}
+                      onClick={() => onSelectTicket && onSelectTicket(ticketInfo.ticketId!)}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[10px] font-bold font-mono transition active:scale-95 cursor-pointer"
                       title="Ver detalles del décimo"
                     >
                       <Ticket className="h-3 w-3 text-[#3A5245] dark:text-[#C5A880]" />
                       <span>
-                        Nº {evt.ticket.number} · {evt.ticket.draw_name}
+                        Nº {ticketInfo.ticketNumber}
+                        {ticketInfo.drawName ? ` · ${ticketInfo.drawName}` : ''}
                       </span>
                       <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                     </button>
+                  ) : ticketInfo.ticketNumber ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[10px] font-bold font-mono">
+                      <Ticket className="h-3 w-3 opacity-60" />
+                      <span>
+                        Nº {ticketInfo.ticketNumber}
+                        {ticketInfo.drawName ? ` · ${ticketInfo.drawName}` : ''}
+                      </span>
+                      {ticketInfo.isDeleted && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-red-500/15 text-red-700 dark:text-red-300 text-[9px] font-sans font-semibold">
+                          Eliminado
+                        </span>
+                      )}
+                    </span>
                   ) : (
                     <span className="text-[10px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 font-mono">
                       Boleto general
@@ -534,13 +417,24 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
                     <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
                       Ejecutado por:{' '}
                       <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {evt.actor?.display_name || evt.actor?.email || 'Sistema'}
+                        {evt.actor?.display_name ||
+                          evt.actor?.email ||
+                          (typeof meta.actor_name === 'string' && meta.actor_name) ||
+                          'Sistema'}
                       </strong>
                     </p>
 
                     {/* Metadatos adicionales formateados */}
-                    {meta && Object.keys(meta).length > 0 && (
-                      <div className="text-[10px] text-gray-500 font-mono bg-gray-50/80 p-2 rounded-xl mt-1 border border-gray-100 space-y-0.5">
+                    {Object.keys(meta).length > 0 && (
+                      <div className="text-[10px] text-gray-500 dark:text-gray-400 font-mono bg-gray-50/80 dark:bg-white/5 p-2 rounded-xl mt-1 border border-gray-100 dark:border-white/10 space-y-0.5">
+                        {Boolean(meta.verification_code) && (
+                          <p>
+                            Código verificación:{' '}
+                            <strong className="tracking-wider text-gray-800 dark:text-gray-200">
+                              {String(meta.verification_code)}
+                            </strong>
+                          </p>
+                        )}
                         {Boolean(meta.prize_amount_cents !== undefined) && (
                           <p>
                             Premio total:{' '}
