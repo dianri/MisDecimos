@@ -585,6 +585,41 @@ export type Database = {
           },
         ]
       }
+      ticket_user_notes: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string
+          ticket_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes: string
+          ticket_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string
+          ticket_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_user_notes_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tickets: {
         Row: {
           barcode_raw: string | null
@@ -596,7 +631,6 @@ export type Database = {
           fraccion: string | null
           id: string
           last_checked_at: string | null
-          notes: string | null
           number: string
           origin: string
           owner_id: string
@@ -617,7 +651,6 @@ export type Database = {
           fraccion?: string | null
           id?: string
           last_checked_at?: string | null
-          notes?: string | null
           number: string
           origin?: string
           owner_id: string
@@ -638,7 +671,6 @@ export type Database = {
           fraccion?: string | null
           id?: string
           last_checked_at?: string | null
-          notes?: string | null
           number?: string
           origin?: string
           owner_id?: string

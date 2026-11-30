@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.9.0] - 2026-11-30
+
+### Added
+- **Notas personales y privadas por usuario (`ticket_user_notes`, `TicketNotesCard.tsx`, `ticketNotesHelper.ts`):**
+  - Migración SQL `20261130154000_create_private_ticket_user_notes.sql`: creada la tabla `public.ticket_user_notes` con restricción única `(ticket_id, user_id)`, trigger `updated_at`, migración automática de las notas previas de `public.tickets.notes`, eliminación de la columna compartida `public.tickets.notes` y políticas RLS estrictas `user_id = auth.uid()` (`SELECT`, `INSERT`, `UPDATE`, `DELETE`).
+  - Actualizado `src/lib/ticketNotesHelper.ts` (`canEditPrivateTicketNotes`, `getPrivateNotesPlaceholder`, `normalizeTicketNotes`) y `<TicketNotesCard />` con cabecera **`Mis notas privadas`** e indicador **`Solo visible para ti`**, permitiendo tanto a propietarios como a partícipes guardar (`upsert`) o borrar (`delete`) sus propias notas privadas en `TicketDetailPage.tsx`.
+- **Tests y documentación:** actualizado `src/lib/__tests__/ticketNotesHelper.test.ts`, regenerado `src/types/database.types.ts` y actualizados `docs/ARCHITECTURE.md` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.8.0] - 2026-11-30
 
 ### Added

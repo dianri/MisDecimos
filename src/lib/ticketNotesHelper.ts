@@ -1,7 +1,7 @@
 export const MAX_TICKET_NOTES_LENGTH = 2000
 
 /**
- * Normaliza las notas de un décimo:
+ * Normaliza las notas privadas de un décimo:
  * - Convierte CRLF/CR a LF (\n)
  * - Elimina caracteres de control peligrosos preservando \n
  * - Recorta espacios al inicio/final
@@ -24,14 +24,19 @@ export function normalizeTicketNotes(raw: string): string | null {
 }
 
 /**
- * Determina si la tarjeta de Notas debe mostrarse:
- * - Siempre visible para el propietario (isOwner === true)
- * - Visible para partícipes solo si existe texto no vacío
+ * Determina si el usuario autenticado puede ver y editar sus notas privadas
+ * sobre un décimo al que tiene acceso.
  */
-export function canViewTicketNotes(
-  isOwner: boolean,
-  notes: string | null | undefined
-): boolean {
-  if (isOwner) return true
-  return Boolean(notes && notes.trim().length > 0)
+export function canEditPrivateTicketNotes(isAuthenticated: boolean): boolean {
+  return Boolean(isAuthenticated)
+}
+
+/**
+ * Devuelve un texto guía contextualizado según si el usuario es propietario
+ * o partícipe del décimo.
+ */
+export function getPrivateNotesPlaceholder(isOwner: boolean): string {
+  return isOwner
+    ? 'Ej.: Lo tengo guardado en el cajón del escritorio...'
+    : 'Ej.: Esta participación me la ha dado mi madre...'
 }

@@ -26,6 +26,7 @@ erDiagram
     tickets ||--o| ticket_certifications : "ticket_id (CASCADE)"
     tickets ||--o{ ticket_legal_events : "ticket_id (CASCADE)"
     tickets ||--o{ ticket_handwritten_signatures : "ticket_id (CASCADE)"
+    tickets ||--o{ ticket_user_notes : "ticket_id (CASCADE, RLS user_id = auth.uid())"
     ownership_shares ||--o{ ticket_legal_events : "participation_id (SET NULL)"
     ownership_shares ||--o{ ticket_handwritten_signatures : "participation_id (SET NULL)"
 
@@ -71,6 +72,14 @@ erDiagram
         timestamptz last_checked_at
         text check_source
         text origin
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    ticket_user_notes {
+        uuid id PK
+        uuid ticket_id FK
+        uuid user_id FK
         text notes
         timestamptz created_at
         timestamptz updated_at
