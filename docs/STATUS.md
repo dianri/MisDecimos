@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.9.1` (Producción Estable · Franja Compacta de Balance de Premios)  
+**Versión Actual:** `1.9.2` (Producción Estable · Reorganización de Franja de Premios)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.9.1`)  
+**Rama de Producción:** `main` (Tag `v1.9.2`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
