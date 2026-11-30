@@ -9,6 +9,8 @@ export interface CropRectInput {
     width: number
     height: number
   } | null
+  /** Relación de aspecto apaisada deseada sobre el ancho completo visible (ej. 1.64 para décimo) */
+  targetAspectRatio?: number
   maxOutputWidth?: number
 }
 
@@ -57,6 +59,13 @@ export function computeViewfinderCropRect(input: CropRectInput): CropRectResult 
       visRight = clampedRight
       visBottom = clampedBottom
     }
+  } else if (input.targetAspectRatio && input.targetAspectRatio > 0) {
+    const desiredHeight = Math.min(clientHeight, clientWidth / input.targetAspectRatio)
+    const verticalPad = (clientHeight - desiredHeight) / 2
+    visLeft = 0
+    visRight = clientWidth
+    visTop = verticalPad
+    visBottom = clientHeight - verticalPad
   }
 
   const sx = Math.max(0, Math.min(videoWidth - 1, Math.round((visLeft + offsetX) / scale)))
