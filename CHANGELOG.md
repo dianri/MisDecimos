@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.6.3] - 2026-11-30
+
+### Fixed
+- **Diálogo modal propio de confirmación (`ConfirmActionModal.tsx`, `confirmDialogs.ts`):**
+  - Creado el componente reutilizable `src/components/common/ConfirmActionModal.tsx` con estética nativa de MisDécimos (Modo Claro y Modo Oscuro OLED), soporte `variant="danger"` / `variant="default"`, estado `isLoading`, cierre con `Escape` y soporte del botón Atrás de Android (`useModalBackHandler`).
+  - Erradicadas todas las llamadas nativas a `window.confirm` / `confirm()` en toda la aplicación (`TicketsPage.tsx`, `ProfilePage.tsx`, `AlertsPage.tsx`, `PrizeCheckCard.tsx`, `LegalCertificationTab.tsx`, `OwnershipBreakdownCard.tsx`), mostrando contexto específico (ej. `Eliminar décimo #15257`).
+- **Tests y documentación:** añadido `src/lib/__tests__/confirmDialogs.test.ts` y actualizada la Sección 3 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.6.2] - 2026-11-30
 
 ### Fixed

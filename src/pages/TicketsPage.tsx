@@ -12,6 +12,12 @@ import { parseSelaeBarcode, type SelaeParsedTicket } from '../lib/selaeBarcodePa
 import { classifyScannedPayload } from '../lib/scanPayloadClassifier'
 import { useSearchParams } from '../hooks/useSearchParams'
 import { useModalBackHandler } from '../hooks/useModalBackHandler'
+import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
+import {
+  buildDeleteTicketConfirmConfig,
+  buildRenounceParticipationConfirmConfig,
+  type ConfirmDialogConfig,
+} from '../lib/confirmDialogs'
 import {
   classifyUserTickets,
   buildUnifiedActiveTicketsList,
@@ -82,6 +88,10 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [scannedTicketPhoto, setScannedTicketPhoto] = useState<ScannedTicketPhoto | null>(null)
   const [createdTicketModal, setCreatedTicketModal] = useState<{ id: string; number: string } | null>(null)
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
+  const [confirmState, setConfirmState] = useState<
+    (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
+  >(null)
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false)
 
   useModalBackHandler({
     isOpen: Boolean(createdTicketModal),
@@ -435,6 +445,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
 
   const handleSwipeDelete = async (
     ticketId: string,
+    ticketNumber: string,
     isOwnerTicket: boolean,
     participantsCount: number,
     ticketStatus: string
@@ -457,26 +468,23 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       return
     }
 
-    if (
-      !confirm(
-        '¿Estás seguro de que deseas eliminar este décimo? Esta acción no se puede deshacer.'
-      )
-    ) {
-      return
-    }
+    setConfirmState({
+      ...buildDeleteTicketConfirmConfig(ticketNumber),
+      onConfirm: async () => {
+        try {
+          const { error } = await supabase.from('tickets').delete().eq('id', ticketId)
+          if (error) throw error
 
-    try {
-      const { error } = await supabase.from('tickets').delete().eq('id', ticketId)
-      if (error) throw error
-
-      setToastVariant('success')
-      setClaimToastMsg('Décimo eliminado correctamente.')
-      await loadTickets()
-    } catch (err: unknown) {
-      console.error('Error eliminando décimo:', err)
-      setToastVariant('warning')
-      setClaimToastMsg(extractSupabaseErrorMessage(err, 'No se pudo eliminar el décimo.'))
-    }
+          setToastVariant('success')
+          setClaimToastMsg('Décimo eliminado correctamente.')
+          await loadTickets()
+        } catch (err: unknown) {
+          console.error('Error eliminando décimo:', err)
+          setToastVariant('warning')
+          setClaimToastMsg(extractSupabaseErrorMessage(err, 'No se pudo eliminar el décimo.'))
+        }
+      },
+    })
   }
 
   const handleSwipeRenounce = async (ticket: TicketRow, userPercentage: number) => {
@@ -518,33 +526,30 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       }
     }
 
-    if (
-      !confirm(
-        `¿Seguro que quieres renunciar a tu participación del ${userPercentage}% en el décimo #${ticket.number}? Tu porcentaje volverá al propietario.`
-      )
-    ) {
-      return
-    }
+    setConfirmState({
+      ...buildRenounceParticipationConfirmConfig(userPercentage, ticket.number),
+      onConfirm: async () => {
+        try {
+          const { error } = await supabase.rpc('renounce_own_participation', {
+            p_share_id: userShare.id,
+          })
 
-    try {
-      const { error } = await supabase.rpc('renounce_own_participation', {
-        p_share_id: userShare.id,
-      })
+          if (error) throw error
 
-      if (error) throw error
-
-      setToastVariant('success')
-      setClaimToastMsg(
-        `Has renunciado a tu participación del ${userPercentage}% en el décimo #${ticket.number}.`
-      )
-      await loadTickets()
-    } catch (err: unknown) {
-      console.error('Error renunciando a participación:', err)
-      setToastVariant('warning')
-      setClaimToastMsg(
-        extractSupabaseErrorMessage(err, 'No se pudo completar la renuncia a la participación.')
-      )
-    }
+          setToastVariant('success')
+          setClaimToastMsg(
+            `Has renunciado a tu participación del ${userPercentage}% en el décimo #${ticket.number}.`
+          )
+          await loadTickets()
+        } catch (err: unknown) {
+          console.error('Error renunciando a participación:', err)
+          setToastVariant('warning')
+          setClaimToastMsg(
+            extractSupabaseErrorMessage(err, 'No se pudo completar la renuncia a la participación.')
+          )
+        }
+      },
+    })
   }
 
   const todosCount = unifiedActiveTickets.length
@@ -656,6 +661,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
                 onDeleteClick={(id) =>
                   handleSwipeDelete(
                     id,
+                    item.ticket.number,
                     item.isOwner,
                     item.participantsCount,
                     item.ticket.status
@@ -887,6 +893,32 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* Modal de confirmación de acciones destructivas */}
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirmar'}
+        cancelLabel={confirmState?.cancelLabel}
+        variant={confirmState?.variant}
+        icon={confirmState?.icon}
+        isLoading={isConfirmLoading}
+        modalKey="tickets_confirm_action_modal"
+        onClose={() => {
+          if (!isConfirmLoading) setConfirmState(null)
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return
+          setIsConfirmLoading(true)
+          try {
+            await confirmState.onConfirm()
+          } finally {
+            setIsConfirmLoading(false)
+            setConfirmState(null)
+          }
+        }}
+      />
 
       {/* Toast informativo de acciones rápidas o reclamaciones */}
       {claimToastMsg && (

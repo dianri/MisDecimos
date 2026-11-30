@@ -23,6 +23,11 @@ import {
   extractSupabaseErrorMessage,
   hasActiveDigitalParticipationSignature,
 } from '../lib/legalAuditHelper'
+import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
+import {
+  buildWaiverResponseConfirmConfig,
+  type ConfirmDialogConfig,
+} from '../lib/confirmDialogs'
 
 type Notification = Database['public']['Tables']['notifications']['Row']
 
@@ -45,6 +50,10 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
     type: 'success' | 'error' | 'info'
     text: string
   } | null>(null)
+  const [confirmState, setConfirmState] = useState<
+    (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
+  >(null)
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false)
 
   const loadNotifications = async () => {
     if (!user?.id) return
@@ -195,50 +204,49 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
       }
     }
 
-    const confirmText = accept
-      ? '¿Confirmas que deseas renunciar a tu participación? Tu cuota volverá al propietario.'
-      : '¿Deseas rechazar la solicitud de renuncia y conservar tu cuota?'
+    setConfirmState({
+      ...buildWaiverResponseConfirmConfig(accept, false),
+      onConfirm: async () => {
+        setActionLoadingId(notif.id)
+        setActionMsg(null)
+        try {
+          const { error } = await supabase.rpc('respond_share_waiver', {
+            p_share_id: shareId,
+            p_accept: accept,
+          })
 
-    if (!confirm(confirmText)) return
+          if (error) throw error
 
-    setActionLoadingId(notif.id)
-    setActionMsg(null)
-    try {
-      const { error } = await supabase.rpc('respond_share_waiver', {
-        p_share_id: shareId,
-        p_accept: accept,
-      })
+          // Marcar notificación(es) como leídas
+          const targetTicketId = extractTicketIdFromNotification(notif)
+          if (accept && targetTicketId && user?.id) {
+            await supabase
+              .from('notifications')
+              .update({ is_read: true })
+              .eq('user_id', user.id)
+              .eq('ticket_id', targetTicketId)
+          } else {
+            await supabase.from('notifications').update({ is_read: true }).eq('id', notif.id)
+          }
 
-      if (error) throw error
-
-      // Marcar notificación(es) como leídas
-      const targetTicketId = extractTicketIdFromNotification(notif)
-      if (accept && targetTicketId && user?.id) {
-        await supabase
-          .from('notifications')
-          .update({ is_read: true })
-          .eq('user_id', user.id)
-          .eq('ticket_id', targetTicketId)
-      } else {
-        await supabase.from('notifications').update({ is_read: true }).eq('id', notif.id)
-      }
-
-      setActionMsg({
-        type: 'success',
-        text: accept
-          ? 'Has aceptado la renuncia a la cuota.'
-          : 'Has rechazado la solicitud de renuncia.',
-      })
-      await loadNotifications()
-    } catch (err: unknown) {
-      console.error('Error respondiendo a la renuncia desde alerta:', err)
-      setActionMsg({
-        type: 'error',
-        text: extractSupabaseErrorMessage(err, 'Error al responder a la solicitud de renuncia.'),
-      })
-    } finally {
-      setActionLoadingId(null)
-    }
+          setActionMsg({
+            type: 'success',
+            text: accept
+              ? 'Has aceptado la renuncia a la cuota.'
+              : 'Has rechazado la solicitud de renuncia.',
+          })
+          await loadNotifications()
+        } catch (err: unknown) {
+          console.error('Error respondiendo a la renuncia desde alerta:', err)
+          setActionMsg({
+            type: 'error',
+            text: extractSupabaseErrorMessage(err, 'Error al responder a la solicitud de renuncia.'),
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
   }
 
   // Formato exacto HH:mm - DD/MM
@@ -456,6 +464,31 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
           })}
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirmar'}
+        cancelLabel={confirmState?.cancelLabel}
+        variant={confirmState?.variant}
+        icon={confirmState?.icon}
+        isLoading={isConfirmLoading}
+        modalKey="alerts_confirm_action_modal"
+        onClose={() => {
+          if (!isConfirmLoading) setConfirmState(null)
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return
+          setIsConfirmLoading(true)
+          try {
+            await confirmState.onConfirm()
+          } finally {
+            setIsConfirmLoading(false)
+            setConfirmState(null)
+          }
+        }}
+      />
     </div>
   )
 }
