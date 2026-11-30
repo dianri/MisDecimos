@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.6.4` (Producción Estable · Centro de Auditoría con Ciclo de Vida Completo)  
+**Versión Actual:** `1.7.0` (Producción Estable · Actualización Realtime de Participaciones Reclamadas)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.6.4`)  
+**Rama de Producción:** `main` (Tag `v1.7.0`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 

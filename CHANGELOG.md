@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.7.0] - 2026-11-30
+
+### Added
+- **Sincronización en tiempo real de participaciones reclamadas (`TicketDetailPage.tsx`, `OwnershipBreakdownCard.tsx`, `shareRealtimeHelper.ts`):**
+  - Migración SQL `20261130015000_enable_realtime_on_shares_and_invites.sql`: configurado `REPLICA IDENTITY FULL` en `ownership_shares`, `pending_invites` y `tickets`, garantizando la entrega fiable de filtros `postgres_changes` en `supabase_realtime`.
+  - Creado el helper puro `src/lib/shareRealtimeHelper.ts` (`findNewlyAcceptedShares`, `formatShareClaimedToast`, `shouldAutoCloseShareModal`) para detectar participaciones recién aceptadas, mostrar toast inmediato (*«¡[Nombre] ha reclamado su participación del X %!»*) y autocerrar el modal QR/código cuando la invitación pasa a `ACEPTADA`.
+  - Añadida recarga silenciosa automática al cerrar `ShareInviteModal`, al regresar a la app (`visibilitychange`) y mediante sondeo ligero cada `4000 ms` mientras el modal QR permanece abierto en estado `PENDIENTE`.
+- **Tests y documentación:** añadido `src/lib/__tests__/shareRealtimeHelper.test.ts` y actualizados `docs/ARCHITECTURE.md` y `docs/SCREENS_GUIDE.md` (Sección 4).
+
 ## [1.6.4] - 2026-11-30
 
 ### Fixed
