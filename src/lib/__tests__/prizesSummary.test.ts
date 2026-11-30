@@ -5,7 +5,10 @@ import { resolve } from 'node:path'
 import {
   buildPrizesSummary,
   filterScrutinizedItems,
+  formatEuroAmount,
+  formatNetBalancePill,
   isTicketScrutinized,
+  resolvePrizeAmountSizeClass,
 } from '../prizesSummary.ts'
 import type { TicketRow, OwnershipShareRow } from '../ticketMetrics.ts'
 
@@ -159,11 +162,19 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
       ticketsSource.includes('count: sinPremioCount')
   )
 
-  for (const label of ['Ganado', 'Jugado', 'Cobrado', 'Progreso de cobro']) {
+  for (const label of ['Ganado', 'Jugado:', 'Cobrado:', 'Progreso de cobro']) {
     assert.ok(heroSource.includes(label), `PrizesHeroCard debe incluir ${label}`)
   }
-  assert.ok(heroSource.includes('from-[#FCF9F3] via-[#F7EFE0] to-[#EFE0C4]'))
+  assert.ok(heroSource.includes('bg-gray-100/85 dark:bg-[#161618]'))
+  assert.ok(!heroSource.includes('border-[#C5A880]'), 'No debe parecer otra tarjeta dorada de décimo')
   assert.ok(!heroSource.includes('Décimos totales') && !heroSource.includes('Comprobados') && !heroSource.includes('Compartidos'))
+
+  // Formato y escalado para importes largos (6 cifras, ej. 400.000,00 €)
+  const bigPrize = formatEuroAmount(400_000)
+  assert.equal(bigPrize, '400.000,00\u00A0€')
+  assert.equal(resolvePrizeAmountSizeClass(bigPrize), 'text-base sm:text-lg')
+  assert.equal(resolvePrizeAmountSizeClass(formatEuroAmount(120)), 'text-lg sm:text-xl')
+  assert.equal(formatNetBalancePill(98_000), '+980,00\u00A0€')
 
   // El marcado de cobro del propietario impacta directamente en Cobrado
   const afterCollected = buildPrizesSummary(
