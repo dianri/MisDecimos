@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   getShareBadgeState,
   getShareDisplayName,
+  resolveEffectiveSharedAt,
+  sortSharesDeterministically,
 } from '../shareDisplayHelper.ts'
 
 describe('shareDisplayHelper', () => {
@@ -74,5 +76,29 @@ describe('shareDisplayHelper', () => {
       getShareBadgeState({ status: 'RENUNCIADA', shared_at: null }),
       'RENUNCIADA'
     )
+  })
+
+  it('sortSharesDeterministically preserves creation order even after editing custom_label or shared_at', () => {
+    const items = [
+      { id: 'b', created_at: '2026-11-30T10:02:00Z', custom_label: 'Papá', shared_at: '2026-11-30T12:00:00Z' },
+      { id: 'a', created_at: '2026-11-30T10:01:00Z', custom_label: null, shared_at: null },
+      { id: 'c', created_at: '2026-11-30T10:03:00Z', custom_label: 'Mamá', shared_at: null },
+    ]
+    const sorted = sortSharesDeterministically(items)
+    assert.deepEqual(
+      sorted.map((x) => x.id),
+      ['a', 'b', 'c']
+    )
+  })
+
+  it('resolveEffectiveSharedAt detects ENVIADA from either ownership_shares or pending_invites', () => {
+    const fromShare = resolveEffectiveSharedAt('2026-11-30T11:00:00Z', null)
+    assert.equal(getShareBadgeState({ status: 'PENDIENTE', shared_at: fromShare }), 'ENVIADA')
+
+    const fromInvite = resolveEffectiveSharedAt(null, '2026-11-30T11:05:00Z')
+    assert.equal(getShareBadgeState({ status: 'PENDIENTE', shared_at: fromInvite }), 'ENVIADA')
+
+    const none = resolveEffectiveSharedAt(null, null)
+    assert.equal(getShareBadgeState({ status: 'PENDIENTE', shared_at: none }), 'PENDIENTE')
   })
 })

@@ -321,11 +321,13 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         )
       }
 
-      // 3. Cargar participaciones (ownership_shares con perfiles)
+      // 3. Cargar participaciones (ownership_shares con perfiles, orden estable por creación)
       const { data: sharesData, error: sharesErr } = await supabase
         .from('ownership_shares')
         .select('*, profiles:profiles!ownership_shares_user_id_fkey(id, display_name, avatar_url, email)')
         .eq('ticket_id', ticketId)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
 
       if (sharesErr) console.error('Error cargando participaciones:', sharesErr)
       const loadedShares = (sharesData as unknown as OwnershipShare[]) || []
@@ -387,6 +389,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           .select('*')
           .eq('ticket_id', ticketId)
           .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
 
         if (invitesErr) console.error('Error cargando invitaciones pendientes:', invitesErr)
         const loadedInvites = invitesData || []
@@ -565,6 +568,15 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
   }, [user?.id, ticketId, onNavigateToRoot, onBack])
 
   // Navegación hacia atrás respetando el historial o derivando según rol en entradas directas
+  const handleMarkShareAsSent = useCallback((inviteId: string, sharedAt: string) => {
+    setPendingInvites((prev) =>
+      prev.map((inv) => (inv.id === inviteId ? { ...inv, shared_at: sharedAt } : inv))
+    )
+    setShares((prev) =>
+      prev.map((s) => (s.id === inviteId ? { ...s, shared_at: sharedAt } : s))
+    )
+  }, [])
+
   const handleBack = useCallback(() => {
     // 1. Si existe historial interno de navegación dentro de la app (idx > 0)
     const historyState = typeof window !== 'undefined' ? window.history.state : null
@@ -690,11 +702,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           </button>
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight truncate">
-              Detalles
+              Detalles: {String(ticket.number).padStart(5, '0')}
             </h2>
-            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 truncate">
-              #{ticket.number} · {ticket.draw_name}
-            </p>
           </div>
         </div>
 
@@ -804,6 +813,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
                 setAutoOpenRenounceModal(true)
               }}
               onOwnerCardTap={isOwner ? handleNumberBoxClick : undefined}
+              onMarkShareAsSent={handleMarkShareAsSent}
             />
 
             {/* Tarjeta de Premio Oficial (solo si el décimo ya está premiado) */}
@@ -975,7 +985,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           setShareModalInvitations([])
           void loadTicketDetails()
         }}
-        onInviteShared={() => {
+        onInviteShared={(inviteId, sharedAt) => {
+          handleMarkShareAsSent(inviteId, sharedAt)
           void loadTicketDetails()
         }}
         invitations={shareModalInvitations}

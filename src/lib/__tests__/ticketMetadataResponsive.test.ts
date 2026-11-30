@@ -10,8 +10,8 @@ test('TicketDetailPage - cabecera limpia Detalles sin tarjeta redundante ni fila
   )
 
   assert.ok(
-    detailSource.includes('Detalles\n'),
-    'La cabecera debe mostrar el título simplificado Detalles'
+    detailSource.includes("Detalles: {String(ticket.number).padStart(5, '0')}"),
+    'La cabecera debe mostrar Detalles: XXXXX con 5 dígitos'
   )
   assert.ok(
     !detailSource.includes('RealisticTicketCard'),

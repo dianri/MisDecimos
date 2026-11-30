@@ -9,7 +9,6 @@ import { SwipeableShareCard } from './SwipeableShareCard'
 import { ConfirmActionModal } from '../common/ConfirmActionModal'
 import {
   buildCancelAllInvitesConfirmConfig,
-  buildCancelInviteConfirmConfig,
   buildConfirmPrizePayoutConfirmConfig,
   buildRequestWaiverConfirmConfig,
   buildWaiverResponseConfirmConfig,
@@ -72,6 +71,7 @@ interface OwnershipBreakdownCardProps {
   isCertifiedTicket?: boolean
   onRequireDigitalRenounce?: () => void
   onOwnerCardTap?: () => void
+  onMarkShareAsSent?: (inviteId: string, sharedAt: string) => void
 }
 
 import {
@@ -82,7 +82,11 @@ import {
 import { shouldShowCreateParticipationButton } from '../../lib/cardQuickActions'
 import type { ShareableInviteItem } from '../../lib/shareBatchHelper'
 import { shouldAutoCloseShareModal } from '../../lib/shareRealtimeHelper'
-import { getShareBadgeState, getShareDisplayName } from '../../lib/shareDisplayHelper'
+import {
+  getShareBadgeState,
+  getShareDisplayName,
+  sortSharesDeterministically,
+} from '../../lib/shareDisplayHelper'
 
 export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   ticketId,
@@ -102,6 +106,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   isCertifiedTicket = false,
   onRequireDigitalRenounce,
   onOwnerCardTap,
+  onMarkShareAsSent,
 }) => {
   const { user } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -124,15 +129,21 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     table: 'pending_invites' | 'ownership_shares'
     id: string
     value: string
+    placeholder: string
+    hasCustomLabel: boolean
   } | null>(null)
   const [isSavingAlias, setIsSavingAlias] = useState(false)
   const menuContainerRef = useRef<HTMLDivElement>(null)
 
   const handleSaveAlias = async () => {
     if (!editingAlias || isSavingAlias) return
+    const trimmed = editingAlias.value.trim()
+    if (!editingAlias.hasCustomLabel && !trimmed) {
+      setEditingAlias(null)
+      return
+    }
     setIsSavingAlias(true)
     try {
-      const trimmed = editingAlias.value.trim()
       const { error } = await supabase
         .from(editingAlias.table)
         .update({ custom_label: trimmed || null })
@@ -220,34 +231,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     } finally {
       setIsRefreshing(false)
     }
-  }
-
-  // Cancelar invitación pendiente (solo propietario)
-  const handleCancelInvite = async (inviteId: string) => {
-    setConfirmState({
-      ...buildCancelInviteConfirmConfig(),
-      onConfirm: async () => {
-        setActionLoadingId(inviteId)
-        setActionMsg(null)
-        try {
-          const { error } = await supabase.rpc('cancel_pending_invite', {
-            p_invite_id: inviteId,
-          })
-          if (error) throw error
-
-          setActionMsg({ type: 'success', text: 'Invitación cancelada. El porcentaje ha regresado a tu cuenta.' })
-          await onRefresh()
-        } catch (err: unknown) {
-          console.error('Error cancelando invitación:', err)
-          setActionMsg({
-            type: 'error',
-            text: err instanceof Error ? err.message : 'Error al cancelar la invitación.',
-          })
-        } finally {
-          setActionLoadingId(null)
-        }
-      },
-    })
   }
 
   // Cancelar todas las invitaciones pendientes en bloque
@@ -463,11 +446,17 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     })
   }
 
-  // Cálculo para el Donut Chart SVG
+  // Cálculo para el Donut Chart SVG (orden estrictamente determinista por creación)
   const ownerShare = shares.find((s) => s.role === 'PROPIETARIO' && s.status === 'ACEPTADA')
-  const participantShares = shares.filter((s) => s.role === 'PARTICIPANTE' && s.status === 'ACEPTADA')
-  const renouncedShares = shares.filter((s) => s.status === 'RENUNCIADA')
-  const activePendingInvites = isOwner ? pendingInvites.filter((i) => i.status === 'PENDIENTE') : []
+  const participantShares = sortSharesDeterministically(
+    shares.filter((s) => s.role === 'PARTICIPANTE' && s.status === 'ACEPTADA')
+  )
+  const renouncedShares = sortSharesDeterministically(
+    shares.filter((s) => s.status === 'RENUNCIADA')
+  )
+  const activePendingInvites = isOwner
+    ? sortSharesDeterministically(pendingInvites.filter((i) => i.status === 'PENDIENTE'))
+    : []
   const totalPendingPct = activePendingInvites.reduce((acc, i) => acc + Number(i.percentage), 0)
 
   const ownerPct = ownerShare ? Number(ownerShare.percentage) : 0
@@ -643,7 +632,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                             maxLength={40}
                             autoFocus
                             value={editingAlias.value}
+                            placeholder={editingAlias.placeholder}
                             disabled={isSavingAlias}
+                            onFocus={(e) => {
+                              if (editingAlias.hasCustomLabel) e.currentTarget.select()
+                            }}
                             onChange={(e) =>
                               setEditingAlias({ ...editingAlias, value: e.target.value })
                             }
@@ -652,7 +645,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                               if (e.key === 'Escape') setEditingAlias(null)
                             }}
                             onBlur={() => void handleSaveAlias()}
-                            className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-gray-50 dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none w-36"
+                            className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-gray-50 dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#1D1D1F]/40 dark:placeholder:text-[#F5F5F7]/40 focus:outline-none w-36"
                           />
                         </div>
                       ) : (
@@ -665,10 +658,13 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation()
+                                const existingCustom = share.custom_label?.trim() || ''
                                 setEditingAlias({
                                   table: 'ownership_shares',
                                   id: share.id,
-                                  value: share.custom_label ?? shareDisplayName,
+                                  value: existingCustom,
+                                  placeholder: shareDisplayName,
+                                  hasCustomLabel: Boolean(existingCustom),
                                 })
                               }}
                               aria-label="Editar nombre de participación"
@@ -941,7 +937,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                       maxLength={40}
                       autoFocus
                       value={editingAlias.value}
+                      placeholder={editingAlias.placeholder}
                       disabled={isSavingAlias}
+                      onFocus={(e) => {
+                        if (editingAlias.hasCustomLabel) e.currentTarget.select()
+                      }}
                       onChange={(e) =>
                         setEditingAlias({ ...editingAlias, value: e.target.value })
                       }
@@ -950,7 +950,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                         if (e.key === 'Escape') setEditingAlias(null)
                       }}
                       onBlur={() => void handleSaveAlias()}
-                      className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none w-40"
+                      className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#1D1D1F]/40 dark:placeholder:text-[#F5F5F7]/40 focus:outline-none w-40"
                     />
                   ) : (
                     <>
@@ -959,13 +959,16 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                       </span>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const existingCustom = invite.custom_label?.trim() || ''
                           setEditingAlias({
                             table: 'pending_invites',
                             id: invite.id,
-                            value: invite.custom_label ?? inviteDisplayName,
+                            value: existingCustom,
+                            placeholder: inviteDisplayName,
+                            hasCustomLabel: Boolean(existingCustom),
                           })
-                        }
+                        }}
                         aria-label="Editar nombre de participación"
                         className="p-1 rounded-lg text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
                       >
@@ -995,43 +998,43 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               </div>
             </div>
 
-            {/* Acciones de la invitación */}
-            <div className="flex items-center gap-2 pt-1 border-t border-[#C5A880]/30">
+            {/* Acción única de compartir ocupando todo el ancho */}
+            <div className="pt-1 border-t border-[#C5A880]/30">
               <button
                 type="button"
                 onClick={() => setActiveShareInvite(invite)}
-                className="flex-1 min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs cursor-pointer"
+                className="w-full min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs cursor-pointer"
               >
                 <QrCode className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <Share2 className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <span>Compartir</span>
               </button>
-
-              {isOwner && ticketStatus !== 'LIQUIDADO' && (
-                <button
-                  type="button"
-                  onClick={() => handleCancelInvite(invite.id)}
-                  disabled={actionLoadingId === invite.id}
-                  className="py-1.5 px-3 bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition"
-                  title="Eliminar invitación y recuperar cuota"
-                >
-                  {actionLoadingId === invite.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <>
-                      <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-                      <span>Eliminar</span>
-                    </>
-                  )}
-                </button>
-              )}
             </div>
           </div>
           )
         })}
       </div>
 
-      {/* 2. Gráfico Donut SVG Sólido (debajo de las participaciones) */}
+      {/* 2. Botón Cancelar todas las pendientes (debajo de participaciones y encima del Donut) */}
+      {isOwner && activePendingInvites.length >= 1 && ticketStatus !== 'LIQUIDADO' && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleCancelAllPendingInvites}
+            disabled={actionLoadingId === 'all-pending'}
+            className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-semibold active:scale-[0.98] transition shadow-xs cursor-pointer"
+          >
+            {actionLoadingId === 'all-pending' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+            )}
+            <span>Cancelar todas las pendientes (recuperar {totalPendingPct}%)</span>
+          </button>
+        </div>
+      )}
+
+      {/* 3. Gráfico Donut SVG Sólido (debajo del botón de cancelar) */}
       <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] p-3.5 sm:p-5 border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm flex flex-col items-center justify-center relative">
         <button
           type="button"
@@ -1139,7 +1142,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         </div>
       </div>
 
-      {/* 3. Botón de acción principal y cancelación en bloque (debajo del gráfico) */}
+      {/* 4. Botón de acción principal (abajo del todo) */}
       {shouldShowCreateParticipationButton({
         isOwner,
         ticketStatus,
@@ -1153,24 +1156,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
           >
             <UserPlus className="h-4 w-4 text-[#1D1D1F]" />
             <span>Crear participaciones</span>
-          </button>
-        </div>
-      )}
-
-      {isOwner && activePendingInvites.length >= 2 && ticketStatus !== 'LIQUIDADO' && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={handleCancelAllPendingInvites}
-            disabled={actionLoadingId === 'all-pending'}
-            className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-700 hover:bg-rose-100 text-xs font-semibold active:scale-95 transition shadow-xs"
-          >
-            {actionLoadingId === 'all-pending' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-            )}
-            <span>Cancelar todas las pendientes (recuperar {totalPendingPct}%)</span>
           </button>
         </div>
       )}
@@ -1205,7 +1190,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
           setActiveShareInvite(null)
           void onRefresh()
         }}
-        onInviteShared={() => {
+        onInviteShared={(inviteId, sharedAt) => {
+          onMarkShareAsSent?.(inviteId, sharedAt)
           void onRefresh()
         }}
         invitations={activeShareBatch.length > 0 ? activeShareBatch : undefined}
