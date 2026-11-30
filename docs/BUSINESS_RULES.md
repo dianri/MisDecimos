@@ -134,7 +134,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   1. **Deja de computar como billete activo** en la tarjeta superior **"BILLETES ACTIVOS"** (`totalActivosCount`) para dicho usuario en `TicketsPage`.
   2. **Queda excluido del total métrico "TOTAL PREMIOS"** (`totalPremiosGanados`) del usuario.
   3. **Desaparece de la pestaña "Participaciones"** del usuario y de la pestaña **"Archivados"** del usuario.
-  4. **Trazabilidad intacta:** Permanece inmutable en el registro de auditoría (`audit_events`) y visible en el panel del custodio propietario del décimo con 0,00 € y mención expresa de renuncia formal.
+  4. **Trazabilidad intacta:** Permanece inmutable en el registro de auditoría (`audit_events`) con `ticket_id ON DELETE SET NULL`, snapshot completo en `metadata` (`jsonb`) y visibilidad garantizada por RLS para actor (`actor_id = auth.uid()`), destinatario (`target_user_id = auth.uid()`) y participantes, incluso tras renunciar o eliminar un décimo.
 
 ---
 
