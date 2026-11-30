@@ -304,9 +304,9 @@ flowchart TD
 
 ## 6. Centro Global de Auditoría y Trazabilidad
 
-- **Página:** [`src/pages/AuditPage.tsx`](../src/pages/AuditPage.tsx)
+- **Página:** [`src/pages/AuditPage.tsx`](../src/pages/AuditPage.tsx) + helper puro [`src/lib/auditHelper.ts`](../src/lib/auditHelper.ts)
 - **Acceso:** Desde la tarjeta dedicada en **Perfil** (`/perfil`), o ruta directa `/auditoria`. Cuenta con botón superior *"Volver a Perfil"*.
-- **Backend:** Tabla inmutable `public.audit_events` (sin permisos de UPDATE o DELETE en RLS).
+- **Backend:** Tabla inmutable `public.audit_events` (`ticket_id ON DELETE SET NULL`, triggers automáticos de ciclo de vida en `tickets`, `ownership_shares`, `ticket_certifications` y `ticket_handwritten_signatures`, y RLS `SELECT` por `actor_id`, `target_user_id` o acceso al décimo).
 
 ### Secciones Principales:
 1. **Acordeón de las 4 Reglas de Oro:**
@@ -316,7 +316,7 @@ flowchart TD
    - 🤝 **Liquidación Unánime:** La marcación como `LIQUIDADO` exige que todos los participantes confirmen el cobro.
 2. **Buscador y Filtros por Categoría:**
    - Barra de búsqueda libre (número de décimo, tipo de evento o nombre del participante).
-   - Chips de filtrado rápido: *Todos, Creación, Participaciones, Premios, Seguridad*.
+   - Chips de filtrado rápido: *Todos, Décimos, Participaciones, Firmas y Legal, Premios y Cobros* (mostrando también décimos eliminados con etiqueta `Eliminado` mediante snapshot en `metadata.ticket_number`).
 3. **Línea Temporal Global:**
    - Explorador de eventos de toda la plataforma a los que el usuario tiene acceso legítimo, con tarjeta desplegable de metadatos técnicos (dirección IP, navegador, método de origen y hashes).
 

@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.6.4] - 2026-11-30
+
+### Fixed
+- **Centro de Auditoría con ciclo de vida completo e inmutabilidad tras borrado (`audit_events`, `AuditPage.tsx`, `auditHelper.ts`):**
+  - Migración SQL `20261130014500_fix_audit_logs_lifecycle_and_rls.sql`: cambiada la FK `audit_events.ticket_id` a `ON DELETE SET NULL` (nullable), ampliada la política RLS `SELECT` (`actor_id = auth.uid() OR target_user_id = auth.uid() OR user_can_access_ticket(ticket_id)`) y añadidos triggers `SECURITY DEFINER` con snapshot en `metadata` sobre `tickets` (`TICKET_CREATED`, `TICKET_UPDATED`, `PRIZE_UPDATED`, `TICKET_DELETED`), `ownership_shares` (`SHARE_INVITED`, `SHARE_ACCEPTED`, `SHARE_RENOUNCED`, `SHARE_REJECTED`, `SHARE_CANCELLED`, `SHARE_SETTLED`), `ticket_certifications` (`ANVERSO_UPLOADED`, `CUSTODY_CERTIFIED`) y `ticket_handwritten_signatures` (`HANDWRITTEN_CUSTODY_SIGNED`, `HANDWRITTEN_SHARE_SIGNED`).
+  - Creado el helper puro `src/lib/auditHelper.ts` y actualizado `AuditPage.tsx` con mapeo exhaustivo de eventos, fallback seguro, lectura de `metadata.ticket_number` con badge `Eliminado` para billetes borrados y chips *Todos, Décimos, Participaciones, Firmas y Legal, Premios y Cobros*.
+- **Tests y documentación:** añadido `src/lib/__tests__/auditHelper.test.ts`, regenerado `src/types/database.types.ts` y actualizados `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.6.3] - 2026-11-30
 
 ### Fixed

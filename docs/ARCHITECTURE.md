@@ -21,7 +21,7 @@ erDiagram
     tickets ||--o{ ownership_shares : "ticket_id (CASCADE)"
     tickets ||--o{ pending_invites : "ticket_id (CASCADE)"
     tickets ||--o{ ticket_archive_hides : "ticket_id (CASCADE)"
-    tickets ||--o{ audit_events : "ticket_id (CASCADE)"
+    tickets ||--o{ audit_events : "ticket_id (SET NULL)"
     tickets ||--o{ notifications : "ticket_id (SET NULL)"
     tickets ||--o| ticket_certifications : "ticket_id (CASCADE)"
     tickets ||--o{ ticket_legal_events : "ticket_id (CASCADE)"
