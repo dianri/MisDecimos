@@ -5,6 +5,17 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.10.1] - 2026-12-01
+
+### Fixed
+- **UX de cabecera, ordenación determinista, edición fluida y marcado `ENVIADA` (`TicketDetailPage.tsx`, `OwnershipBreakdownCard.tsx`, `CreateParticipationSheet.tsx`, `ShareInviteModal.tsx`, `shareDisplayHelper.ts`):**
+  - Cabecera simplificada a **`Detalles: XXXXX`** (`padStart(5, '0')`) sin subtítulo redundante.
+  - Eliminado el botón individual `Eliminar` en cada invitación pendiente; botón **`Compartir`** a todo el ancho y nuevo orden vertical en `Reparto`: **1º** participaciones, **2º** **`Cancelar todas las pendientes`**, **3º** Donut SVG, **4º** **`Crear participaciones`** (abriendo siempre en **Partes iguales**).
+  - Edición fluida de alias (input vacío con placeholder cuando no hay `custom_label`, o autoselección al enfocar si existe) y ordenación determinista (`sortSharesDeterministically`, `created_at ASC, id ASC`) para evitar saltos de posición.
+  - Marcado optimista inmediato de `ENVIADA` antes de `window.open` / `navigator.share`, persistiendo `shared_at` tanto en `pending_invites` como en `ownership_shares`.
+  - QR y código de 6 dígitos mutuamente excluyentes en `ShareInviteModal.tsx` (**`Mostrar código`** / **`Mostrar QR`**).
+- **Tests y documentación:** ampliado `src/lib/__tests__/shareDisplayHelper.test.ts` y actualizada la Sección 4 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.10.0] - 2026-11-30
 
 ### Added

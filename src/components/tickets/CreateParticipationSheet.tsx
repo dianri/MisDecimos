@@ -56,7 +56,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
   // Sincronizar modo y porcentaje por defecto cada vez que se abra el sheet
   React.useEffect(() => {
     if (isOpen) {
-      setMode(availablePercentage >= 100 ? 'equal' : 'manual')
+      setMode('equal')
       setManualPercentage(Math.min(20, Math.max(1, Math.floor(availablePercentage))))
       setErrorMsg(null)
     }
