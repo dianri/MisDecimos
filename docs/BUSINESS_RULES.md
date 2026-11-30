@@ -41,6 +41,9 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
      $$\text{owner\_pct} = Z - \left[\text{base} \times (N - 1)\right]$$
      El propietario absorbe cualquier milésima de céntimo producida por el redondeo para asegurar que la suma exacta de los porcentajes sea siempre idéntica a $Z$ (sin discrepancias de 0.01%).
    - Se actualiza la cuota del propietario a `owner_pct` y se generan $(N - 1)$ invitaciones pendientes con cuota `base`%. Si el propietario decide no participar, su cuota queda en 0.00% y se crean $N$ invitaciones pendientes.
+4. **Alias Personalizados y Estado Visual `ENVIADA` (`custom_label`, `shared_at`):**
+   - Por defecto las participaciones pendientes se numeran como `Participación 1`, `Participación 2`... (`getShareDisplayName`), pudiendo el propietario editar en cualquier momento su alias (`custom_label`) en `pending_invites` u `ownership_shares`.
+   - Al compartir una invitación vía WhatsApp, sistema o copia de código, se registra `shared_at` para mostrar la píldora visual **`ENVIADA`** (`getShareBadgeState`) sin alterar el estado transaccional `status = 'PENDIENTE'`.
 
 ---
 

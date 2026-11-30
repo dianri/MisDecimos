@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
-import { X, Copy, Check, Share2, MessageCircle, ShieldCheck, ClipboardCheck, CheckCircle2 } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+import { X, Copy, Check, Share2, MessageCircle, ClipboardCheck, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { buildWhatsAppShareMessage, buildWhatsAppShareUrl } from '../../lib/shareHelper'
 import { findNextPendingInviteIndex, type ShareableInviteItem } from '../../lib/shareBatchHelper'
+import { getShareDisplayName } from '../../lib/shareDisplayHelper'
 
 export interface ShareInviteModalProps {
   isOpen: boolean
   onClose: () => void
   invite?: ShareableInviteItem | null
   invitations?: ShareableInviteItem[]
+  onInviteShared?: (inviteId: string, sharedAt: string) => void
 }
 
 export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
@@ -17,6 +20,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   onClose,
   invite,
   invitations,
+  onInviteShared,
 }) => {
   const effectiveInvites = useMemo(() => {
     if (invitations && invitations.length > 0) return invitations
@@ -28,6 +32,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0)
   const [sharedIds, setSharedIds] = useState<Set<string>>(() => new Set())
   const [copied, setCopied] = useState(false)
+  const [showCode, setShowCode] = useState(false)
   const [whatsappCopiedNotice, setWhatsappCopiedNotice] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const whatsappTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -44,6 +49,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
       setCurrentIndex(0)
       setSharedIds(new Set())
       setCopied(false)
+      setShowCode(false)
       setWhatsappCopiedNotice(false)
     }
   }, [isOpen, inviteBatchKey])
@@ -74,11 +80,19 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
     nextShared.add(activeInvite.id)
     setSharedIds(nextShared)
 
+    const nowIso = new Date().toISOString()
+    onInviteShared?.(activeInvite.id, nowIso)
+    void supabase
+      .from('pending_invites')
+      .update({ shared_at: nowIso })
+      .eq('id', activeInvite.id)
+
     if (isBatchMode) {
       const nextIdx = findNextPendingInviteIndex(effectiveInvites, nextShared, currentIndex)
       if (nextIdx !== null) {
         setCurrentIndex(nextIdx)
         setCopied(false)
+        setShowCode(false)
       }
     }
   }
@@ -169,7 +183,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
               {effectiveInvites.map((item, idx) => {
                 const isSelected = idx === currentIndex
                 const isItemShared = sharedIds.has(item.id)
-                const pillLabel = item.label || `Parte ${idx + 2}`
+                const pillLabel = getShareDisplayName(item, idx)
                 return (
                   <button
                     key={item.id}
@@ -177,6 +191,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
                     onClick={() => {
                       setCurrentIndex(idx)
                       setCopied(false)
+                      setShowCode(false)
                     }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border ${
                       isSelected
@@ -196,36 +211,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
         )}
 
         {/* Cuerpo scrolleable */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-5 text-center">
-          {/* Código de 6 Dígitos Prominente */}
-          <div className="rounded-2xl border border-[#C5A880]/50 bg-[#C5A880]/15 p-4 space-y-1 relative">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-              Código de Invitación (6 dígitos)
-            </span>
-            <div className="flex items-center justify-center gap-3">
-              <span className="text-3xl font-black font-mono tracking-[0.25em] text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {activeInvite.short_code}
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="p-2 rounded-xl bg-white dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-80 active:scale-95 transition shadow-xs cursor-pointer"
-                title="Copiar código"
-              >
-                {copied ? (
-                  <Check className="h-4 w-4 text-[#3A5245] dark:text-[#C5A880]" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {copied && (
-              <p className="text-[10px] font-semibold text-[#3A5245] dark:text-[#C5A880] animate-in fade-in">
-                ¡Código copiado al portapapeles!
-              </p>
-            )}
-          </div>
-
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4 text-center">
           {/* Código QR Dinámico */}
           <div className="flex flex-col items-center justify-center space-y-2">
             <div className="p-3 bg-white rounded-2xl border border-[#1D1D1F]/10 shadow-sm inline-block">
@@ -249,10 +235,36 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
             </p>
           </div>
 
-          <div className="pt-1 flex items-center justify-center gap-1.5 text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 font-medium">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#3A5245] dark:text-[#C5A880]" />
-            <span>Trazabilidad asegurada · Cero porcentaje huérfano</span>
-          </div>
+          {/* Código de 6 dígitos bajo demanda */}
+          {showCode && (
+            <div className="rounded-2xl border border-[#C5A880]/50 bg-[#C5A880]/15 p-4 space-y-1 relative animate-in fade-in duration-150">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+                Código de Invitación (6 dígitos)
+              </span>
+              <div className="flex items-center justify-center gap-3">
+                <span className="text-3xl font-black font-mono tracking-[0.25em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {activeInvite.short_code}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="p-2 rounded-xl bg-white dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-80 active:scale-95 transition shadow-xs cursor-pointer"
+                  title="Copiar código"
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-[#3A5245] dark:text-[#C5A880]" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {copied && (
+                <p className="text-[10px] font-semibold text-[#3A5245] dark:text-[#C5A880] animate-in fade-in">
+                  ¡Código copiado al portapapeles!
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Botones de Compartir y feedback fijos abajo (shrink-0) */}
@@ -298,6 +310,15 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
           >
             <Share2 className="h-3.5 w-3.5" />
             <span>Otras aplicaciones del sistema</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowCode((prev) => !prev)}
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-transparent text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 text-xs font-semibold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-98 transition cursor-pointer"
+          >
+            {showCode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            <span>{showCode ? 'Ocultar código' : 'Mostrar código'}</span>
           </button>
 
           {allShared && (

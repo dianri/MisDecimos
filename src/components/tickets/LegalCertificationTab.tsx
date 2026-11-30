@@ -35,6 +35,7 @@ import {
   computeBlobSha256Hex,
   extractSha256FromScannedPhotoName,
 } from '../../lib/scannedPhotoHelper'
+import { getShareBadgeState, getShareDisplayName } from '../../lib/shareDisplayHelper'
 import {
   ShieldCheck,
   Lock,
@@ -670,7 +671,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               const st = String(s.status || '').trim().toUpperCase()
               return st !== 'CANCELADA' && st !== 'RECHAZADA' && st !== 'CANCELLED' && st !== 'REJECTED' && st !== 'DECLINED'
             })
-            .map((s) => {
+            .map((s, idx) => {
               const isRenounced = s.status === 'RENUNCIADA'
               const pct = isRenounced ? 0 : Number(s.percentage)
               const amountEuros = isRenounced ? 0 : (Number(ticket.ticket_price || 20) * pct) / 100
@@ -680,9 +681,12 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                   ? handwrittenSignatures.find((h) => h.signer_role === 'custodian')
                   : handwrittenSignatures.find((h) => h.participation_id === s.id)
               const appName =
-                s.profiles?.display_name ||
-                s.profiles?.email?.split('@')[0] ||
-                (s.role === 'PROPIETARIO' ? certification?.custodian_name || 'Depositario' : 'Partícipe')
+                s.role === 'PROPIETARIO'
+                  ? s.profiles?.display_name ||
+                    s.profiles?.email?.split('@')[0] ||
+                    certification?.custodian_name ||
+                    'Depositario'
+                  : getShareDisplayName(s, idx)
 
               // Precedencia absoluta del Certificado Digital sobre Firma Manuscrita
               const isOwnerRow = s.role === 'PROPIETARIO'
@@ -714,11 +718,12 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                 signedAt: sigEv?.created_at || hwEv?.signed_at || null,
               }
             }),
-          ...activePendingInvites.map((inv) => {
+          ...activePendingInvites.map((inv, idx) => {
             const pct = Number(inv.percentage)
+            const displayName = getShareDisplayName(inv, participantShares.length + idx)
             return {
-              name: inv.label || `Invitación ${inv.short_code}`,
-              appName: inv.label || `Invitación ${inv.short_code}`,
+              name: displayName,
+              appName: displayName,
               legalName: null,
               percentage: pct,
               amountEuros: (Number(ticket.ticket_price || 20) * pct) / 100,
@@ -1099,10 +1104,9 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           </p>
         ) : (
           <div className="space-y-2">
-            {participantShares.map((s) => {
+            {participantShares.map((s, idx) => {
               const sig = participantSignatureByShareId.get(s.id)
-              const name =
-                s.profiles?.display_name || s.profiles?.email?.split('@')[0] || 'Partícipe'
+              const name = getShareDisplayName(s, idx)
               return (
                 <div
                   key={s.id}
@@ -1138,24 +1142,34 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               )
             })}
 
-            {activePendingInvites.map((inv) => (
+            {activePendingInvites.map((inv, idx) => {
+              const inviteName = getShareDisplayName(inv, participantShares.length + idx)
+              const badgeState = getShareBadgeState(inv)
+              return (
               <div
                 key={inv.id}
                 className="p-3 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                    {inv.label || 'Invitación pendiente'} ({inv.percentage}%)
+                    {inviteName} ({inv.percentage}%)
                   </p>
                   <p className="text-[11px] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                    Código {inv.short_code} · Pendiente de aceptar
+                    {badgeState === 'ENVIADA' ? 'Invitación enviada · Pendiente de aceptar' : 'Pendiente de aceptar'}
                   </p>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]">
-                  Pendiente
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                    badgeState === 'ENVIADA'
+                      ? 'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
+                      : 'bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]'
+                  }`}
+                >
+                  {badgeState === 'ENVIADA' ? 'Enviada' : 'Pendiente'}
                 </span>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
 

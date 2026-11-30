@@ -5,6 +5,18 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.10.0] - 2026-11-30
+
+### Added
+- **Rediseño de Detalles, Reparto, edición de nombres y estado `ENVIADA` (`TicketDetailPage.tsx`, `OwnershipBreakdownCard.tsx`, `ShareInviteModal.tsx`, `CreateParticipationSheet.tsx`, `LegalCertificationTab.tsx`, `shareDisplayHelper.ts`):**
+  - Migración SQL `20261130225500_add_share_label_and_shared_at.sql`: añadidas las columnas `custom_label text NULL` y `shared_at timestamptz NULL` en `public.pending_invites` y `public.ownership_shares` con políticas RLS `UPDATE` para el propietario del décimo.
+  - Simplificada la cabecera de `TicketDetailPage.tsx` a **`Detalles`**, eliminando la tarjeta redundante `RealisticTicketCard` y la fila `FECHA SORTEO / ORIGEN`, moviendo el trigger oculto de 5 toques a la tarjeta del propietario y dejando **`Mis notas privadas`** visible exclusivamente en la pestaña **`Reparto`**.
+  - Reorganizada la pestaña **`Reparto`**: participaciones arriba del todo, gráfico Donut debajo y botón **`Crear participaciones`** (abriendo directamente en **Partes iguales**) al pie.
+  - Nomenclatura por defecto **`Participación 1`**, **`Participación 2`**... (`getShareDisplayName`) con edición inline de alias (`Pencil`), ocultación del código en tarjeta, botón **`Compartir`** simplificado y píldora **`ENVIADA`** (`getShareBadgeState`) al compartir vía WhatsApp, sistema o copia de código.
+  - En `ShareInviteModal.tsx`: código de 6 dígitos oculto por defecto tras botón **`Mostrar código`** / **`Ocultar código`**, eliminado el pie informativo y actualización automática de `shared_at`.
+  - Sincronizados los nombres personalizados (`getShareDisplayName`) en `PARTÍCIPES Y FIRMAS` y en el PDF legal de `LegalCertificationTab.tsx`.
+- **Tests y documentación:** añadido `src/lib/__tests__/shareDisplayHelper.test.ts`, regenerado `src/types/database.types.ts` y actualizados `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.9.3] - 2026-11-30
 
 ### Fixed

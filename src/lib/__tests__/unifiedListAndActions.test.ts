@@ -30,7 +30,9 @@ const baseTicket: Omit<TicketRow, 'id' | 'owner_id' | 'number' | 'draw_date' | '
 
 const baseShare: Omit<OwnershipShareRow, 'id' | 'ticket_id' | 'user_id' | 'role' | 'percentage' | 'status'> = {
   created_at: '2026-11-01T00:00:00Z',
+  custom_label: null,
   prize_paid_confirmed: false,
+  shared_at: null,
   prize_paid_confirmed_at: null,
   prize_payout_requested_at: null,
   prize_payout_requested_by: null,

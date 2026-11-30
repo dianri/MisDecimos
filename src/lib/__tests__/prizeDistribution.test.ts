@@ -210,7 +210,9 @@ test('classifyUserTickets - excluye PENDIENTE, CANCELADA y RENUNCIADA y calcula 
 
   const baseShare = {
     created_at: '2026-11-01T00:00:00Z',
+    custom_label: null,
     prize_paid_confirmed: false,
+    shared_at: null,
     prize_paid_confirmed_at: null,
     prize_payout_requested_at: null,
     prize_payout_requested_by: null,

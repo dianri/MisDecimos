@@ -161,6 +161,8 @@ test('classifyUserTickets - participación renunciada no figura en participacion
     percentage: 0,
     role: 'PARTICIPANTE',
     status: 'RENUNCIADA',
+    custom_label: null,
+    shared_at: null,
     waiver_requested: false,
     waiver_requested_at: null,
     prize_paid_confirmed: false,
