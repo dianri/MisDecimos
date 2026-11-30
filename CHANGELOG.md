@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.6.1] - 2026-11-30
+
+### Fixed
+- **Visor `4:3` simplificado y recorte panorámico de ancho completo (`BarcodeScannerModal.tsx`, `imageCropHelper.ts`):**
+  - Restaurado el visor a `w-full aspect-[4/3]` (`aspectRatio: 1.333333`) con una única guía limpia centrada y el texto guía movido fuera del contenedor de vídeo (`"Apunta al código de barras o QR del décimo"`).
+  - Añadido soporte `targetAspectRatio: 1.64` en `computeViewfinderCropRect` para recortar sobre el 100 % del ancho visible del visor en proporción panorámica de décimo (máx. `1280 px`), eliminando el zoom excesivo y las franjas verticales sobrantes.
+- **Tests y documentación:** actualizado `src/lib/__tests__/imageCropHelper.test.ts` y la Sección 3 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

@@ -51,25 +51,24 @@ test('computeViewfinderCropRect - ajusta recorte al marco guia interior y limita
   assert.ok(highResCrop.targetHeight < 1280)
 })
 
-test('computeViewfinderCropRect - visor 16:10 y marco exterior 1.64:1 sobre sensor 1080x1920 produce panoramica centrada', () => {
-  // Visor horizontal 360x225 (aspect-[16/10]), marco 90% ancho (324px) y ratio 1.64:1 (~198px alto)
+test('computeViewfinderCropRect - recorte panoramico 1.64:1 sobre todo el ancho visible en visor 4:3 con sensor 1080x1920', () => {
+  // Visor 4:3 (360x270) con sensor vertical 1080x1920
   const crop = computeViewfinderCropRect({
     videoWidth: 1080,
     videoHeight: 1920,
     clientWidth: 360,
-    clientHeight: 225,
-    guideRect: {
-      left: 18,
-      top: 13.5,
-      width: 324,
-      height: 198,
-    },
+    clientHeight: 270,
+    guideRect: null,
+    targetAspectRatio: 1.64,
     maxOutputWidth: 1280,
   })
 
-  assert.ok(crop.sWidth > crop.sHeight, 'La captura del décimo debe ser horizontal')
+  assert.equal(crop.sx, 0)
+  assert.equal(crop.sWidth, 1080)
+  assert.ok(crop.sHeight < 1920)
+  assert.ok(crop.sy > 0)
   const ratio = crop.sWidth / crop.sHeight
-  assert.ok(ratio >= 1.55 && ratio <= 1.72, `Ratio esperado ~1.64:1, obtenido ${ratio.toFixed(2)}`)
-  assert.ok(crop.sx > 0 && crop.sy > 0, 'El recorte debe centrarse en el marco del billete')
-  assert.ok(crop.targetWidth <= 1280 && crop.targetWidth > crop.targetHeight)
+  assert.ok(ratio >= 1.60 && ratio <= 1.68, `Ratio esperado ~1.64:1, obtenido ${ratio.toFixed(2)}`)
+  assert.equal(crop.targetWidth, 1080)
+  assert.ok(crop.targetWidth > crop.targetHeight)
 })
