@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.7.0` (Producción Estable · Actualización Realtime de Participaciones Reclamadas)  
+**Versión Actual:** `1.8.0` (Producción Estable · Notas del Propietario en Detalles del Décimo)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.7.0`)  
+**Rama de Producción:** `main` (Tag `v1.8.0`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
