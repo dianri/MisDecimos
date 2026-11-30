@@ -172,19 +172,11 @@ export function formatEuroAmount(euros: number): string {
 }
 
 /**
- * Formatea la píldora de balance neto (Ganado - Jugado) con signo explícito.
- */
-export function formatNetBalancePill(netCents: number): string {
-  const sign = netCents > 0 ? '+' : netCents < 0 ? '-' : ''
-  return `${sign}${euroFormatter.format(Math.abs(netCents) / 100)}\u00A0€`
-}
-
-/**
- * Escala el tamaño tipográfico del importe principal para evitar desbordes
- * cuando alcanza 5 o 6 cifras (ej. 400.000,00 €).
+ * Escala el tamaño tipográfico del importe principal dentro de la píldora
+ * para evitar desbordes cuando alcanza 5 o 6 cifras (ej. 400.000,00 €).
  */
 export function resolvePrizeAmountSizeClass(formattedAmount: string): string {
-  return formattedAmount.length >= 11 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
+  return formattedAmount.length >= 11 ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
 }
 
 /**

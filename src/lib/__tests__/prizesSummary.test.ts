@@ -7,7 +7,6 @@ import {
   computeCollectedPercentage,
   filterScrutinizedItems,
   formatEuroAmount,
-  formatNetBalancePill,
   isTicketScrutinized,
   resolvePrizeAmountSizeClass,
 } from '../prizesSummary.ts'
@@ -170,15 +169,16 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
   assert.ok(!heroSource.includes('border-[#C5A880]'), 'No debe parecer otra tarjeta dorada de décimo')
   assert.ok(!heroSource.includes('Décimos totales') && !heroSource.includes('Comprobados') && !heroSource.includes('Compartidos'))
 
-  // Formato y escalado para importes estándar (1.000,00 €) vs 6 cifras (400.000,00 €)
+  // Formato y escalado para importes estándar (1.000,00 €) vs 6 cifras (400.000,00 €) dentro de la píldora verde
   const mediumPrize = formatEuroAmount(1_000)
   assert.equal(mediumPrize, '1.000,00\u00A0€')
-  assert.equal(resolvePrizeAmountSizeClass(mediumPrize), 'text-lg sm:text-xl')
+  assert.equal(resolvePrizeAmountSizeClass(mediumPrize), 'text-base sm:text-lg')
 
   const bigPrize = formatEuroAmount(400_000)
   assert.equal(bigPrize, '400.000,00\u00A0€')
-  assert.equal(resolvePrizeAmountSizeClass(bigPrize), 'text-base sm:text-lg')
-  assert.equal(formatNetBalancePill(98_000), '+980,00\u00A0€')
+  assert.equal(resolvePrizeAmountSizeClass(bigPrize), 'text-sm sm:text-base')
+  assert.ok(heroSource.includes('bg-emerald-500/15 dark:bg-emerald-500/20'))
+  assert.ok(!heroSource.includes('formatNetBalancePill'), 'No debe mostrar píldora secundaria de balance neto')
 
   // Porcentaje cobrado seguro y acotado entre 0 y 100
   assert.equal(computeCollectedPercentage(0, 0), 0)
