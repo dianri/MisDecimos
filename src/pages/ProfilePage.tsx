@@ -22,6 +22,12 @@ import { useModalBackHandler } from '../hooks/useModalBackHandler'
 import { useTheme, type ThemeMode } from '../context/ThemeContext'
 import { VersionBadge } from '../components/common/VersionBadge'
 import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
+import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
+import {
+  buildDeleteTicketConfirmConfig,
+  buildSignOutConfirmConfig,
+  type ConfirmDialogConfig,
+} from '../lib/confirmDialogs'
 import {
   Camera,
   User,
@@ -76,6 +82,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   // Cierre de sesión
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [confirmState, setConfirmState] = useState<
+    (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
+  >(null)
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false)
 
   // Décimos archivados
   const [archivedTickets, setArchivedTickets] = useState<TicketItemWithMeta[]>([])
@@ -140,49 +150,50 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     }
   }
 
-  const handleDeleteArchived = async (ticketId: string) => {
-    if (
-      !confirm(
-        '¿Estás seguro de que deseas eliminar este décimo definitivamente? Esta acción no se puede deshacer.'
-      )
-    ) {
-      return
-    }
+  const handleDeleteArchived = async (ticketId: string, ticketNumber?: string | null) => {
+    setConfirmState({
+      ...buildDeleteTicketConfirmConfig(ticketNumber, { permanent: true }),
+      onConfirm: async () => {
+        try {
+          setArchivedActionId(ticketId)
+          const { error } = await supabase.from('tickets').delete().eq('id', ticketId)
+          if (error) throw error
 
-    try {
-      setArchivedActionId(ticketId)
-      const { error } = await supabase.from('tickets').delete().eq('id', ticketId)
-      if (error) throw error
-
-      setStatusMsg({ type: 'success', text: 'Décimo eliminado definitivamente.' })
-      await loadArchivedTickets()
-    } catch (err: unknown) {
-      console.error('Error eliminando décimo archivado:', err)
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
-          ? String((err as { message: string }).message)
-          : 'No se pudo eliminar el décimo.'
-      setStatusMsg({
-        type: 'error',
-        text: msg,
-      })
-    } finally {
-      setArchivedActionId(null)
-    }
+          setStatusMsg({ type: 'success', text: 'Décimo eliminado definitivamente.' })
+          await loadArchivedTickets()
+        } catch (err: unknown) {
+          console.error('Error eliminando décimo archivado:', err)
+          const msg =
+            err instanceof Error && err.message
+              ? err.message
+              : err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+              ? String((err as { message: string }).message)
+              : 'No se pudo eliminar el décimo.'
+          setStatusMsg({
+            type: 'error',
+            text: msg,
+          })
+        } finally {
+          setArchivedActionId(null)
+        }
+      },
+    })
   }
 
   const handleSignOut = async () => {
     if (isLoggingOut) return
-    if (!confirm('¿Deseas cerrar la sesión en este dispositivo?')) return
-    setIsLoggingOut(true)
-    try {
-      await signOut()
-    } catch (err: unknown) {
-      console.error('Error al cerrar sesión:', err)
-      setIsLoggingOut(false)
-    }
+    setConfirmState({
+      ...buildSignOutConfirmConfig(),
+      onConfirm: async () => {
+        setIsLoggingOut(true)
+        try {
+          await signOut()
+        } catch (err: unknown) {
+          console.error('Error al cerrar sesión:', err)
+          setIsLoggingOut(false)
+        }
+      },
+    })
   }
 
   useModalBackHandler({
@@ -1011,7 +1022,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             disabled={isBusy}
                             onClick={(e) => {
                               e.stopPropagation()
-                              handleDeleteArchived(item.ticket.id)
+                              handleDeleteArchived(item.ticket.id, item.ticket.number)
                             }}
                             className="min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-50"
                           >
@@ -1274,6 +1285,31 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirmar'}
+        cancelLabel={confirmState?.cancelLabel}
+        variant={confirmState?.variant}
+        icon={confirmState?.icon}
+        isLoading={isConfirmLoading}
+        modalKey="profile_confirm_action_modal"
+        onClose={() => {
+          if (!isConfirmLoading) setConfirmState(null)
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return
+          setIsConfirmLoading(true)
+          try {
+            await confirmState.onConfirm()
+          } finally {
+            setIsConfirmLoading(false)
+            setConfirmState(null)
+          }
+        }}
+      />
     </div>
   )
 }

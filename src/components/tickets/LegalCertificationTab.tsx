@@ -5,6 +5,11 @@ import type { Database } from '../../types/database.types'
 import type { OwnershipShare, PendingInvite } from './OwnershipBreakdownCard'
 import { CertificateSignModal } from './CertificateSignModal'
 import { TicketPhotoCaptureModal } from './TicketPhotoCaptureModal'
+import { ConfirmActionModal } from '../common/ConfirmActionModal'
+import {
+  buildRenounceParticipationConfirmConfig,
+  type ConfirmDialogConfig,
+} from '../../lib/confirmDialogs'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import {
   HandwrittenSignatureTab,
@@ -93,6 +98,10 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
   const [scannedStoragePhotoSha256, setScannedStoragePhotoSha256] = useState<string | null>(null)
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false)
   const [isPhotoFullscreenOpen, setIsPhotoFullscreenOpen] = useState(false)
+  const [confirmState, setConfirmState] = useState<
+    (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
+  >(null)
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false)
 
   useModalBackHandler({
     isOpen: isPhotoFullscreenOpen,
@@ -591,14 +600,12 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       setSignModalMode('participant_renounce')
       return
     }
-    if (
-      !confirm(
-        `¿Seguro que quieres renunciar a tu participación del ${userShare.percentage}% en el décimo #${ticket.number}? Tu porcentaje volverá al depositario.`
-      )
-    ) {
-      return
-    }
-    await executeRenounce()
+    setConfirmState({
+      ...buildRenounceParticipationConfirmConfig(userShare.percentage, ticket.number, true),
+      onConfirm: async () => {
+        await executeRenounce()
+      },
+    })
   }
 
   const handleDownloadPdf = async () => {
@@ -1303,6 +1310,31 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             await executeRenounce(sig)
           } else {
             await handleParticipantSign(sig)
+          }
+        }}
+      />
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirmar'}
+        cancelLabel={confirmState?.cancelLabel}
+        variant={confirmState?.variant}
+        icon={confirmState?.icon}
+        isLoading={isConfirmLoading}
+        modalKey="legal_cert_confirm_action_modal"
+        onClose={() => {
+          if (!isConfirmLoading) setConfirmState(null)
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return
+          setIsConfirmLoading(true)
+          try {
+            await confirmState.onConfirm()
+          } finally {
+            setIsConfirmLoading(false)
+            setConfirmState(null)
           }
         }}
       />

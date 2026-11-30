@@ -6,6 +6,15 @@ import type { Database } from '../../types/database.types'
 import { CreateParticipationSheet } from './CreateParticipationSheet'
 import { ShareInviteModal } from './ShareInviteModal'
 import { SwipeableShareCard } from './SwipeableShareCard'
+import { ConfirmActionModal } from '../common/ConfirmActionModal'
+import {
+  buildCancelAllInvitesConfirmConfig,
+  buildCancelInviteConfirmConfig,
+  buildConfirmPrizePayoutConfirmConfig,
+  buildRequestWaiverConfirmConfig,
+  buildWaiverResponseConfirmConfig,
+  type ConfirmDialogConfig,
+} from '../../lib/confirmDialogs'
 import {
   resolveParticipantShareSwipeAction,
   getShareSwipeActionLabel,
@@ -98,6 +107,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   const [showCreateSheet, setShowCreateSheet] = useState(false)
   const [activeShareInvite, setActiveShareInvite] = useState<PendingInvite | null>(null)
   const [activeShareBatch, setActiveShareBatch] = useState<ShareableInviteItem[]>([])
+  const [confirmState, setConfirmState] = useState<
+    (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
+  >(null)
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false)
   const [activeMenuShareId, setActiveMenuShareId] = useState<string | null>(null)
   const [openSwipeShareId, setOpenSwipeShareId] = useState<string | null>(null)
   const [renouncingShare, setRenouncingShare] = useState<OwnershipShare | null>(null)
@@ -161,141 +174,135 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
   // Cancelar invitación pendiente (solo propietario)
   const handleCancelInvite = async (inviteId: string) => {
-    if (!confirm('¿Deseas cancelar esta invitación pendiente? La cuota volverá al propietario.')) {
-      return
-    }
+    setConfirmState({
+      ...buildCancelInviteConfirmConfig(),
+      onConfirm: async () => {
+        setActionLoadingId(inviteId)
+        setActionMsg(null)
+        try {
+          const { error } = await supabase.rpc('cancel_pending_invite', {
+            p_invite_id: inviteId,
+          })
+          if (error) throw error
 
-    setActionLoadingId(inviteId)
-    setActionMsg(null)
-    try {
-      const { error } = await supabase.rpc('cancel_pending_invite', {
-        p_invite_id: inviteId,
-      })
-      if (error) throw error
-
-      setActionMsg({ type: 'success', text: 'Invitación cancelada. El porcentaje ha regresado a tu cuenta.' })
-      await onRefresh()
-    } catch (err: unknown) {
-      console.error('Error cancelando invitación:', err)
-      setActionMsg({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Error al cancelar la invitación.',
-      })
-    } finally {
-      setActionLoadingId(null)
-    }
+          setActionMsg({ type: 'success', text: 'Invitación cancelada. El porcentaje ha regresado a tu cuenta.' })
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error cancelando invitación:', err)
+          setActionMsg({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Error al cancelar la invitación.',
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
   }
 
   // Cancelar todas las invitaciones pendientes en bloque
   const handleCancelAllPendingInvites = async () => {
-    if (
-      !confirm(
-        `¿Estás seguro de que deseas cancelar todas las ${activePendingInvites.length} invitaciones pendientes y recuperar el ${totalPendingPct}% para tu cuenta?`
-      )
-    ) {
-      return
-    }
+    setConfirmState({
+      ...buildCancelAllInvitesConfirmConfig(activePendingInvites.length, totalPendingPct),
+      onConfirm: async () => {
+        setActionLoadingId('all-pending')
+        setActionMsg(null)
+        try {
+          const { error } = await supabase.rpc('cancel_all_pending_invites', {
+            p_ticket_id: ticketId,
+          })
+          if (error) throw error
 
-    setActionLoadingId('all-pending')
-    setActionMsg(null)
-    try {
-      const { error } = await supabase.rpc('cancel_all_pending_invites', {
-        p_ticket_id: ticketId,
-      })
-      if (error) throw error
-
-      setActionMsg({
-        type: 'success',
-        text: `Se han cancelado las ${activePendingInvites.length} invitaciones pendientes. Has recuperado el ${totalPendingPct}% de cuota.`,
-      })
-      await onRefresh()
-    } catch (err: unknown) {
-      console.error('Error cancelando todas las invitaciones pendientes:', err)
-      setActionMsg({
-        type: 'error',
-        text:
-          err instanceof Error
-            ? err.message
-            : 'Error al cancelar todas las invitaciones pendientes.',
-      })
-    } finally {
-      setActionLoadingId(null)
-    }
+          setActionMsg({
+            type: 'success',
+            text: `Se han cancelado las ${activePendingInvites.length} invitaciones pendientes. Has recuperado el ${totalPendingPct}% de cuota.`,
+          })
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error cancelando todas las invitaciones pendientes:', err)
+          setActionMsg({
+            type: 'error',
+            text:
+              err instanceof Error
+                ? err.message
+                : 'Error al cancelar todas las invitaciones pendientes.',
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
   }
 
   // Solicitar renuncia (Propietario pide al participante que devuelva su cuota)
   const handleRequestWaiver = async (shareId: string) => {
-    if (
-      !confirm(
-        '¿Deseas solicitar formalmente la renuncia de esta participación? El participante recibirá una notificación y deberá aceptar o rechazar devolver su cuota.'
-      )
-    ) {
-      return
-    }
+    setConfirmState({
+      ...buildRequestWaiverConfirmConfig(),
+      onConfirm: async () => {
+        setActionLoadingId(shareId)
+        setActiveMenuShareId(null)
+        setActionMsg(null)
+        try {
+          const { error } = await supabase.rpc('request_share_waiver', {
+            p_share_id: shareId,
+          })
+          if (error) throw error
 
-    setActionLoadingId(shareId)
-    setActiveMenuShareId(null)
-    setActionMsg(null)
-    try {
-      const { error } = await supabase.rpc('request_share_waiver', {
-        p_share_id: shareId,
-      })
-      if (error) throw error
-
-      setActionMsg({
-        type: 'success',
-        text: 'Solicitud de renuncia enviada al participante.',
-      })
-      await onRefresh()
-    } catch (err: unknown) {
-      console.error('Error solicitando renuncia:', err)
-      setActionMsg({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Error al enviar la solicitud de renuncia.',
-      })
-    } finally {
-      setActionLoadingId(null)
-    }
+          setActionMsg({
+            type: 'success',
+            text: 'Solicitud de renuncia enviada al participante.',
+          })
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error solicitando renuncia:', err)
+          setActionMsg({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Error al enviar la solicitud de renuncia.',
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
   }
 
   // Responder a solicitud de renuncia (Participante acepta o rechaza devolver)
   const handleRespondWaiver = async (shareId: string, accept: boolean) => {
-    const confirmationText = accept
-      ? '¿Estás seguro de aceptar la renuncia? Tu cuota volverá al propietario y dejarás de ser cotitular.'
-      : '¿Deseas rechazar la solicitud de renuncia y conservar tu participación?'
+    setConfirmState({
+      ...buildWaiverResponseConfirmConfig(accept, true),
+      onConfirm: async () => {
+        setActionLoadingId(shareId)
+        setActionMsg(null)
+        try {
+          const { error } = await supabase.rpc('respond_share_waiver', {
+            p_share_id: shareId,
+            p_accept: accept,
+          })
+          if (error) throw error
 
-    if (!confirm(confirmationText)) return
+          if (accept && onRenounced) {
+            onRenounced()
+            return
+          }
 
-    setActionLoadingId(shareId)
-    setActionMsg(null)
-    try {
-      const { error } = await supabase.rpc('respond_share_waiver', {
-        p_share_id: shareId,
-        p_accept: accept,
-      })
-      if (error) throw error
-
-      if (accept && onRenounced) {
-        onRenounced()
-        return
-      }
-
-      setActionMsg({
-        type: 'success',
-        text: accept
-          ? 'Has renunciado a tu cuota correctamente.'
-          : 'Has rechazado la solicitud de renuncia y conservas tu participación.',
-      })
-      await onRefresh()
-    } catch (err: unknown) {
-      console.error('Error respondiendo a la renuncia:', err)
-      setActionMsg({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Error al responder a la solicitud de renuncia.',
-      })
-    } finally {
-      setActionLoadingId(null)
-    }
+          setActionMsg({
+            type: 'success',
+            text: accept
+              ? 'Has renunciado a tu cuota correctamente.'
+              : 'Has rechazado la solicitud de renuncia y conservas tu participación.',
+          })
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error respondiendo a la renuncia:', err)
+          setActionMsg({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Error al responder a la solicitud de renuncia.',
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
   }
 
   // Renuncia voluntaria iniciada por el propio participante
@@ -381,32 +388,29 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
   // Cotitular confirma la recepción de su parte del premio
   const handleConfirmPrizePayout = async (shareId: string) => {
-    if (
-      !confirm(
-        '¿Confirmas que has recibido tu parte del premio? Esta acción quedará registrada de forma inmutable en la auditoría.'
-      )
-    ) {
-      return
-    }
-
-    setActionLoadingId(shareId)
-    setActionMsg(null)
-    try {
-      await confirmPrizePayoutReceived(shareId)
-      setActionMsg({
-        type: 'success',
-        text: '¡Enhorabuena! Has confirmado la recepción de tu parte del premio.',
-      })
-      await onRefresh()
-    } catch (err: unknown) {
-      console.error('Error confirmando cobro de premio:', err)
-      setActionMsg({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Error al confirmar la recepción del premio.',
-      })
-    } finally {
-      setActionLoadingId(null)
-    }
+    setConfirmState({
+      ...buildConfirmPrizePayoutConfirmConfig(),
+      onConfirm: async () => {
+        setActionLoadingId(shareId)
+        setActionMsg(null)
+        try {
+          await confirmPrizePayoutReceived(shareId)
+          setActionMsg({
+            type: 'success',
+            text: '¡Enhorabuena! Has confirmado la recepción de tu parte del premio.',
+          })
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error confirmando cobro de premio:', err)
+          setActionMsg({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Error al confirmar la recepción del premio.',
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
   }
 
   // Cálculo para el Donut Chart SVG
@@ -1159,6 +1163,31 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirmar'}
+        cancelLabel={confirmState?.cancelLabel}
+        variant={confirmState?.variant}
+        icon={confirmState?.icon}
+        isLoading={isConfirmLoading}
+        modalKey="ownership_confirm_action_modal"
+        onClose={() => {
+          if (!isConfirmLoading) setConfirmState(null)
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return
+          setIsConfirmLoading(true)
+          try {
+            await confirmState.onConfirm()
+          } finally {
+            setIsConfirmLoading(false)
+            setConfirmState(null)
+          }
+        }}
+      />
     </div>
   )
 }

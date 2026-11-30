@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.6.2` (Producción Estable · Restauración de Cámara y Captura Completa en Escáner)  
+**Versión Actual:** `1.6.3` (Producción Estable · Diálogo Modal Propio de Confirmación)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.6.2`)  
+**Rama de Producción:** `main` (Tag `v1.6.3`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 

@@ -1,0 +1,163 @@
+export type ConfirmDialogVariant = 'danger' | 'default'
+export type ConfirmDialogIcon = 'trash' | 'warning' | 'info'
+
+export interface ConfirmDialogConfig {
+  title: string
+  description: string
+  confirmLabel: string
+  cancelLabel?: string
+  variant: ConfirmDialogVariant
+  icon?: ConfirmDialogIcon
+}
+
+export function buildDeleteTicketConfirmConfig(
+  ticketNumber?: string | null,
+  options?: { permanent?: boolean }
+): ConfirmDialogConfig {
+  const cleanNumber = ticketNumber?.trim()
+  const permanent = Boolean(options?.permanent)
+
+  if (permanent) {
+    return {
+      title: cleanNumber ? `Eliminar décimo #${cleanNumber}` : 'Eliminar décimo definitivamente',
+      description:
+        'Se eliminará este décimo definitivamente de tu historial. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar definitivamente',
+      cancelLabel: 'Cancelar',
+      variant: 'danger',
+      icon: 'trash',
+    }
+  }
+
+  return {
+    title: cleanNumber ? `Eliminar décimo #${cleanNumber}` : 'Eliminar décimo',
+    description:
+      'Se eliminará este décimo de tu lista junto con su historial. Esta acción no se puede deshacer.',
+    confirmLabel: 'Eliminar décimo',
+    cancelLabel: 'Cancelar',
+    variant: 'danger',
+    icon: 'trash',
+  }
+}
+
+export function buildRenounceParticipationConfirmConfig(
+  percentage: number | string,
+  ticketNumber?: string | null,
+  useDepositaryLabel = false
+): ConfirmDialogConfig {
+  const cleanNumber = ticketNumber?.trim()
+  const holder = useDepositaryLabel ? 'depositario' : 'propietario'
+  return {
+    title: cleanNumber ? `Renunciar al décimo #${cleanNumber}` : 'Renunciar a participación',
+    description: `¿Seguro que quieres renunciar a tu participación del ${percentage}%? Tu porcentaje volverá al ${holder}.`,
+    confirmLabel: 'Renunciar',
+    cancelLabel: 'Cancelar',
+    variant: 'danger',
+    icon: 'warning',
+  }
+}
+
+export function buildSignOutConfirmConfig(): ConfirmDialogConfig {
+  return {
+    title: 'Cerrar sesión',
+    description: '¿Deseas cerrar la sesión en este dispositivo?',
+    confirmLabel: 'Cerrar sesión',
+    cancelLabel: 'Cancelar',
+    variant: 'default',
+    icon: 'info',
+  }
+}
+
+export function buildWaiverResponseConfirmConfig(
+  accept: boolean,
+  isCotitularLabel = false
+): ConfirmDialogConfig {
+  if (accept) {
+    return {
+      title: 'Confirmar renuncia',
+      description: isCotitularLabel
+        ? '¿Estás seguro de aceptar la renuncia? Tu cuota volverá al propietario y dejarás de ser cotitular.'
+        : '¿Confirmas que deseas renunciar a tu participación? Tu cuota volverá al propietario.',
+      confirmLabel: 'Aceptar renuncia',
+      cancelLabel: 'Cancelar',
+      variant: 'danger',
+      icon: 'warning',
+    }
+  }
+
+  return {
+    title: 'Conservar participación',
+    description: isCotitularLabel
+      ? '¿Deseas rechazar la solicitud de renuncia y conservar tu participación?'
+      : '¿Deseas rechazar la solicitud de renuncia y conservar tu cuota?',
+    confirmLabel: 'Conservar cuota',
+    cancelLabel: 'Cancelar',
+    variant: 'default',
+    icon: 'info',
+  }
+}
+
+export function buildCancelInviteConfirmConfig(): ConfirmDialogConfig {
+  return {
+    title: 'Cancelar invitación',
+    description: '¿Deseas cancelar esta invitación pendiente? La cuota volverá al propietario.',
+    confirmLabel: 'Cancelar invitación',
+    cancelLabel: 'Volver',
+    variant: 'danger',
+    icon: 'warning',
+  }
+}
+
+export function buildCancelAllInvitesConfirmConfig(
+  count: number,
+  totalPercentage: number
+): ConfirmDialogConfig {
+  return {
+    title: 'Cancelar invitaciones pendientes',
+    description: `¿Estás seguro de que deseas cancelar todas las ${count} invitaciones pendientes y recuperar el ${totalPercentage}% para tu cuenta?`,
+    confirmLabel: 'Cancelar todas',
+    cancelLabel: 'Volver',
+    variant: 'danger',
+    icon: 'warning',
+  }
+}
+
+export function buildRequestWaiverConfirmConfig(): ConfirmDialogConfig {
+  return {
+    title: 'Solicitar renuncia',
+    description:
+      '¿Deseas solicitar formalmente la renuncia de esta participación? El participante recibirá una notificación y deberá aceptar o rechazar devolver su cuota.',
+    confirmLabel: 'Solicitar renuncia',
+    cancelLabel: 'Cancelar',
+    variant: 'danger',
+    icon: 'warning',
+  }
+}
+
+export function buildConfirmPrizeReceivedConfirmConfig(
+  amountText: string,
+  isOwner: boolean
+): ConfirmDialogConfig {
+  return {
+    title: 'Confirmar cobro del premio',
+    description: isOwner
+      ? `¿Confirmas que has cobrado el premio de ${amountText} €? El décimo pasará a estado LIQUIDADO.`
+      : `¿Confirmas que el propietario te ha abonado tu parte del premio (${amountText} €)? Esta acción quedará registrada de forma inmutable en la auditoría del décimo.`,
+    confirmLabel: 'Confirmar cobro',
+    cancelLabel: 'Cancelar',
+    variant: 'default',
+    icon: 'info',
+  }
+}
+
+export function buildConfirmPrizePayoutConfirmConfig(): ConfirmDialogConfig {
+  return {
+    title: 'Confirmar recepción del premio',
+    description:
+      '¿Confirmas que has recibido tu parte del premio? Esta acción quedará registrada de forma inmutable en la auditoría.',
+    confirmLabel: 'Confirmar cobro',
+    cancelLabel: 'Cancelar',
+    variant: 'default',
+    icon: 'info',
+  }
+}

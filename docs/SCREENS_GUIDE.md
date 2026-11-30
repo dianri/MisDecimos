@@ -126,7 +126,7 @@ flowchart TD
 ### Acciones en Tarjetas y Botón Principal:
 - **Gestos Swipe en Tarjetas (`<SwipeableTicketCard />`):**
   - **Deslizar hacia la derecha:** Revela en el fondo izquierdo el botón **Archivar** / **Restaurar** (la acción se ejecuta únicamente al pulsar el botón).
-  - **Deslizar hacia la izquierda:** Revela en el fondo derecho el botón **Eliminar** (solicita confirmación antes de borrar).
+  - **Deslizar hacia la izquierda:** Revela en el fondo derecho el botón **Eliminar** (o **Renunciar** en participaciones), que abre el diálogo modal propio `<ConfirmActionModal />` con botón Atrás Android integrado antes de ejecutar la acción.
   - Solo una tarjeta permanece abierta a la vez; pulsar una tarjeta abierta cierra el desplazamiento sin navegar.
 - **Acciones Rápidas en Cada Tarjeta (`<TicketListItemCard />`):**
   - **Badge Interactivo `SIN FIRMAR` / `FIRMADO`:** Situado junto a la fecha del sorteo como botón independiente (`<button type="button" data-no-card-nav="true">`) con `e.stopPropagation()` para no disparar la navegación por defecto hacia `Reparto`. Muestra el estado visual del sello (`Firmado` en verde/oro cuando existe certificación digital o firma manuscrita del depositario; `Sin firmar` en gris neutro cuando no hay firma) y al pulsarlo navega directamente al detalle del décimo abriendo la pestaña **Certificación Legal** (`/billetes/:id?tab=certification`).
