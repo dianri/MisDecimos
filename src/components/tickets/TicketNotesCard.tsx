@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Loader2, Pencil, StickyNote } from 'lucide-react'
+import { Loader2, Lock, Pencil, StickyNote } from 'lucide-react'
 import {
-  canViewTicketNotes,
+  canEditPrivateTicketNotes,
+  getPrivateNotesPlaceholder,
   MAX_TICKET_NOTES_LENGTH,
   normalizeTicketNotes,
 } from '../../lib/ticketNotesHelper'
@@ -9,12 +10,14 @@ import {
 export interface TicketNotesCardProps {
   notes: string | null | undefined
   isOwner: boolean
+  isAuthenticated?: boolean
   onSaveNotes: (nextNotes: string | null) => Promise<void>
 }
 
 export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
   notes,
   isOwner,
+  isAuthenticated = true,
   onSaveNotes,
 }) => {
   const [isEditing, setIsEditing] = useState(false)
@@ -43,11 +46,12 @@ export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
     }
   }, [isEditing])
 
-  if (!canViewTicketNotes(isOwner, notes)) {
+  if (!canEditPrivateTicketNotes(isAuthenticated)) {
     return null
   }
 
   const hasSavedNotes = Boolean(notes && notes.trim().length > 0)
+  const placeholderText = getPrivateNotesPlaceholder(isOwner)
 
   const handleStartEdit = () => {
     setDraft(notes ?? '')
@@ -80,20 +84,26 @@ export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
 
   return (
     <section
-      aria-label={isOwner ? 'Notas' : 'Notas del depositario'}
+      aria-label="Mis notas privadas"
       className="bg-white dark:bg-[#1C1C1E] border border-gray-200 dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#3A5245]/10 text-[#3A5245] dark:bg-[#C5A880]/15 dark:text-[#C5A880]">
             <StickyNote className="h-4 w-4" />
           </span>
-          <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-            {isOwner ? 'Notas' : 'Notas del depositario'}
-          </h3>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+              Mis notas privadas
+            </h3>
+            <p className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+              <Lock className="h-3 w-3 shrink-0" />
+              <span>Solo visible para ti</span>
+            </p>
+          </div>
         </div>
 
-        {isOwner && !isEditing && (
+        {!isEditing && (
           <button
             type="button"
             onClick={handleStartEdit}
@@ -105,7 +115,7 @@ export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
         )}
       </div>
 
-      {isEditing && isOwner ? (
+      {isEditing ? (
         <div className="space-y-2.5">
           <textarea
             ref={textareaRef}
@@ -113,7 +123,7 @@ export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
             maxLength={MAX_TICKET_NOTES_LENGTH}
             value={draft}
             disabled={isSaving}
-            placeholder="Añade una nota sobre dónde está guardado este décimo o a quién hay que entregárselo..."
+            placeholder={placeholderText}
             onChange={(e) => {
               setDraft(e.target.value)
               requestAnimationFrame(adjustTextareaHeight)
@@ -159,7 +169,7 @@ export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
         </p>
       ) : (
         <p className="text-sm text-gray-400 dark:text-gray-500 italic leading-relaxed">
-          Añade una nota sobre dónde está guardado este décimo o a quién hay que entregárselo...
+          {placeholderText}
         </p>
       )}
     </section>

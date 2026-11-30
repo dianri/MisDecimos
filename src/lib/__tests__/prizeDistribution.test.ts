@@ -192,7 +192,6 @@ test('classifyUserTickets - excluye PENDIENTE, CANCELADA y RENUNCIADA y calcula 
     draw_type: 'NAVIDAD',
     fraccion: null,
     last_checked_at: null,
-    notes: null,
     number: '79432',
     origin: 'MANUAL',
     serie: null,

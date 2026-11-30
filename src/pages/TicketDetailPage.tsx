@@ -87,6 +87,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
   const [handwrittenSignatures, setHandwrittenSignatures] = useState<TicketHandwrittenSignatureRow[]>([])
   const [legalEvents, setLegalEvents] = useState<TicketLegalEventRow[]>([])
   const [isArchived, setIsArchived] = useState(false)
+  const [privateNotes, setPrivateNotes] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [searchParams, setSearchParams] = useSearchParams()
   const tabsSectionRef = useRef<HTMLDivElement | null>(null)
@@ -442,6 +443,17 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         .maybeSingle()
 
       setIsArchived(!!hideData || ticketData.status === 'ARCHIVADO')
+
+      // 6b. Cargar notas privadas del usuario autenticado (propietario o partícipe)
+      const { data: userNoteData, error: userNoteErr } = await supabase
+        .from('ticket_user_notes')
+        .select('notes')
+        .eq('ticket_id', ticketId)
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (userNoteErr) console.error('Error cargando notas privadas:', userNoteErr)
+      setPrivateNotes(userNoteData?.notes ?? null)
 
       // 7. Cargar certificación digital, firmas manuscritas y eventos legales inmutables
       const [{ data: certData }, { data: hwData }, { data: legalData }] = await Promise.all([
@@ -947,24 +959,38 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         </div>
       )}
 
-      {/* 7. Apartado de Notas del propietario (solo lectura para partícipes si hay texto) */}
+      {/* 7. Apartado de Notas privadas por usuario (propietario o partícipe) */}
       <TicketNotesCard
-        notes={ticket.notes}
+        notes={privateNotes}
         isOwner={isOwner}
+        isAuthenticated={Boolean(user?.id)}
         onSaveNotes={async (nextNotes) => {
-          if (!user?.id || ticket.owner_id !== user.id) return
-          const { error } = await supabase
-            .from('tickets')
-            .update({ notes: nextNotes })
-            .eq('id', ticket.id)
-            .eq('owner_id', user.id)
+          if (!user?.id) return
+          if (nextNotes !== null) {
+            const { error } = await supabase
+              .from('ticket_user_notes')
+              .upsert(
+                {
+                  ticket_id: ticket.id,
+                  user_id: user.id,
+                  notes: nextNotes,
+                },
+                { onConflict: 'ticket_id,user_id' }
+              )
+            if (error) throw error
+          } else {
+            const { error } = await supabase
+              .from('ticket_user_notes')
+              .delete()
+              .eq('ticket_id', ticket.id)
+              .eq('user_id', user.id)
+            if (error) throw error
+          }
 
-          if (error) throw error
-
-          setTicket((prev) => (prev ? { ...prev, notes: nextNotes } : prev))
+          setPrivateNotes(nextNotes)
           setShareSelectToast({
-            title: nextNotes ? 'Notas guardadas' : 'Notas eliminadas',
-            subtitle: 'Los cambios ya están disponibles en el detalle del décimo.',
+            title: nextNotes ? 'Notas privadas guardadas' : 'Notas privadas eliminadas',
+            subtitle: 'Solo tú puedes ver y editar estas notas.',
           })
         }}
       />
