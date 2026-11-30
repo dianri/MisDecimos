@@ -3,31 +3,23 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-test('TicketDetailPage - fila de metadatos FECHA SORTEO y ORIGEN usa flex-wrap y whitespace-nowrap sin partir líneas', () => {
+test('TicketDetailPage - cabecera limpia Detalles sin tarjeta redundante ni fila FECHA SORTEO / ORIGEN', () => {
   const detailSource = readFileSync(
     resolve(process.cwd(), 'src/pages/TicketDetailPage.tsx'),
     'utf8'
   )
 
   assert.ok(
-    detailSource.includes('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs'),
-    'El contenedor de metadatos debe permitir flex-wrap limpio con gap-x-4 gap-y-2'
+    detailSource.includes('Detalles\n'),
+    'La cabecera debe mostrar el título simplificado Detalles'
   )
   assert.ok(
-    detailSource.includes('inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[11px]'),
-    'FECHA SORTEO debe envolverse con inline-flex y whitespace-nowrap'
+    !detailSource.includes('RealisticTicketCard'),
+    'TicketDetailPage no debe renderizar RealisticTicketCard redundante'
   )
   assert.ok(
-    detailSource.includes('inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#3A5245] dark:text-[#C5A880] text-[11px]'),
-    'ORIGEN debe envolverse con inline-flex y whitespace-nowrap'
-  )
-  assert.ok(
-    detailSource.includes('<Calendar className="h-3.5 w-3.5 shrink-0" />'),
-    'El icono Calendar debe llevar shrink-0'
-  )
-  assert.ok(
-    detailSource.includes('<Barcode className="h-3.5 w-3.5 shrink-0" />'),
-    'El icono Barcode debe llevar shrink-0'
+    !detailSource.includes('FECHA SORTEO:'),
+    'TicketDetailPage no debe mostrar la fila inferior FECHA SORTEO / ORIGEN'
   )
 })
 

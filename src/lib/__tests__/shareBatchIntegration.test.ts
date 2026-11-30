@@ -174,6 +174,9 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
                         }),
                       }),
                     }),
+                    update: () => ({
+                      eq: async () => ({ error: null }),
+                    }),
                   }),
                 };
               \`,
@@ -263,14 +266,16 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
 
     await waitFor(() => {
       assert.ok(screen.getByText('Compartir Participación'))
-      assert.ok(screen.getByText('493072'))
+      assert.ok(screen.getByText('Mostrar código'))
     })
+    fireEvent.click(screen.getByText('Mostrar código'))
+    assert.ok(screen.getByText('493072'))
     assert.equal(screen.queryByText(/Código único por persona/i), null)
     cleanup()
 
-    // 2. Flujo 3 partes (2 invitaciones: Parte 2 y Parte 3) -> selector de lote + avance automático tras compartir
+    // 2. Flujo 3 partes (2 invitaciones: Participación 1 y Participación 2) -> selector de lote + avance automático tras compartir
     render(React.createElement(Harness, { autoOpen: false }))
-    fireEvent.click(screen.getByText(/Crear participación/i))
+    fireEvent.click(screen.getByText(/Crear participaciones/i))
     // Incrementar partes de 2 a 3 pulsando el botón "+" (siguiente hermano del contador "2")
     const countSpan = await screen.findByText('2')
     const plusBtn = countSpan.nextElementSibling as HTMLButtonElement
@@ -279,17 +284,19 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
 
     await waitFor(() => {
       assert.ok(screen.getByText(/Invitación 1 de 2 · Código único por persona/))
-      assert.ok(screen.getByText('111111'))
-      assert.ok(screen.getByText('Parte 2'))
-      assert.ok(screen.getByText('Parte 3'))
+      assert.ok(screen.getByText('Participación 1'))
+      assert.ok(screen.getByText('Participación 2'))
     })
+    fireEvent.click(screen.getByText('Mostrar código'))
+    assert.ok(screen.getByText('111111'))
 
-    // Simular envío por WhatsApp en Parte 2 -> avanza automáticamente a Parte 3 (222222)
+    // Simular envío por WhatsApp en Participación 1 -> avanza automáticamente a Participación 2 (222222)
     fireEvent.click(screen.getByText('Enviar por WhatsApp'))
     await waitFor(() => {
-      assert.ok(screen.getByText('222222'))
       assert.ok(screen.getByText(/Invitación 2 de 2 · Código único por persona/))
     })
+    fireEvent.click(screen.getByText('Mostrar código'))
+    assert.ok(screen.getByText('222222'))
 
     // Simular envío por WhatsApp en Parte 3 -> muestra confirmación y botón Listo
     fireEvent.click(screen.getByText('Enviar por WhatsApp'))
