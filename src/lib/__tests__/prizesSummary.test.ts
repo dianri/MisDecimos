@@ -15,6 +15,7 @@ const baseTicket: Omit<TicketRow, 'id' | 'owner_id' | 'number' | 'draw_date' | '
   draw_name: 'Lotería de Navidad',
   draw_type: 'NAVIDAD',
   fraccion: null,
+  notes: null,
   origin: 'MANUAL',
   serie: null,
   template_id: null,

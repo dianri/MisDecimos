@@ -71,6 +71,7 @@ erDiagram
         timestamptz last_checked_at
         text check_source
         text origin
+        text notes
         timestamptz created_at
         timestamptz updated_at
     }

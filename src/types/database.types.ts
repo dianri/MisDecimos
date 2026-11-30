@@ -596,6 +596,7 @@ export type Database = {
           fraccion: string | null
           id: string
           last_checked_at: string | null
+          notes: string | null
           number: string
           origin: string
           owner_id: string
@@ -616,6 +617,7 @@ export type Database = {
           fraccion?: string | null
           id?: string
           last_checked_at?: string | null
+          notes?: string | null
           number: string
           origin?: string
           owner_id: string
@@ -636,6 +638,7 @@ export type Database = {
           fraccion?: string | null
           id?: string
           last_checked_at?: string | null
+          notes?: string | null
           number?: string
           origin?: string
           owner_id?: string

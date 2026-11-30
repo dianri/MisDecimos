@@ -147,6 +147,7 @@ test('classifyUserTickets - participación renunciada no figura en participacion
     barcode_raw: null,
     check_source: null,
     last_checked_at: null,
+    notes: null,
     prize_amount_cents: 100000,
     ticket_price: 2000,
     template_id: null,
