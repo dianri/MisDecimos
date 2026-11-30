@@ -5,6 +5,16 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.10.2] - 2026-12-01
+
+### Fixed
+- **Conservación de scroll y filtro al volver desde Detalles (`TicketsPage.tsx`, `SwipeableTicketCard.tsx`, `ticketListScrollHelper.ts`):**
+  - Creado el helper puro `src/lib/ticketListScrollHelper.ts` (`saveTicketsReturnState`, `readTicketsReturnState`, `clearTicketsReturnState`) con persistencia en `sessionStorage` (`misdecimos_tickets_return_state`, TTL de 30 min) para `{ ticketId, scrollY, filter }`.
+  - Añadida caché en memoria por usuario (*stale-while-revalidate*) en `TicketsPage.tsx` para pintar la lista al instante al volver desde Detalles sin colapso de altura, centrando el décimo abierto (`[data-ticket-id="..."]`) o haciendo fallback a `window.scrollTo`.
+- **Menú flotante sin recorte en tarjetas de partícipes (`OwnershipBreakdownCard.tsx`):**
+  - Migrado el menú de tres puntos (`Solicitar confirmación de cobro`) a `createPortal(..., document.body)` con `position: fixed`, `z-50`, flip automático hacia arriba cerca del borde inferior y cierre al tocar fuera o hacer scroll.
+- **Tests y documentación:** añadido `src/lib/__tests__/ticketListScrollHelper.test.ts` y actualizadas las Secciones 3 y 4 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.10.1] - 2026-12-01
 
 ### Fixed

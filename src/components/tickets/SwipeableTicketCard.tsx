@@ -124,7 +124,10 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
   }
 
   return (
-    <div className="relative rounded-[22px] overflow-hidden select-none touch-pan-y">
+    <div
+      data-ticket-id={ticketId}
+      className="relative rounded-[22px] overflow-hidden select-none touch-pan-y"
+    >
       {/* Fondo izquierdo: botón Archivar / Desarchivar (revelado al deslizar hacia la derecha) */}
       <div
         className={`absolute inset-y-0 left-0 flex items-center justify-center transition-opacity ${

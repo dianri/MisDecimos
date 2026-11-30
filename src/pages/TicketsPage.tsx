@@ -1,6 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
+import {
+  clearTicketsReturnState,
+  readTicketsReturnState,
+  saveTicketsReturnState,
+  type TicketsReturnState,
+} from '../lib/ticketListScrollHelper'
 import { TicketListItemCard } from '../components/tickets/TicketListItemCard'
 import { PrizesHeroCard } from '../components/tickets/PrizesHeroCard'
 import { SwipeableTicketCard } from '../components/tickets/SwipeableTicketCard'
@@ -67,18 +73,31 @@ export interface TicketsPageProps {
   ) => void
 }
 
+interface TicketsPageCacheEntry {
+  allTickets: TicketRow[]
+  allShares: OwnershipShareRow[]
+  archivedTicketIds: Set<string>
+  pendingInviteTicketIds: Set<string>
+  certByTicketId: Record<string, string>
+  hwCustodianTicketIds: Set<string>
+  ticketLists: UserTicketListsAndMetrics
+}
+
+const ticketsPageCacheByUser = new Map<string, TicketsPageCacheEntry>()
+
 export const TicketsPage: React.FC<TicketsPageProps> = ({
   resetFilterTrigger = 0,
   onSelectTicket,
 }) => {
   const { user } = useAuth()
+  const cachedEntry = user?.id ? ticketsPageCacheByUser.get(user.id) : undefined
 
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab: 'decimos' | 'participaciones' | 'archivados' = 'decimos'
   const [ticketLists, setTicketLists] = useState<UserTicketListsAndMetrics>(() =>
-    classifyUserTickets([], [], new Set(), '')
+    cachedEntry ? cachedEntry.ticketLists : classifyUserTickets([], [], new Set(), '')
   )
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(() => !cachedEntry)
 
   // Modales
   const [isAddTicketOpen, setIsAddTicketOpen] = useState(false)
@@ -102,20 +121,31 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false)
   const [claimToastMsg, setClaimToastMsg] = useState<string | null>(null)
   const [toastVariant, setToastVariant] = useState<'success' | 'warning'>('success')
-  const [pendingInviteTicketIds, setPendingInviteTicketIds] = useState<Set<string>>(new Set())
-  const [allTickets, setAllTickets] = useState<TicketRow[]>([])
-  const [allShares, setAllShares] = useState<OwnershipShareRow[]>([])
-  const [archivedTicketIds, setArchivedTicketIds] = useState<Set<string>>(new Set())
-  const [certByTicketId, setCertByTicketId] = useState<Record<string, string>>({})
-  const [hwCustodianTicketIds, setHwCustodianTicketIds] = useState<Set<string>>(new Set())
+  const [pendingInviteTicketIds, setPendingInviteTicketIds] = useState<Set<string>>(
+    () => cachedEntry?.pendingInviteTicketIds ?? new Set()
+  )
+  const [allTickets, setAllTickets] = useState<TicketRow[]>(() => cachedEntry?.allTickets ?? [])
+  const [allShares, setAllShares] = useState<OwnershipShareRow[]>(
+    () => cachedEntry?.allShares ?? []
+  )
+  const [archivedTicketIds, setArchivedTicketIds] = useState<Set<string>>(
+    () => cachedEntry?.archivedTicketIds ?? new Set()
+  )
+  const [certByTicketId, setCertByTicketId] = useState<Record<string, string>>(
+    () => cachedEntry?.certByTicketId ?? {}
+  )
+  const [hwCustodianTicketIds, setHwCustodianTicketIds] = useState<Set<string>>(
+    () => cachedEntry?.hwCustodianTicketIds ?? new Set()
+  )
   const [checkingTicketId, setCheckingTicketId] = useState<string | null>(null)
   const [togglingCollectedTicketId, setTogglingCollectedTicketId] = useState<string | null>(null)
+  const pendingReturnStateRef = useRef<TicketsReturnState | null>(readTicketsReturnState())
   const [activeFilter, setActiveFilter] = useState<HomeTicketFilter>(() => {
     const initialFilter = searchParams.get('filter')
     if (initialFilter === 'premiados' || initialFilter === 'sin_premio') {
       return initialFilter
     }
-    return 'todos'
+    return pendingReturnStateRef.current?.filter ?? 'todos'
   })
   const [openSwipeTicketId, setOpenSwipeTicketId] = useState<string | null>(null)
 
@@ -208,12 +238,14 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     }
   }, [])
 
-  // 2. Cargar billetes y calcular cuotas
+  // 2. Cargar billetes y calcular cuotas (stale-while-revalidate si hay caché)
   const loadTickets = useCallback(async () => {
     if (!user?.id) return
 
     try {
-      setIsLoading(true)
+      if (!ticketsPageCacheByUser.has(user.id)) {
+        setIsLoading(true)
+      }
 
       // Cargar décimos asociados al usuario
       const { data: ticketsData, error: ticketsErr } = await supabase
@@ -255,26 +287,30 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       for (const c of certsData || []) {
         nextCertMap[c.ticket_id] = c.verification_code
       }
-      setCertByTicketId(nextCertMap)
-      setHwCustodianTicketIds(new Set((hwCustodianData || []).map((h) => h.ticket_id)))
-
-      setPendingInviteTicketIds(
-        new Set((pendingInvitesData || []).map((inv) => inv.ticket_id))
-      )
-
+      const nextHwCustodians = new Set((hwCustodianData || []).map((h) => h.ticket_id))
+      const nextPendingInvites = new Set((pendingInvitesData || []).map((inv) => inv.ticket_id))
       const nextArchivedIds = new Set((hidesData || []).map((h) => h.ticket_id))
+      const nextTickets = ticketsData || []
+      const nextShares = sharesData || []
+      const metrics = classifyUserTickets(nextTickets, nextShares, nextArchivedIds, user.id)
 
-      setAllTickets(ticketsData || [])
+      setCertByTicketId(nextCertMap)
+      setHwCustodianTicketIds(nextHwCustodians)
+      setPendingInviteTicketIds(nextPendingInvites)
+      setAllTickets(nextTickets)
       setArchivedTicketIds(nextArchivedIds)
-      setAllShares(sharesData || [])
-      const metrics = classifyUserTickets(
-        ticketsData || [],
-        sharesData || [],
-        nextArchivedIds,
-        user.id
-      )
-
+      setAllShares(nextShares)
       setTicketLists(metrics)
+
+      ticketsPageCacheByUser.set(user.id, {
+        allTickets: nextTickets,
+        allShares: nextShares,
+        archivedTicketIds: nextArchivedIds,
+        pendingInviteTicketIds: nextPendingInvites,
+        certByTicketId: nextCertMap,
+        hwCustodianTicketIds: nextHwCustodians,
+        ticketLists: metrics,
+      })
     } catch (err) {
       console.error('Error cargando billetes:', err)
     } finally {
@@ -310,13 +346,42 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
 
   const unifiedActiveTickets = buildUnifiedActiveTicketsList(activeTickets)
 
+  // Restaurar posición de desplazamiento y filtro al volver desde Detalles
+  useEffect(() => {
+    const pending = pendingReturnStateRef.current
+    if (!pending || isLoading) return
+
+    const rafId = requestAnimationFrame(() => {
+      const cardEl = document.querySelector(`[data-ticket-id="${pending.ticketId}"]`)
+      if (cardEl) {
+        cardEl.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior })
+      } else {
+        window.scrollTo({ top: pending.scrollY, behavior: 'instant' as ScrollBehavior })
+      }
+      clearTicketsReturnState()
+      pendingReturnStateRef.current = null
+    })
+
+    return () => cancelAnimationFrame(rafId)
+  }, [isLoading, activeFilter, unifiedActiveTickets.length])
+
+  const persistScrollBeforeNavigate = (ticketId: string) => {
+    saveTicketsReturnState({
+      ticketId,
+      scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+      filter: activeFilter,
+    })
+  }
+
   const handleTicketClick = (ticketId: string) => {
+    persistScrollBeforeNavigate(ticketId)
     if (onSelectTicket) {
       onSelectTicket(ticketId, { state: { fromTab: activeTab } })
     }
   }
 
   const handleSealBadgeClick = (ticketId: string) => {
+    persistScrollBeforeNavigate(ticketId)
     if (onSelectTicket) {
       onSelectTicket(ticketId, { state: { fromTab: activeTab, openTab: 'certificacion' } })
     } else if (typeof window !== 'undefined') {
@@ -325,6 +390,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   }
 
   const handleQuickShare = (ticketId: string, hasParticipations: boolean) => {
+    persistScrollBeforeNavigate(ticketId)
     if (!onSelectTicket) return
     const target = resolveShareButtonNavigation({
       ticketId,
