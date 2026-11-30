@@ -71,3 +71,39 @@ export function getShareBadgeState(
   }
   return 'PENDIENTE'
 }
+
+/**
+ * Ordena participaciones o invitaciones de forma estrictamente determinista
+ * por fecha de creación ascendente y desempate por id, evitando saltos al editar
+ * custom_label o shared_at.
+ */
+export function sortSharesDeterministically<
+  T extends { created_at?: string | null; id: string },
+>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const timeA = a.created_at ? Date.parse(a.created_at) : 0
+    const timeB = b.created_at ? Date.parse(b.created_at) : 0
+    if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) {
+      return timeA - timeB
+    }
+    const strA = a.created_at || ''
+    const strB = b.created_at || ''
+    if (strA !== strB) return strA.localeCompare(strB)
+    return a.id.localeCompare(b.id)
+  })
+}
+
+/**
+ * Resuelve shared_at priorizando ownership_shares.shared_at con respaldo en
+ * pending_invites.shared_at.
+ */
+export function resolveEffectiveSharedAt(
+  shareSharedAt?: string | null,
+  inviteSharedAt?: string | null
+): string | null {
+  const fromShare = shareSharedAt?.trim()
+  if (fromShare) return fromShare
+  const fromInvite = inviteSharedAt?.trim()
+  if (fromInvite) return fromInvite
+  return null
+}

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import { supabase } from '../../lib/supabase'
-import { X, Copy, Check, Share2, MessageCircle, ClipboardCheck, CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { X, Copy, Check, Share2, MessageCircle, ClipboardCheck, CheckCircle2, QrCode, KeyRound } from 'lucide-react'
 import { buildWhatsAppShareMessage, buildWhatsAppShareUrl } from '../../lib/shareHelper'
 import { findNextPendingInviteIndex, type ShareableInviteItem } from '../../lib/shareBatchHelper'
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
@@ -82,10 +82,22 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
 
     const nowIso = new Date().toISOString()
     onInviteShared?.(activeInvite.id, nowIso)
-    void supabase
-      .from('pending_invites')
-      .update({ shared_at: nowIso })
-      .eq('id', activeInvite.id)
+    void Promise.all([
+      supabase
+        .from('pending_invites')
+        .update({ shared_at: nowIso })
+        .eq('id', activeInvite.id)
+        .then(({ error }) => {
+          if (error) console.error('Error actualizando shared_at en pending_invites:', error)
+        }),
+      supabase
+        .from('ownership_shares')
+        .update({ shared_at: nowIso })
+        .eq('id', activeInvite.id)
+        .then(({ error }) => {
+          if (error) console.error('Error actualizando shared_at en ownership_shares:', error)
+        }),
+    ])
 
     if (isBatchMode) {
       const nextIdx = findNextPendingInviteIndex(effectiveInvites, nextShared, currentIndex)
@@ -98,6 +110,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   }
 
   const handleCopyCode = async () => {
+    markCurrentSharedAndAdvance()
     try {
       await navigator.clipboard.writeText(activeInvite.short_code)
       setCopied(true)
@@ -106,10 +119,10 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
     } catch {
       // Fallback
     }
-    markCurrentSharedAndAdvance()
   }
 
   const handleShareWhatsApp = async () => {
+    markCurrentSharedAndAdvance()
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(messageText)
@@ -123,18 +136,17 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
 
     const whatsappUrl = buildWhatsAppShareUrl(messageText)
     window.open(whatsappUrl, '_blank')
-    markCurrentSharedAndAdvance()
   }
 
   const handleShareSystem = async () => {
     if (navigator.share) {
+      markCurrentSharedAndAdvance()
       try {
         await navigator.share({
           title: `Participación de Lotería (${activeInvite.percentage}%)`,
           text: messageText,
           url: shareUrl,
         })
-        markCurrentSharedAndAdvance()
         return
       } catch {
         // Fallback a WhatsApp
@@ -210,34 +222,32 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
           </div>
         )}
 
-        {/* Cuerpo scrolleable */}
+        {/* Cuerpo scrolleable: QR y Código de 6 dígitos mutuamente excluyentes */}
         <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4 text-center">
-          {/* Código QR Dinámico */}
-          <div className="flex flex-col items-center justify-center space-y-2">
-            <div className="p-3 bg-white rounded-2xl border border-[#1D1D1F]/10 shadow-sm inline-block">
-              <QRCodeSVG
-                value={shareUrl}
-                size={180}
-                level="M"
-                includeMargin={false}
-                imageSettings={{
-                  src: '/logo-4mills.png',
-                  x: undefined,
-                  y: undefined,
-                  height: 32,
-                  width: 32,
-                  excavate: true,
-                }}
-              />
+          {!showCode ? (
+            <div className="flex flex-col items-center justify-center space-y-2 animate-in fade-in duration-150">
+              <div className="p-3 bg-white rounded-2xl border border-[#1D1D1F]/10 shadow-sm inline-block">
+                <QRCodeSVG
+                  value={shareUrl}
+                  size={180}
+                  level="M"
+                  includeMargin={false}
+                  imageSettings={{
+                    src: '/logo-4mills.png',
+                    x: undefined,
+                    y: undefined,
+                    height: 32,
+                    width: 32,
+                    excavate: true,
+                  }}
+                />
+              </div>
+              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+                El invitado puede escanear este código con su móvil
+              </p>
             </div>
-            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-              El invitado puede escanear este código con su móvil
-            </p>
-          </div>
-
-          {/* Código de 6 dígitos bajo demanda */}
-          {showCode && (
-            <div className="rounded-2xl border border-[#C5A880]/50 bg-[#C5A880]/15 p-4 space-y-1 relative animate-in fade-in duration-150">
+          ) : (
+            <div className="rounded-2xl border border-[#C5A880]/50 bg-[#C5A880]/15 p-5 space-y-2 relative animate-in fade-in duration-150">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
                 Código de Invitación (6 dígitos)
               </span>
@@ -317,8 +327,8 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
             onClick={() => setShowCode((prev) => !prev)}
             className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-transparent text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 text-xs font-semibold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-98 transition cursor-pointer"
           >
-            {showCode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            <span>{showCode ? 'Ocultar código' : 'Mostrar código'}</span>
+            {showCode ? <QrCode className="h-3.5 w-3.5" /> : <KeyRound className="h-3.5 w-3.5" />}
+            <span>{showCode ? 'Mostrar QR' : 'Mostrar código'}</span>
           </button>
 
           {allShared && (
