@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   buildPrizesSummary,
+  computeCollectedPercentage,
   filterScrutinizedItems,
   formatEuroAmount,
   formatNetBalancePill,
@@ -162,19 +163,29 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
       ticketsSource.includes('count: sinPremioCount')
   )
 
-  for (const label of ['Ganado', 'Jugado:', 'Cobrado:', 'Progreso de cobro']) {
+  for (const label of ['Ganado', 'Jugado', 'Cobrado:', 'Progreso de cobro']) {
     assert.ok(heroSource.includes(label), `PrizesHeroCard debe incluir ${label}`)
   }
   assert.ok(heroSource.includes('bg-gray-100/85 dark:bg-[#161618]'))
   assert.ok(!heroSource.includes('border-[#C5A880]'), 'No debe parecer otra tarjeta dorada de décimo')
   assert.ok(!heroSource.includes('Décimos totales') && !heroSource.includes('Comprobados') && !heroSource.includes('Compartidos'))
 
-  // Formato y escalado para importes largos (6 cifras, ej. 400.000,00 €)
+  // Formato y escalado para importes estándar (1.000,00 €) vs 6 cifras (400.000,00 €)
+  const mediumPrize = formatEuroAmount(1_000)
+  assert.equal(mediumPrize, '1.000,00\u00A0€')
+  assert.equal(resolvePrizeAmountSizeClass(mediumPrize), 'text-lg sm:text-xl')
+
   const bigPrize = formatEuroAmount(400_000)
   assert.equal(bigPrize, '400.000,00\u00A0€')
   assert.equal(resolvePrizeAmountSizeClass(bigPrize), 'text-base sm:text-lg')
-  assert.equal(resolvePrizeAmountSizeClass(formatEuroAmount(120)), 'text-lg sm:text-xl')
   assert.equal(formatNetBalancePill(98_000), '+980,00\u00A0€')
+
+  // Porcentaje cobrado seguro y acotado entre 0 y 100
+  assert.equal(computeCollectedPercentage(0, 0), 0)
+  assert.equal(computeCollectedPercentage(5_000, 0), 0)
+  assert.equal(computeCollectedPercentage(-100, 10_000), 0)
+  assert.equal(computeCollectedPercentage(5_000, 10_000), 50)
+  assert.equal(computeCollectedPercentage(15_000, 10_000), 100)
 
   // El marcado de cobro del propietario impacta directamente en Cobrado
   const afterCollected = buildPrizesSummary(

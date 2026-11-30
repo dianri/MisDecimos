@@ -186,3 +186,15 @@ export function formatNetBalancePill(netCents: number): string {
 export function resolvePrizeAmountSizeClass(formattedAmount: string): string {
   return formattedAmount.length >= 11 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
 }
+
+/**
+ * Calcula el porcentaje cobrado acotado entre 0 y 100, evitando división por cero.
+ */
+export function computeCollectedPercentage(
+  collectedCents: number,
+  totalPrizeCents: number
+): number {
+  if (!Number.isFinite(totalPrizeCents) || totalPrizeCents <= 0) return 0
+  if (!Number.isFinite(collectedCents) || collectedCents <= 0) return 0
+  return Math.min(100, Math.max(0, Math.round((collectedCents / totalPrizeCents) * 100)))
+}

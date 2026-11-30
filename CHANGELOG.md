@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.9.2] - 2026-11-30
+
+### Fixed
+- **Reorganización de la franja compacta de premios (`PrizesHeroCard.tsx`, `prizesSummary.ts`):**
+  - Reestructurada la fila superior con **`GANADO`** (importe escalable + píldora de balance neto) a la izquierda y **`JUGADO`** alineado a la derecha.
+  - Dedicado el bloque inferior separado (`border-t`) exclusivamente a **`Cobrado: ... €`**, porcentaje cobrado (`0 %`–`100 %`) y barra de progreso verde esmeralda.
+  - Añadido helper puro `computeCollectedPercentage` acotado entre `0` y `100` (seguro ante `totalPrizeCents <= 0`) con tests unitarios en `src/lib/__tests__/prizesSummary.test.ts` y actualización de `docs/SCREENS_GUIDE.md`.
+
 ## [1.9.1] - 2026-11-30
 
 ### Fixed
