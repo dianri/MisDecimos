@@ -152,7 +152,6 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         clientWidth: video.clientWidth || videoRect.width || video.videoWidth,
         clientHeight: video.clientHeight || videoRect.height || video.videoHeight,
         guideRect: null,
-        targetAspectRatio: 1.64,
         maxOutputWidth: 1280,
       })
 
@@ -243,12 +242,6 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           {
             fps: 15,
             qrbox,
-            aspectRatio: 1.333333,
-            videoConstraints: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-            },
           },
           (decodedText) => {
             handleSuccess(decodedText)
@@ -406,14 +399,9 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         </div>
 
         {/* Visor de la Cámara */}
-        <div className="relative bg-[#000000] flex items-center justify-center w-full aspect-[4/3] overflow-hidden rounded-2xl">
+        <div className="relative bg-[#000000] flex items-center justify-center min-h-[300px] overflow-hidden">
           {/* El elemento de video del escáner se oculta visualmente si hay error activo para evitar mostrar imagen congelada */}
-          <div
-            id={readerId}
-            className={`w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover ${
-              errorMsg ? 'hidden' : 'block'
-            }`}
-          />
+          <div id={readerId} className={`w-full h-full ${errorMsg ? 'hidden' : 'block'}`} />
 
           {/* Banner de aviso inline si se escanea un código no reconocido */}
           {warningMsg && !errorMsg && (

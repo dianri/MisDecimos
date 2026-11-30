@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.6.2] - 2026-11-30
+
+### Fixed
+- **Restauración de cámara estándar y captura completa del visor (`BarcodeScannerModal.tsx`):**
+  - Eliminadas las restricciones `width: 1920, height: 1080` y `aspectRatio` que provocaban zoom en el sensor Android, restaurando `facingMode: 'environment'` y altura cómoda `min-h-[300px]` (manteniendo el texto guía fuera del contenedor `overflow-hidden`).
+  - Eliminado el recorte forzado `1.64:1` en `captureViewfinderPhoto` para capturar exactamente el área completa visible del `<video>` (`maxOutputWidth: 1280`).
+- **Tests y documentación:** actualizado `src/lib/__tests__/imageCropHelper.test.ts` y la Sección 3 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.6.1] - 2026-11-30
 
 ### Fixed
