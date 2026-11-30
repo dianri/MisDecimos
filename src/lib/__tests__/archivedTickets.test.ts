@@ -17,6 +17,7 @@ const baseTicket: Omit<TicketRow, 'id' | 'owner_id' | 'number' | 'draw_date' | '
   draw_type: 'NAVIDAD',
   fraccion: null,
   last_checked_at: null,
+  notes: null,
   origin: 'MANUAL',
   prize_amount_cents: 0,
   serie: null,

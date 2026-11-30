@@ -276,6 +276,11 @@ flowchart TD
     3. **`3. CUADRO DE PARTICIPACIONES Y FIRMAS`**: lista participaciones activas (`ACTIVA`), invitaciones pendientes (`SIN RECLAMAR` / `Pendiente de reclamar`) y participaciones renunciadas (`RENUNCIADA`, `0%`), dando precedencia absoluta a la identidad del Certificado Digital (`resolveEffectiveSignerIdentity`) sobre formularios manuscritos previos.
     4. **`4. ANEXO CRONOLOGICO INMUTABLE DE EVENTOS Y RENUNCIAS`**: todos los eventos en español en estricto orden cronológico (`PARTICIPATION_ACCEPTED`, firmas digitales, firmas manuscritas y renuncias) con su huella `SHA-256` y las imágenes PNG de las firmas manuscritas incrustadas inline (`embedPng`) debajo de su evento correspondiente con paginación automática.
 
+#### G) Notas del Propietario (`<TicketNotesCard />`)
+- **Ubicación y Visibilidad (`canViewTicketNotes`):** Tarjeta en la parte inferior de `TicketDetailPage.tsx` siempre visible para el propietario (`Notas`) y visible en modo solo lectura (`Notas del depositario`) para los partícipes cuando contiene texto.
+- **Edición en Cualquier Momento:** Solo el propietario (`owner_id = auth.uid()`) puede añadir, editar o vaciar notas (máximo `2000` caracteres, sanitizadas con `normalizeTicketNotes` preservando saltos de línea `\n`), incluso si el décimo ya tiene participaciones aceptadas o certificación digital.
+- **Autoajuste y Contención:** `<textarea>` autoajustable en altura (`rows={2}`, `resize-none overflow-hidden`) y lectura con `whitespace-pre-wrap break-words [overflow-wrap:anywhere]`.
+
 ---
 
 ## 5. Bandeja de Alertas y Notificaciones

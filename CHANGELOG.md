@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.8.0] - 2026-11-30
+
+### Added
+- **Notas del propietario en Detalles del Décimo (`TicketNotesCard.tsx`, `ticketNotesHelper.ts`):**
+  - Migración SQL `20261130151000_add_notes_to_tickets.sql`: añadida la columna `notes text NULL` a `public.tickets` con restricción `tickets_notes_max_length` (máx. `2000` caracteres) y política RLS `UPDATE` exclusiva para `owner_id = auth.uid()` (editable incluso en décimos compartidos o certificados).
+  - Creado el helper puro `src/lib/ticketNotesHelper.ts` (`normalizeTicketNotes`, `canViewTicketNotes`) y el componente `<TicketNotesCard />` en la parte inferior de `TicketDetailPage.tsx` con `<textarea>` autoajustable en altura, contador `N/2000`, contención estricta de texto largo (`[overflow-wrap:anywhere]`) y vista de solo lectura (*Notas del depositario*) para partícipes cuando hay contenido.
+- **Tests y documentación:** añadido `src/lib/__tests__/ticketNotesHelper.test.ts`, regenerado `src/types/database.types.ts` y actualizados `docs/ARCHITECTURE.md` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

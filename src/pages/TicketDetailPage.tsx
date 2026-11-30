@@ -27,6 +27,7 @@ import {
   resolveTicketSealState,
 } from '../lib/legalAuditHelper'
 import { PrizeCheckCard } from '../components/tickets/PrizeCheckCard'
+import { TicketNotesCard } from '../components/tickets/TicketNotesCard'
 import {
   LegalCertificationTab,
   type TicketCertificationRow,
@@ -945,6 +946,28 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           </p>
         </div>
       )}
+
+      {/* 7. Apartado de Notas del propietario (solo lectura para partícipes si hay texto) */}
+      <TicketNotesCard
+        notes={ticket.notes}
+        isOwner={isOwner}
+        onSaveNotes={async (nextNotes) => {
+          if (!user?.id || ticket.owner_id !== user.id) return
+          const { error } = await supabase
+            .from('tickets')
+            .update({ notes: nextNotes })
+            .eq('id', ticket.id)
+            .eq('owner_id', user.id)
+
+          if (error) throw error
+
+          setTicket((prev) => (prev ? { ...prev, notes: nextNotes } : prev))
+          setShareSelectToast({
+            title: nextNotes ? 'Notas guardadas' : 'Notas eliminadas',
+            subtitle: 'Los cambios ya están disponibles en el detalle del décimo.',
+          })
+        }}
+      />
 
       {/* Toast flotante al acceder desde Compartir con participaciones previas */}
       {shareSelectToast && (
