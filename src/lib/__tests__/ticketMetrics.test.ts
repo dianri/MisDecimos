@@ -35,6 +35,8 @@ const mockShare = (partial: Partial<OwnershipShareRow>): OwnershipShareRow => ({
   role: 'PROPIETARIO',
   percentage: 100,
   status: 'ACEPTADA',
+  custom_label: null,
+  shared_at: null,
   prize_paid_confirmed: false,
   prize_paid_confirmed_at: null,
   prize_payout_requested_at: null,

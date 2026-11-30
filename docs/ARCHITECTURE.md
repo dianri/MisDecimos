@@ -92,6 +92,8 @@ erDiagram
         numeric percentage
         text role
         text status
+        text custom_label
+        timestamptz shared_at
         boolean waiver_requested
         timestamptz waiver_requested_at
         boolean prize_paid_confirmed
@@ -105,10 +107,12 @@ erDiagram
         uuid ticket_id FK
         uuid created_by FK
         text label
+        text custom_label
         numeric percentage
         uuid invite_token UK
         varchar short_code
         text status
+        timestamptz shared_at
         uuid accepted_by_user_id FK
         timestamptz accepted_at
         timestamptz created_at

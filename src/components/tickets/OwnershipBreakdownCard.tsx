@@ -35,6 +35,7 @@ import {
   LogOut,
   BadgeCheck,
   CheckCircle2,
+  Pencil,
 } from 'lucide-react'
 import {
   requestPrizePayoutConfirmation,
@@ -70,6 +71,7 @@ interface OwnershipBreakdownCardProps {
   hasDigitalSignatureForCurrentUser?: boolean
   isCertifiedTicket?: boolean
   onRequireDigitalRenounce?: () => void
+  onOwnerCardTap?: () => void
 }
 
 import {
@@ -80,6 +82,7 @@ import {
 import { shouldShowCreateParticipationButton } from '../../lib/cardQuickActions'
 import type { ShareableInviteItem } from '../../lib/shareBatchHelper'
 import { shouldAutoCloseShareModal } from '../../lib/shareRealtimeHelper'
+import { getShareBadgeState, getShareDisplayName } from '../../lib/shareDisplayHelper'
 
 export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   ticketId,
@@ -98,6 +101,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   hasDigitalSignatureForCurrentUser = false,
   isCertifiedTicket = false,
   onRequireDigitalRenounce,
+  onOwnerCardTap,
 }) => {
   const { user } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -116,7 +120,36 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   const [openSwipeShareId, setOpenSwipeShareId] = useState<string | null>(null)
   const [renouncingShare, setRenouncingShare] = useState<OwnershipShare | null>(null)
   const [isRenouncing, setIsRenouncing] = useState(false)
+  const [editingAlias, setEditingAlias] = useState<{
+    table: 'pending_invites' | 'ownership_shares'
+    id: string
+    value: string
+  } | null>(null)
+  const [isSavingAlias, setIsSavingAlias] = useState(false)
   const menuContainerRef = useRef<HTMLDivElement>(null)
+
+  const handleSaveAlias = async () => {
+    if (!editingAlias || isSavingAlias) return
+    setIsSavingAlias(true)
+    try {
+      const trimmed = editingAlias.value.trim()
+      const { error } = await supabase
+        .from(editingAlias.table)
+        .update({ custom_label: trimmed || null })
+        .eq('id', editingAlias.id)
+      if (error) throw error
+      setEditingAlias(null)
+      await onRefresh()
+    } catch (err) {
+      console.error('Error guardando alias de participación:', err)
+      setActionMsg({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'No se pudo guardar el nombre.',
+      })
+    } finally {
+      setIsSavingAlias(false)
+    }
+  }
 
   // Integración con botón Atrás de Android para el modal de renuncia voluntaria
   useModalBackHandler({
@@ -456,22 +489,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
   return (
     <div className="space-y-3 sm:space-y-5">
-      {/* 1. Header con Título y Refresh */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-          CUADRO DE PROPIEDAD Y REPARTO
-        </h3>
-        <button
-          type="button"
-          onClick={handleManualRefresh}
-          disabled={isRefreshing}
-          className="p-1.5 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition active:scale-95 cursor-pointer"
-          title="Actualizar reparto"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#C5A880]' : ''}`} />
-        </button>
-      </div>
-
       {actionMsg && (
         <div
           className={`p-3 rounded-2xl text-xs font-medium flex items-center justify-between ${
@@ -491,114 +508,16 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         </div>
       )}
 
-      {/* 2. Gráfico Donut SVG Sólido */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] p-3.5 sm:p-5 border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm flex flex-col items-center justify-center">
-        <div className="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
-          <svg
-            className="w-full h-full"
-            viewBox="0 0 160 160"
-            role="img"
-            aria-label="Gráfico de distribución de propiedad"
-          >
-            {/* Círculo base completo (100 %) para representar cualquier porcentaje sin asignar */}
-            <circle
-              cx="80"
-              cy="80"
-              r={r}
-              fill="none"
-              stroke="currentColor"
-              className="text-[#E5E7EB] dark:text-[#2C2C2E]"
-              strokeWidth={DONUT_STROKE_WIDTH}
-            />
-
-            {/* Arcos continuos y sólidos por categoría (> 0%) con remates redondeados */}
-            {arcs.map((arc) => {
-              const needsCapGap = arcs.length > 1 || arc.percent < 100
-              const capGap = needsCapGap
-                ? Math.min(arc.length * 0.4, DONUT_STROKE_WIDTH + circumference * (2.5 / 360))
-                : 0
-              const visibleLength = Math.max(0.5, arc.length - capGap)
-              const visibleOffset = arc.offset - capGap / 2
-
-              return (
-                <circle
-                  key={arc.category}
-                  cx="80"
-                  cy="80"
-                  r={r}
-                  fill="none"
-                  stroke={arc.color}
-                  strokeWidth={DONUT_STROKE_WIDTH}
-                  strokeLinecap="round"
-                  strokeDasharray={`${visibleLength} ${circumference}`}
-                  strokeDashoffset={visibleOffset}
-                  transform="rotate(-90 80 80)"
-                  className="transition-all duration-500 ease-out"
-                />
-              )
-            })}
-          </svg>
-
-          {/* Texto Central */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
-            <span className="text-xl sm:text-2xl font-black text-[#3A5245] dark:text-[#C5A880] tracking-tight tabular-nums break-words">
-              {ownerPct}%
-            </span>
-            <span className="text-[10px] font-semibold text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-              Tu cuota
-            </span>
-          </div>
-        </div>
-
-        {/* Porcentaje por persona de forma limpia y legible */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-2.5 sm:mt-4 text-xs font-medium text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#4E6E5D] shrink-0" />
-            <span>
-              {ownerShare?.profiles?.display_name || 'Propietario'}:{' '}
-              <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{ownerPct}%</strong>
-            </span>
-          </div>
-
-          {participantShares.map((s) => (
-            <div key={s.id} className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880] shrink-0" />
-              <span>
-                {s.profiles?.display_name || 'Participante'}:{' '}
-                <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{Number(s.percentage)}%</strong>
-              </span>
-            </div>
-          ))}
-
-          {isOwner ? (
-            activePendingInvites.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880]/45 shrink-0" />
-                <span>
-                  Pendientes:{' '}
-                  <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{totalPendingPct}%</strong>
-                </span>
-              </div>
-            )
-          ) : (
-            unassignedPct > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880]/45 shrink-0" />
-                <span>
-                  Sin asignar:{' '}
-                  <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{unassignedPct}%</strong>
-                </span>
-              </div>
-            )
-          )}
-        </div>
-      </div>
-
-      {/* 3. Listado de Cuotas de Titularidad */}
+      {/* 1. Listado de Participaciones (arriba del todo) */}
       <div className="space-y-3">
-        {/* Tarjeta del Propietario */}
+        {/* Tarjeta del Propietario (con trigger oculto de 5 toques para sorteo de pruebas) */}
         {ownerShare && (
-          <div className="bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 flex items-center justify-between relative overflow-hidden shadow-xs">
+          <div
+            onClick={onOwnerCardTap}
+            className={`bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 flex items-center justify-between relative overflow-hidden shadow-xs ${
+              onOwnerCardTap ? 'cursor-pointer select-none' : ''
+            }`}
+          >
             <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#3A5245]" />
 
             <div className="flex items-center gap-3 pl-2">
@@ -658,10 +577,13 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         )}
 
         {/* Tarjetas de Participantes Aceptados */}
-        {participantShares.map((share) => {
+        {participantShares.map((share, idx) => {
           const isMe = share.user_id === user?.id
-          const shareDisplayName =
-            share.profiles?.display_name || (isMe ? 'Tú (Participante)' : 'Cotitular')
+          const shareDisplayName = isMe
+            ? share.custom_label?.trim() || share.profiles?.display_name || 'Tú (Participante)'
+            : getShareDisplayName(share, idx)
+          const isEditingThisShare =
+            editingAlias?.table === 'ownership_shares' && editingAlias.id === share.id
           const swipeAction = resolveParticipantShareSwipeAction({
             isOwner,
             isMe,
@@ -714,9 +636,49 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {shareDisplayName}
-                      </span>
+                      {isEditingThisShare ? (
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="text"
+                            maxLength={40}
+                            autoFocus
+                            value={editingAlias.value}
+                            disabled={isSavingAlias}
+                            onChange={(e) =>
+                              setEditingAlias({ ...editingAlias, value: e.target.value })
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void handleSaveAlias()
+                              if (e.key === 'Escape') setEditingAlias(null)
+                            }}
+                            onBlur={() => void handleSaveAlias()}
+                            className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-gray-50 dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none w-36"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <span className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            {shareDisplayName}
+                          </span>
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setEditingAlias({
+                                  table: 'ownership_shares',
+                                  id: share.id,
+                                  value: share.custom_label ?? shareDisplayName,
+                                })
+                              }}
+                              aria-label="Editar nombre de participación"
+                              className="p-1 rounded-lg text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                          )}
+                        </>
+                      )}
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] border border-[#C5A880]/40 uppercase">
                         Cotitular
                       </span>
@@ -959,30 +921,71 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         })}
 
         {/* 4. Invitaciones Pendientes (Exclusivo para el Propietario) */}
-        {isOwner && activePendingInvites.map((invite) => (
+        {isOwner && activePendingInvites.map((invite, idx) => {
+          const inviteDisplayName = getShareDisplayName(invite, participantShares.length + idx)
+          const badgeState = getShareBadgeState(invite)
+          const isEditingThisInvite =
+            editingAlias?.table === 'pending_invites' && editingAlias.id === invite.id
+
+          return (
           <div
             key={invite.id}
             className="bg-[#C5A880]/15 border border-dashed border-[#C5A880] rounded-2xl p-3.5 relative overflow-hidden shadow-xs space-y-2.5"
           >
             <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {invite.label || 'Invitación pendiente'}
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {isEditingThisInvite ? (
+                    <input
+                      type="text"
+                      maxLength={40}
+                      autoFocus
+                      value={editingAlias.value}
+                      disabled={isSavingAlias}
+                      onChange={(e) =>
+                        setEditingAlias({ ...editingAlias, value: e.target.value })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSaveAlias()
+                        if (e.key === 'Escape') setEditingAlias(null)
+                      }}
+                      onBlur={() => void handleSaveAlias()}
+                      className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none w-40"
+                    />
+                  ) : (
+                    <>
+                      <span className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {inviteDisplayName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingAlias({
+                            table: 'pending_invites',
+                            id: invite.id,
+                            value: invite.custom_label ?? inviteDisplayName,
+                          })
+                        }
+                        aria-label="Editar nombre de participación"
+                        className="p-1 rounded-lg text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    </>
+                  )}
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-semibold tracking-wider uppercase ${
+                      badgeState === 'ENVIADA'
+                        ? 'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-500/30'
+                        : 'bg-[#C5A880] text-[#1D1D1F]'
+                    }`}
+                  >
+                    {badgeState === 'ENVIADA' ? 'ENVIADA' : 'Pendiente'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold tracking-wider bg-[#C5A880] text-[#1D1D1F] uppercase">
-                    Pendiente
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 font-mono">
-                  <span>CÓDIGO:</span>
-                  <strong className="tracking-widest bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-[#F5F5F7] px-1.5 py-0.5 rounded border border-[#C5A880]/50">
-                    {invite.short_code}
-                  </strong>
                 </div>
               </div>
 
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <span className="text-base font-extrabold font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {invite.percentage}%
                 </span>
@@ -997,11 +1000,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveShareInvite(invite)}
-                className="flex-1 min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs"
+                className="flex-1 min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs cursor-pointer"
               >
                 <QrCode className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <Share2 className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
-                <span>Ver QR / Compartir</span>
+                <span>Compartir</span>
               </button>
 
               {isOwner && ticketStatus !== 'LIQUIDADO' && (
@@ -1024,29 +1027,119 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               )}
             </div>
           </div>
-        ))}
-
-        {/* Botón para cancelar todas las invitaciones pendientes en bloque */}
-        {isOwner && activePendingInvites.length >= 2 && ticketStatus !== 'LIQUIDADO' && (
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              onClick={handleCancelAllPendingInvites}
-              disabled={actionLoadingId === 'all-pending'}
-              className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-700 hover:bg-rose-100 text-xs font-semibold active:scale-95 transition shadow-xs"
-            >
-              {actionLoadingId === 'all-pending' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-              )}
-              <span>Cancelar todas las pendientes (recuperar {totalPendingPct}%)</span>
-            </button>
-          </div>
-        )}
+          )
+        })}
       </div>
 
-      {/* Botón "Crear participación" para el propietario cuando queda porcentaje disponible */}
+      {/* 2. Gráfico Donut SVG Sólido (debajo de las participaciones) */}
+      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] p-3.5 sm:p-5 border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm flex flex-col items-center justify-center relative">
+        <button
+          type="button"
+          onClick={handleManualRefresh}
+          disabled={isRefreshing}
+          className="absolute top-3 right-3 p-1.5 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition active:scale-95 cursor-pointer"
+          title="Actualizar reparto"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#C5A880]' : ''}`} />
+        </button>
+
+        <div className="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
+          <svg
+            className="w-full h-full"
+            viewBox="0 0 160 160"
+            role="img"
+            aria-label="Gráfico de distribución de propiedad"
+          >
+            <circle
+              cx="80"
+              cy="80"
+              r={r}
+              fill="none"
+              stroke="currentColor"
+              className="text-[#E5E7EB] dark:text-[#2C2C2E]"
+              strokeWidth={DONUT_STROKE_WIDTH}
+            />
+            {arcs.map((arc) => {
+              const needsCapGap = arcs.length > 1 || arc.percent < 100
+              const capGap = needsCapGap
+                ? Math.min(arc.length * 0.4, DONUT_STROKE_WIDTH + circumference * (2.5 / 360))
+                : 0
+              const visibleLength = Math.max(0.5, arc.length - capGap)
+              const visibleOffset = arc.offset - capGap / 2
+
+              return (
+                <circle
+                  key={arc.category}
+                  cx="80"
+                  cy="80"
+                  r={r}
+                  fill="none"
+                  stroke={arc.color}
+                  strokeWidth={DONUT_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeDasharray={`${visibleLength} ${circumference}`}
+                  strokeDashoffset={visibleOffset}
+                  transform="rotate(-90 80 80)"
+                  className="transition-all duration-500 ease-out"
+                />
+              )
+            })}
+          </svg>
+
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
+            <span className="text-xl sm:text-2xl font-black text-[#3A5245] dark:text-[#C5A880] tracking-tight tabular-nums break-words">
+              {ownerPct}%
+            </span>
+            <span className="text-[10px] font-semibold text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+              Tu cuota
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-2.5 sm:mt-4 text-xs font-medium text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4E6E5D] shrink-0" />
+            <span>
+              {ownerShare?.profiles?.display_name || 'Propietario'}:{' '}
+              <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{ownerPct}%</strong>
+            </span>
+          </div>
+
+          {participantShares.map((s, idx) => (
+            <div key={s.id} className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880] shrink-0" />
+              <span>
+                {getShareDisplayName(s, idx)}:{' '}
+                <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{Number(s.percentage)}%</strong>
+              </span>
+            </div>
+          ))}
+
+          {isOwner ? (
+            activePendingInvites.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880]/45 shrink-0" />
+                <span>
+                  Pendientes:{' '}
+                  <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{totalPendingPct}%</strong>
+                </span>
+              </div>
+            )
+          ) : (
+            unassignedPct > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880]/45 shrink-0" />
+                <span>
+                  Sin asignar:{' '}
+                  <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{unassignedPct}%</strong>
+                </span>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+
+      {/* 3. Botón de acción principal y cancelación en bloque (debajo del gráfico) */}
       {shouldShowCreateParticipationButton({
         isOwner,
         ticketStatus,
@@ -1059,7 +1152,25 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
           >
             <UserPlus className="h-4 w-4 text-[#1D1D1F]" />
-            <span>Crear participación (hasta {ownerPct}% disponible)</span>
+            <span>Crear participaciones</span>
+          </button>
+        </div>
+      )}
+
+      {isOwner && activePendingInvites.length >= 2 && ticketStatus !== 'LIQUIDADO' && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleCancelAllPendingInvites}
+            disabled={actionLoadingId === 'all-pending'}
+            className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-700 hover:bg-rose-100 text-xs font-semibold active:scale-95 transition shadow-xs"
+          >
+            {actionLoadingId === 'all-pending' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+            )}
+            <span>Cancelar todas las pendientes (recuperar {totalPendingPct}%)</span>
           </button>
         </div>
       )}
@@ -1092,6 +1203,9 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         onClose={() => {
           setActiveShareBatch([])
           setActiveShareInvite(null)
+          void onRefresh()
+        }}
+        onInviteShared={() => {
           void onRefresh()
         }}
         invitations={activeShareBatch.length > 0 ? activeShareBatch : undefined}

@@ -180,6 +180,7 @@ export type Database = {
       ownership_shares: {
         Row: {
           created_at: string
+          custom_label: string | null
           id: string
           percentage: number
           prize_paid_confirmed: boolean
@@ -187,6 +188,7 @@ export type Database = {
           prize_payout_requested_at: string | null
           prize_payout_requested_by: string | null
           role: string
+          shared_at: string | null
           status: string
           ticket_id: string
           updated_at: string
@@ -196,6 +198,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          custom_label?: string | null
           id?: string
           percentage: number
           prize_paid_confirmed?: boolean
@@ -203,6 +206,7 @@ export type Database = {
           prize_payout_requested_at?: string | null
           prize_payout_requested_by?: string | null
           role: string
+          shared_at?: string | null
           status?: string
           ticket_id: string
           updated_at?: string
@@ -212,6 +216,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          custom_label?: string | null
           id?: string
           percentage?: number
           prize_paid_confirmed?: boolean
@@ -219,6 +224,7 @@ export type Database = {
           prize_payout_requested_at?: string | null
           prize_payout_requested_by?: string | null
           role?: string
+          shared_at?: string | null
           status?: string
           ticket_id?: string
           updated_at?: string
@@ -249,10 +255,12 @@ export type Database = {
           accepted_by_user_id: string | null
           created_at: string
           created_by: string
+          custom_label: string | null
           id: string
           invite_token: string
           label: string | null
           percentage: number
+          shared_at: string | null
           short_code: string
           status: string
           ticket_id: string
@@ -263,10 +271,12 @@ export type Database = {
           accepted_by_user_id?: string | null
           created_at?: string
           created_by: string
+          custom_label?: string | null
           id?: string
           invite_token?: string
           label?: string | null
           percentage: number
+          shared_at?: string | null
           short_code: string
           status?: string
           ticket_id: string
@@ -277,10 +287,12 @@ export type Database = {
           accepted_by_user_id?: string | null
           created_at?: string
           created_by?: string
+          custom_label?: string | null
           id?: string
           invite_token?: string
           label?: string | null
           percentage?: number
+          shared_at?: string | null
           short_code?: string
           status?: string
           ticket_id?: string

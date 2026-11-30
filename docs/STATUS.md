@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.9.3` (Producción Estable · Importe Ganado en Píldora Verde)  
+**Versión Actual:** `1.10.0` (Producción Estable · Rediseño de Reparto, Alias Editables y Estado Enviada)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.9.3`)  
+**Rama de Producción:** `main` (Tag `v1.10.0`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 

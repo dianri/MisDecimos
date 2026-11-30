@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams } from '../hooks/useSearchParams'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-import { RealisticTicketCard } from '../components/tickets/RealisticTicketCard'
 import {
   OwnershipBreakdownCard,
   type OwnershipShare,
@@ -24,7 +23,6 @@ import {
   findActiveUserShare,
   hasActiveDigitalParticipationSignature,
   mergeAuditAndLegalEvents,
-  resolveTicketSealState,
 } from '../lib/legalAuditHelper'
 import { PrizeCheckCard } from '../components/tickets/PrizeCheckCard'
 import { TicketNotesCard } from '../components/tickets/TicketNotesCard'
@@ -51,8 +49,6 @@ import {
   Shield,
   ShieldCheck,
   Loader2,
-  Calendar,
-  Barcode,
   AlertCircle,
   CheckCircle2,
   RotateCcw,
@@ -60,7 +56,6 @@ import {
 } from 'lucide-react'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
-type DrawTemplate = Database['public']['Tables']['draw_templates']['Row']
 
 export interface TicketDetailPageProps {
   ticketId: string
@@ -79,7 +74,6 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
   const { user } = useAuth()
 
   const [ticket, setTicket] = useState<TicketRow | null>(null)
-  const [template, setTemplate] = useState<DrawTemplate | null>(null)
   const [shares, setShares] = useState<OwnershipShare[]>([])
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([])
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([])
@@ -251,11 +245,6 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     lastTapRef.current = now
   }
 
-  const handleOpenCertificationFromSeal = () => {
-    setActiveTab('certificacion')
-    tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   const handleSimulatePrize = async (amount: number = 1000) => {
     if (!ticket) return
     setIsSimulating(true)
@@ -330,16 +319,6 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           '',
           window.location.href
         )
-      }
-
-      // 2. Cargar plantilla si tiene template_id
-      if (ticketData.template_id) {
-        const { data: tplData } = await supabase
-          .from('draw_templates')
-          .select('*')
-          .eq('id', ticketData.template_id)
-          .single()
-        setTemplate(tplData)
       }
 
       // 3. Cargar participaciones (ownership_shares con perfiles)
@@ -694,11 +673,6 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     user?.id,
     userShare?.id
   )
-  const ticketSealStatus = resolveTicketSealState({
-    hasDigitalCert: Boolean(certification),
-    hasCustodianHandwritten: handwrittenSignatures.some((h) => h.signer_role === 'custodian'),
-    verificationCode: certification?.verification_code || null,
-  })
 
   return (
     <div className="space-y-4 sm:space-y-6 pb-16 max-w-xl mx-auto">
@@ -716,7 +690,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           </button>
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight truncate">
-              Detalles del Décimo
+              Detalles
             </h2>
             <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 truncate">
               #{ticket.number} · {ticket.draw_name}
@@ -829,6 +803,120 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
                 setActiveTab('certificacion')
                 setAutoOpenRenounceModal(true)
               }}
+              onOwnerCardTap={isOwner ? handleNumberBoxClick : undefined}
+            />
+
+            {/* Tarjeta de Premio Oficial (solo si el décimo ya está premiado) */}
+            {ticket.prize_amount_cents > 0 && (
+              <PrizeCheckCard
+                ticket={ticket}
+                userShare={userShare}
+                shares={shares}
+                isOwner={isOwner}
+                hideCheckButton={true}
+                onRefresh={loadTicketDetails}
+              />
+            )}
+
+            {/* Panel Diagnóstico: Modo Prueba de Premio (propietario en DEV o 5 taps en tarjeta propietario) */}
+            {isOwner && showSimulationPanel && (
+              <div className="bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/40 rounded-[22px] p-4 text-[#1D1D1F] dark:text-[#F5F5F7] space-y-3 shadow-xs animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-lg bg-[#C5A880]/20 text-[#C5A880]">
+                      <Shield className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
+                        Modo Prueba de Premio
+                      </h4>
+                      <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+                        Panel de diagnóstico
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#F5F5F7] tracking-wider">
+                    Diagnóstico
+                  </span>
+                </div>
+
+                <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-relaxed">
+                  Permite simular un premio oficial para validar el reparto proporcional en euros, el cobro de cotitulares y las notificaciones Web Push, o restablecer el décimo a su estado pendiente original.
+                </p>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSimulatePrize(1000)}
+                    disabled={isSimulating}
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-98 transition shadow-xs disabled:opacity-45 cursor-pointer"
+                  >
+                    {isSimulating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Simular premio (1.000 €)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleResetSimulation}
+                    disabled={isSimulating}
+                    className="py-2.5 px-3 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-80 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-98 transition disabled:opacity-45 cursor-pointer"
+                    title="Restablecer décimo a estado pendiente sin premio"
+                  >
+                    {isSimulating ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    <span>Restablecer</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Aviso de seguridad si tiene cotitulares activos */}
+            {hasAcceptedThirdPartyShares && (
+              <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] text-xs flex items-start gap-2.5">
+                <Lock className="h-4 w-4 text-[#C5A880] shrink-0 mt-0.5" />
+                <p className="text-[11px] leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
+                  <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Protección de cotitulares:</strong> Este décimo cuenta con participaciones aceptadas por terceros. El número y datos del sorteo están bloqueados e inmutables para salvaguardar los derechos de todos los participantes.
+                </p>
+              </div>
+            )}
+
+            {/* Apartado de Notas privadas por usuario (exclusivo en Reparto) */}
+            <TicketNotesCard
+              notes={privateNotes}
+              isOwner={isOwner}
+              isAuthenticated={Boolean(user?.id)}
+              onSaveNotes={async (nextNotes) => {
+                if (!user?.id) return
+                if (nextNotes !== null) {
+                  const { error } = await supabase
+                    .from('ticket_user_notes')
+                    .upsert(
+                      {
+                        ticket_id: ticket.id,
+                        user_id: user.id,
+                        notes: nextNotes,
+                      },
+                      { onConflict: 'ticket_id,user_id' }
+                    )
+                  if (error) throw error
+                } else {
+                  const { error } = await supabase
+                    .from('ticket_user_notes')
+                    .delete()
+                    .eq('ticket_id', ticket.id)
+                    .eq('user_id', user.id)
+                  if (error) throw error
+                }
+
+                setPrivateNotes(nextNotes)
+                setShareSelectToast({
+                  title: nextNotes ? 'Notas privadas guardadas' : 'Notas privadas eliminadas',
+                  subtitle: 'Solo tú puedes ver y editar estas notas.',
+                })
+              }}
             />
           </div>
         ) : activeTab === 'certificacion' ? (
@@ -853,147 +941,6 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           />
         )}
       </div>
-
-      {/* 3. Tarjeta Realista del Boleto y Metadatos */}
-      <div className="space-y-2.5 sm:space-y-3 pt-0 sm:pt-2">
-        <RealisticTicketCard
-          ticket={ticket}
-          template={template}
-          variant="full"
-          sealStatus={ticketSealStatus}
-          onSealClick={handleOpenCertificationFromSeal}
-          onNumberBoxClick={isOwner ? handleNumberBoxClick : undefined}
-        />
-
-        {/* Fila inferior de metadatos */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs px-2 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-          <div className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[11px]">
-            <Calendar className="h-3.5 w-3.5 shrink-0" />
-            <span>
-              FECHA SORTEO:{' '}
-              <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{ticket.draw_date}</strong>
-            </span>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#3A5245] dark:text-[#C5A880] text-[11px]">
-            <Barcode className="h-3.5 w-3.5 shrink-0" />
-            <span>ORIGEN: {ticket.origin === 'BARCODE_GS1' ? 'Escáner GS1-128' : 'Manual'}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Tarjeta de Premio Oficial (solo si el décimo ya está premiado) */}
-      {ticket.prize_amount_cents > 0 && (
-        <PrizeCheckCard
-          ticket={ticket}
-          userShare={userShare}
-          shares={shares}
-          isOwner={isOwner}
-          hideCheckButton={true}
-          onRefresh={loadTicketDetails}
-        />
-      )}
-
-      {/* 5. Panel Diagnóstico: Modo Prueba de Premio (propietario en DEV o 5 taps en Sello Digital) */}
-      {isOwner && showSimulationPanel && (
-        <div className="bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/40 rounded-[22px] p-4 text-[#1D1D1F] dark:text-[#F5F5F7] space-y-3 shadow-xs animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-[#C5A880]/20 text-[#C5A880]">
-                <Shield className="h-4 w-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
-                  Modo Prueba de Premio
-                </h4>
-                <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                  Panel de diagnóstico
-                </p>
-              </div>
-            </div>
-            <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#F5F5F7] tracking-wider">
-              Diagnóstico
-            </span>
-          </div>
-
-          <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-relaxed">
-            Permite simular un premio oficial para validar el reparto proporcional en euros, el cobro de cotitulares y las notificaciones Web Push, o restablecer el décimo a su estado pendiente original.
-          </p>
-
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => handleSimulatePrize(1000)}
-              disabled={isSimulating}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-98 transition shadow-xs disabled:opacity-45 cursor-pointer"
-            >
-              {isSimulating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>Simular premio (1.000 €)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleResetSimulation}
-              disabled={isSimulating}
-              className="py-2.5 px-3 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-80 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-98 transition disabled:opacity-45 cursor-pointer"
-              title="Restablecer décimo a estado pendiente sin premio"
-            >
-              {isSimulating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RotateCcw className="h-3.5 w-3.5" />
-              )}
-              <span>Restablecer</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 6. Aviso de seguridad si tiene cotitulares activos */}
-      {hasAcceptedThirdPartyShares && (
-        <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] text-xs flex items-start gap-2.5">
-          <Lock className="h-4 w-4 text-[#C5A880] shrink-0 mt-0.5" />
-          <p className="text-[11px] leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
-            <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Protección de cotitulares:</strong> Este décimo cuenta con participaciones aceptadas por terceros. El número y datos del sorteo están bloqueados e inmutables para salvaguardar los derechos de todos los participantes.
-          </p>
-        </div>
-      )}
-
-      {/* 7. Apartado de Notas privadas por usuario (propietario o partícipe) */}
-      <TicketNotesCard
-        notes={privateNotes}
-        isOwner={isOwner}
-        isAuthenticated={Boolean(user?.id)}
-        onSaveNotes={async (nextNotes) => {
-          if (!user?.id) return
-          if (nextNotes !== null) {
-            const { error } = await supabase
-              .from('ticket_user_notes')
-              .upsert(
-                {
-                  ticket_id: ticket.id,
-                  user_id: user.id,
-                  notes: nextNotes,
-                },
-                { onConflict: 'ticket_id,user_id' }
-              )
-            if (error) throw error
-          } else {
-            const { error } = await supabase
-              .from('ticket_user_notes')
-              .delete()
-              .eq('ticket_id', ticket.id)
-              .eq('user_id', user.id)
-            if (error) throw error
-          }
-
-          setPrivateNotes(nextNotes)
-          setShareSelectToast({
-            title: nextNotes ? 'Notas privadas guardadas' : 'Notas privadas eliminadas',
-            subtitle: 'Solo tú puedes ver y editar estas notas.',
-          })
-        }}
-      />
 
       {/* Toast flotante al acceder desde Compartir con participaciones previas */}
       {shareSelectToast && (
@@ -1026,6 +973,9 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         isOpen={shareModalInvitations.length > 0}
         onClose={() => {
           setShareModalInvitations([])
+          void loadTicketDetails()
+        }}
+        onInviteShared={() => {
           void loadTicketDetails()
         }}
         invitations={shareModalInvitations}

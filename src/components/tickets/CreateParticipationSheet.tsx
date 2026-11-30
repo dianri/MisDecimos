@@ -37,10 +37,8 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
 }) => {
   useModalBackHandler({ isOpen, onClose, modalKey: 'create_participation_sheet' })
 
-  // Inicializa en 'equal' (Partes iguales) si el propietario conserva el 100%, o 'manual' si ya existen cuotas previas
-  const [mode, setMode] = React.useState<'equal' | 'manual'>(() => {
-    return availablePercentage >= 100 ? 'equal' : 'manual'
-  })
+  // Inicializa siempre en 'equal' (Partes iguales) al abrir el modal
+  const [mode, setMode] = React.useState<'equal' | 'manual'>('equal')
 
   // Modo Manual: inicializa por defecto en 20% (o el disponible)
   const [label, setLabel] = React.useState('')
@@ -172,7 +170,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
               short_code: item.short_code || '',
               invite_token: item.invite_id || `invite-${idx}`,
               percentage: Number(item.percentage || 0),
-              label: `Parte ${idx + (ownerParticipates ? 2 : 1)}`,
+              label: `Participación ${idx + 1}`,
               ticketNumber,
               drawName,
             }))
