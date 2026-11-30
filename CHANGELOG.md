@@ -5,6 +5,14 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.9.1] - 2026-11-30
+
+### Fixed
+- **Franja horizontal compacta de resumen de premios (`PrizesHeroCard.tsx`, `prizesSummary.ts`):**
+  - Sustituida la tarjeta grande con borde dorado Oro Cava por una franja horizontal compacta y neutra (`rounded-2xl px-4 py-3 bg-gray-100/85 dark:bg-[#161618]`) en 2 líneas (`Ganado` + importe `tabular-nums` escalable + píldora de balance neto en fila superior; `Jugado` y `Cobrado` en fila inferior + barra de progreso ultrafina `h-1`).
+  - Añadidos helpers puros `formatEuroAmount`, `formatNetBalancePill` y `resolvePrizeAmountSizeClass` en `src/lib/prizesSummary.ts` para escalar importes de 6 cifras (`400.000,00 €`) sin desbordamiento.
+- **Tests y documentación:** actualizado `src/lib/__tests__/prizesSummary.test.ts` y la Sección 3 de `docs/SCREENS_GUIDE.md`.
+
 ## [1.9.0] - 2026-11-30
 
 ### Added
