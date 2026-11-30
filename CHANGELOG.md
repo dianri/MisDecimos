@@ -5,6 +5,13 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.9.3] - 2026-11-30
+
+### Fixed
+- **Importe total Ganado dentro de la píldora verde (`PrizesHeroCard.tsx`, `prizesSummary.ts`):**
+  - Eliminada la píldora secundaria de balance neto (`+... €`) y movido el importe total **Ganado** directamente dentro de la píldora verde esmeralda compacta alineada a la izquierda bajo `GANADO`, manteniendo `JUGADO` a la derecha y el bloque inferior de `Cobrado` + barra de progreso intactos.
+  - Ajustado `resolvePrizeAmountSizeClass` (`text-base sm:text-lg` estándar y `text-sm sm:text-base` para cifras de 5–6 dígitos como `400.000,00 €`), actualizados `src/lib/__tests__/prizesSummary.test.ts` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.9.2] - 2026-11-30
 
 ### Fixed
