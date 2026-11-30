@@ -23,7 +23,6 @@ const mockTicket = (partial: Partial<TicketRow>): TicketRow => ({
   prize_amount_cents: 0,
   check_source: null,
   last_checked_at: null,
-  notes: null,
   created_at: '2026-11-01T10:00:00Z',
   updated_at: '2026-11-01T10:00:00Z',
   ...partial,
