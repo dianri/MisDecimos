@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.6.1` (Producción Estable · Visor Limpio 4:3 y Recorte Panorámico de Ancho Completo)  
+**Versión Actual:** `1.6.2` (Producción Estable · Restauración de Cámara y Captura Completa en Escáner)  
 **Última Actualización:** 2026-11-30  
-**Rama de Producción:** `main` (Tag `v1.6.1`)  
+**Rama de Producción:** `main` (Tag `v1.6.2`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -28,5 +28,5 @@
 
 ## 📋 Backlog / Pendientes Actuales
 
-- Sin bloqueantes abiertos en producción (`v1.6.1`).
+- Sin bloqueantes abiertos en producción (`v1.6.2`).
 - Mantenimiento continuo de cobertura unitaria pura (`npm test`) y sincronización documental automática en cada PR/merge hacia `develop`.
