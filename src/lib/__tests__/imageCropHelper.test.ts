@@ -51,24 +51,20 @@ test('computeViewfinderCropRect - ajusta recorte al marco guia interior y limita
   assert.ok(highResCrop.targetHeight < 1280)
 })
 
-test('computeViewfinderCropRect - recorte panoramico 1.64:1 sobre todo el ancho visible en visor 4:3 con sensor 1080x1920', () => {
-  // Visor 4:3 (360x270) con sensor vertical 1080x1920
+test('computeViewfinderCropRect - captura estandar del visor completo min-h-[300px] con sensor vertical 1080x1920', () => {
   const crop = computeViewfinderCropRect({
     videoWidth: 1080,
     videoHeight: 1920,
     clientWidth: 360,
-    clientHeight: 270,
+    clientHeight: 300,
     guideRect: null,
-    targetAspectRatio: 1.64,
     maxOutputWidth: 1280,
   })
 
   assert.equal(crop.sx, 0)
   assert.equal(crop.sWidth, 1080)
-  assert.ok(crop.sHeight < 1920)
-  assert.ok(crop.sy > 0)
-  const ratio = crop.sWidth / crop.sHeight
-  assert.ok(ratio >= 1.60 && ratio <= 1.68, `Ratio esperado ~1.64:1, obtenido ${ratio.toFixed(2)}`)
+  assert.equal(crop.sHeight, 900)
+  assert.equal(crop.sy, 510)
   assert.equal(crop.targetWidth, 1080)
-  assert.ok(crop.targetWidth > crop.targetHeight)
+  assert.equal(crop.targetHeight, 900)
 })
