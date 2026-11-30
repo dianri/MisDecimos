@@ -157,3 +157,32 @@ export function filterScrutinizedItems(
   }
   return items
 }
+
+const euroFormatter = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: true,
+})
+
+/**
+ * Formatea un importe en euros con separador de miles español y espacio no separable.
+ */
+export function formatEuroAmount(euros: number): string {
+  return `${euroFormatter.format(euros)}\u00A0€`
+}
+
+/**
+ * Formatea la píldora de balance neto (Ganado - Jugado) con signo explícito.
+ */
+export function formatNetBalancePill(netCents: number): string {
+  const sign = netCents > 0 ? '+' : netCents < 0 ? '-' : ''
+  return `${sign}${euroFormatter.format(Math.abs(netCents) / 100)}\u00A0€`
+}
+
+/**
+ * Escala el tamaño tipográfico del importe principal para evitar desbordes
+ * cuando alcanza 5 o 6 cifras (ej. 400.000,00 €).
+ */
+export function resolvePrizeAmountSizeClass(formattedAmount: string): string {
+  return formattedAmount.length >= 11 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
+}
