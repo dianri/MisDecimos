@@ -18,8 +18,8 @@ erDiagram
     profiles ||--o{ web_push_subscriptions : "user_id"
 
     draw_templates ||--o{ tickets : "template_id"
-    tickets ||--o{ ownership_shares : "ticket_id (CASCADE)"
-    tickets ||--o{ pending_invites : "ticket_id (CASCADE)"
+    tickets ||--o{ ownership_shares : "ticket_id (CASCADE, REPLICA IDENTITY FULL)"
+    tickets ||--o{ pending_invites : "ticket_id (CASCADE, REPLICA IDENTITY FULL)"
     tickets ||--o{ ticket_archive_hides : "ticket_id (CASCADE)"
     tickets ||--o{ audit_events : "ticket_id (SET NULL)"
     tickets ||--o{ notifications : "ticket_id (SET NULL)"

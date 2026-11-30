@@ -11,6 +11,11 @@ import {
 import { ShareInviteModal } from '../components/tickets/ShareInviteModal'
 import type { ShareableInviteItem } from '../lib/shareBatchHelper'
 import {
+  findNewlyAcceptedShares,
+  formatShareClaimedToast,
+  shouldAutoCloseShareModal,
+} from '../lib/shareRealtimeHelper'
+import {
   TicketAuditTimeline,
   type AuditEvent,
 } from '../components/tickets/TicketAuditTimeline'
@@ -96,6 +101,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     []
   )
 
+  const prevSharesRef = useRef<OwnershipShare[] | null>(null)
+
   const [activeTab, setActiveTabState] = useState<'propiedad' | 'certificacion' | 'historial'>(() => {
     const stateTab =
       typeof window !== 'undefined'
@@ -174,6 +181,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     subtitle: string
   } | null>(null)
   const [shareModalInvitations, setShareModalInvitations] = useState<ShareableInviteItem[]>([])
+  const shareModalInvitationsRef = useRef<ShareableInviteItem[]>([])
+  shareModalInvitationsRef.current = shareModalInvitations
   const hasTriggeredShareToastRef = useRef(false)
   const hasLoadedOnceRef = useRef(false)
 
@@ -339,6 +348,16 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
 
       if (sharesErr) console.error('Error cargando participaciones:', sharesErr)
       const loadedShares = (sharesData as unknown as OwnershipShare[]) || []
+      if (prevSharesRef.current !== null) {
+        const newlyAccepted = findNewlyAcceptedShares(prevSharesRef.current, loadedShares)
+        if (newlyAccepted.length > 0) {
+          setShareSelectToast({
+            title: formatShareClaimedToast(newlyAccepted[0]),
+            subtitle: 'La lista de reparto se ha actualizado automáticamente.',
+          })
+        }
+      }
+      prevSharesRef.current = loadedShares
       setShares(loadedShares)
 
       // Protección de acceso: si el usuario no es propietario, verificar que conserve participación activa
@@ -389,7 +408,16 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           .order('created_at', { ascending: true })
 
         if (invitesErr) console.error('Error cargando invitaciones pendientes:', invitesErr)
-        setPendingInvites(invitesData || [])
+        const loadedInvites = invitesData || []
+        setPendingInvites(loadedInvites)
+        if (
+          shareModalInvitationsRef.current.length > 0 &&
+          shareModalInvitationsRef.current.every((inv) =>
+            shouldAutoCloseShareModal(inv.id, loadedInvites)
+          )
+        ) {
+          setShareModalInvitations([])
+        }
       } else {
         setPendingInvites([])
       }
@@ -475,10 +503,27 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
       )
       .subscribe()
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void loadTicketDetails()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       supabase.removeChannel(channel)
     }
   }, [ticketId, loadTicketDetails])
+
+  // Sondeo ligero (4s) mientras el modal QR/código esté abierto en estado pendiente
+  useEffect(() => {
+    if (shareModalInvitations.length === 0) return
+    const interval = setInterval(() => {
+      void loadTicketDetails()
+    }, 4000)
+    return () => clearInterval(interval)
+  }, [shareModalInvitations.length, loadTicketDetails])
 
   // Sincronizar automáticamente participaciones y datos legales al cambiar a Certificación Legal
   const prevActiveTabRef = useRef(activeTab)
@@ -930,7 +975,10 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
       {/* Modal persistente de Compartir Participación (inmune a refrescos en segundo plano) */}
       <ShareInviteModal
         isOpen={shareModalInvitations.length > 0}
-        onClose={() => setShareModalInvitations([])}
+        onClose={() => {
+          setShareModalInvitations([])
+          void loadTicketDetails()
+        }}
         invitations={shareModalInvitations}
       />
     </div>
