@@ -79,6 +79,7 @@ import {
 } from '../../lib/ownershipSegments'
 import { shouldShowCreateParticipationButton } from '../../lib/cardQuickActions'
 import type { ShareableInviteItem } from '../../lib/shareBatchHelper'
+import { shouldAutoCloseShareModal } from '../../lib/shareRealtimeHelper'
 
 export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   ticketId,
@@ -123,6 +124,22 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     onClose: () => setRenouncingShare(null),
     modalKey: 'voluntary_waiver_modal',
   })
+
+  // Auto-cierre del modal QR cuando la invitación es reclamada (ACEPTADA)
+  useEffect(() => {
+    if (activeShareInvite && shouldAutoCloseShareModal(activeShareInvite.id, pendingInvites)) {
+      setActiveShareInvite(null)
+    }
+  }, [activeShareInvite, pendingInvites])
+
+  // Sondeo ligero (4s) mientras el modal QR/código está abierto en estado pendiente
+  useEffect(() => {
+    if (!activeShareInvite && activeShareBatch.length === 0) return
+    const interval = setInterval(() => {
+      void onRefresh()
+    }, 4000)
+    return () => clearInterval(interval)
+  }, [activeShareInvite, activeShareBatch.length, onRefresh])
 
   // Apertura automática del modal de nueva participación si viene de la acción rápida "Compartir"
   useEffect(() => {
@@ -1075,6 +1092,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         onClose={() => {
           setActiveShareBatch([])
           setActiveShareInvite(null)
+          void onRefresh()
         }}
         invitations={activeShareBatch.length > 0 ? activeShareBatch : undefined}
         invite={
