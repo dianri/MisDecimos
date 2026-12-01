@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Fingerprint, Loader2, LogOut } from 'lucide-react'
-import { verifyDeviceBiometric } from '../../lib/biometricLockHelper'
+import {
+  BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS,
+  abortActiveWebAuthnRequest,
+  isWebAuthnNotAllowedError,
+  mapWebAuthnErrorMessage,
+  verifyDeviceBiometric,
+} from '../../lib/biometricLockHelper'
 
 export interface BiometricLockScreenProps {
   credentialId: string
@@ -17,21 +23,43 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const hasAutoPromptedRef = useRef(false)
+  const safetyTimerRef = useRef<number | null>(null)
 
-  const handleUnlock = async () => {
+  const clearSafetyTimer = () => {
+    if (safetyTimerRef.current !== null) {
+      window.clearTimeout(safetyTimerRef.current)
+      safetyTimerRef.current = null
+    }
+  }
+
+  const triggerVerify = async (isAutoAttempt: boolean) => {
     if (isVerifying) return
     setIsVerifying(true)
     setErrorMsg(null)
+    clearSafetyTimer()
+
+    // Timeout de seguridad para evitar que el botón quede bloqueado en "Verificando..."
+    safetyTimerRef.current = window.setTimeout(() => {
+      abortActiveWebAuthnRequest()
+      setIsVerifying(false)
+    }, BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS)
+
     try {
       const ok = await verifyDeviceBiometric(credentialId)
       if (ok) {
         onUnlock()
-      } else {
+      } else if (!isAutoAttempt) {
         setErrorMsg('No se pudo verificar tu identidad. Inténtalo de nuevo.')
       }
-    } catch {
-      setErrorMsg('Verificación cancelada o no reconocida. Pulsa para reintentar.')
+    } catch (err) {
+      if (isAutoAttempt && isWebAuthnNotAllowedError(err)) {
+        // En Android PWA sin gesto previo, dejar el botón listo sin error alarmante
+        setErrorMsg(null)
+      } else {
+        setErrorMsg(mapWebAuthnErrorMessage(err))
+      }
     } finally {
+      clearSafetyTimer()
       setIsVerifying(false)
     }
   }
@@ -39,12 +67,16 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
   useEffect(() => {
     if (hasAutoPromptedRef.current) return
     hasAutoPromptedRef.current = true
-    void handleUnlock()
+    void triggerVerify(true)
+    return () => {
+      clearSafetyTimer()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [credentialId])
 
   const handleSignOutClick = async () => {
     if (isSigningOut) return
+    abortActiveWebAuthnRequest()
     setIsSigningOut(true)
     try {
       await onSignOut()
@@ -85,7 +117,7 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
 
         <button
           type="button"
-          onClick={handleUnlock}
+          onClick={() => void triggerVerify(false)}
           disabled={isVerifying || isSigningOut}
           className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#3A5245] hover:bg-[#2F4439] text-white text-xs font-bold transition active:scale-98 disabled:opacity-50 shadow-sm cursor-pointer"
         >

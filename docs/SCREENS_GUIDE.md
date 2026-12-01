@@ -344,8 +344,8 @@ flowchart TD
    - Campos de *Nombre a mostrar* y *Teléfono de contacto*, protegidos contra inyecciones XSS mediante `sanitizeText`.
 3. **Seguridad y Bloqueo con Huella / Biometría (`biometricLockHelper.ts` y `BiometricLockScreen.tsx`):**
    - Tarjeta **Seguridad** con interruptor **`Bloqueo con huella al abrir`**. Si el navegador/dispositivo no soporta autenticador de plataforma (`isPlatformBiometricSupported()`), muestra *"No disponible en este navegador o dispositivo"*.
-   - Al activarlo, ejecuta `registerDeviceBiometric` solicitando la huella/biometría nativa y muestra el mensaje *"Bloqueo con huella activado en este dispositivo"*. Al desactivarlo, solicita verificación biométrica previa (`verifyDeviceBiometric`) y limpia la credencial local.
-   - Al abrir la app o regresar tras más de 60 segundos en segundo plano (`visibilitychange`), muestra `<BiometricLockScreen />` con disparo automático de la huella, botón **`Desbloquear con huella`** y enlace secundario **`Cerrar sesión`**.
+   - Al activarlo, ejecuta `registerDeviceBiometric` de forma síncrona en el gesto de usuario (*Transient User Activation*, compatible con Bitwarden y Google Password Manager en Android) y muestra el mensaje *"Bloqueo con huella activado en este dispositivo"*. Al desactivarlo, solicita verificación biométrica previa (`verifyDeviceBiometric`) y limpia la credencial local.
+   - Al abrir la app o regresar tras más de 60 segundos en segundo plano (`visibilitychange`), muestra `<BiometricLockScreen />` con disparo automático (silencioso si falta gesto previo en PWA Android), botón **`Desbloquear con huella`** protegido con timeout de seguridad de `15 s` y enlace secundario **`Cerrar sesión`**.
 4. **Gestión de Notificaciones Web Push (VAPID):**
    - Interruptor (*Toggle*) para activar/desactivar notificaciones nativas en el dispositivo. Al activarlo manualmente, se resetea automáticamente a 0 el contador de descartes del onboarding push.
    - Sincronización automática de suscripción en `public.web_push_subscriptions` y actualización reactiva de permisos.

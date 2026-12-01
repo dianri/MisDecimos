@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.12.0` (Producción Estable · Bloqueo Biométrico Opcional con WebAuthn)  
+**Versión Actual:** `1.12.1` (Producción Estable · Compatibilidad WebAuthn Android con Bitwarden y Gesto de Usuario)  
 **Última Actualización:** 2026-12-01  
-**Rama de Producción:** `main` (Tag `v1.12.0`)  
+**Rama de Producción:** `main` (Tag `v1.12.1`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 

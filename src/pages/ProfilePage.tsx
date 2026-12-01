@@ -31,6 +31,7 @@ import {
 import {
   clearBiometricLockConfig,
   isPlatformBiometricSupported,
+  mapWebAuthnErrorMessage,
   readBiometricLockConfig,
   registerDeviceBiometric,
   verifyDeviceBiometric,
@@ -458,10 +459,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           text: 'Bloqueo con huella desactivado en este dispositivo.',
         })
       }
-    } catch {
+    } catch (err) {
       setStatusMsg({
         type: 'error',
-        text: 'Verificación biométrica cancelada o no completada.',
+        text: mapWebAuthnErrorMessage(err),
       })
     } finally {
       setIsTogglingBiometric(false)

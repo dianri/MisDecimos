@@ -4,8 +4,12 @@ import {
   BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
   base64UrlToBuffer,
   bufferToBase64Url,
+  buildRegisterCredentialOptions,
+  buildVerifyCredentialOptions,
   clearBiometricLockConfig,
   getBiometricLockStorageKey,
+  isWebAuthnNotAllowedError,
+  mapWebAuthnErrorMessage,
   readBiometricLockConfig,
   shouldTriggerBiometricLock,
   writeBiometricLockConfig,
@@ -169,3 +173,41 @@ test('read/write/clearBiometricLockConfig - gestiona preferencias por usuario en
   clearBiometricLockConfig(userId, storage)
   assert.equal(readBiometricLockConfig(userId, storage), null)
 })
+
+test('buildVerifyCredentialOptions - omite transports: ["internal"] para compatibilidad con Bitwarden y Credential Manager', () => {
+  const credentialId = bufferToBase64Url(new Uint8Array([10, 20, 30, 40]))
+  const options = buildVerifyCredentialOptions(credentialId)
+  const allow = options.publicKey?.allowCredentials
+
+  assert.ok(Array.isArray(allow) && allow.length === 1)
+  assert.equal(allow[0].type, 'public-key')
+  assert.equal('transports' in allow[0], false)
+  assert.equal(options.publicKey?.userVerification, 'required')
+})
+
+test('buildRegisterCredentialOptions - omite rp.id en localhost y lo incluye en producción', () => {
+  const localOpts = buildRegisterCredentialOptions('u1', 'Dian', 'localhost')
+  assert.equal(localOpts.publicKey?.rp.id, undefined)
+  assert.equal(localOpts.publicKey?.authenticatorSelection?.authenticatorAttachment, 'platform')
+  assert.equal(localOpts.publicKey?.authenticatorSelection?.userVerification, 'required')
+
+  const prodOpts = buildRegisterCredentialOptions('u1', 'Dian', 'misdecimos.dianrie.com')
+  assert.equal(prodOpts.publicKey?.rp.id, 'misdecimos.dianrie.com')
+})
+
+test('mapWebAuthnErrorMessage e isWebAuthnNotAllowedError - traducen errores nativos WebAuthn', () => {
+  const notAllowed = Object.assign(new Error('denied'), { name: 'NotAllowedError' })
+  const aborted = Object.assign(new Error('aborted'), { name: 'AbortError' })
+  const notSupported = Object.assign(new Error('unsupported'), { name: 'NotSupportedError' })
+  const security = Object.assign(new Error('insecure'), { name: 'SecurityError' })
+
+  assert.equal(isWebAuthnNotAllowedError(notAllowed), true)
+  assert.equal(isWebAuthnNotAllowedError(aborted), false)
+
+  assert.ok(mapWebAuthnErrorMessage(notAllowed).includes('cancelada'))
+  assert.ok(mapWebAuthnErrorMessage(aborted).includes('interrumpida'))
+  assert.ok(mapWebAuthnErrorMessage(notSupported).includes('no soporta'))
+  assert.ok(mapWebAuthnErrorMessage(security).includes('HTTPS'))
+  assert.ok(mapWebAuthnErrorMessage(new Error('other')).includes('No se pudo completar'))
+})
+
