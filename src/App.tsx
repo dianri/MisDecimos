@@ -4,7 +4,8 @@ import { ThemeProvider } from './context/ThemeContext'
 import { LoginPage } from './pages/LoginPage'
 import { AppShell } from './components/layout/AppShell'
 import { registerVisibilitySessionRefresh } from './lib/sessionManager'
-import { Loader2 } from 'lucide-react'
+import { useAutoAppUpdate } from './hooks/useAutoAppUpdate'
+import { Loader2, RefreshCw } from 'lucide-react'
 
 const AppContent: React.FC = () => {
   const { session, isLoading } = useAuth()
@@ -32,6 +33,8 @@ const AppContent: React.FC = () => {
 }
 
 export const App: React.FC = () => {
+  const { updatingMessage } = useAutoAppUpdate()
+
   useEffect(() => {
     return registerVisibilitySessionRefresh()
   }, [])
@@ -40,6 +43,16 @@ export const App: React.FC = () => {
     <ThemeProvider>
       <AuthProvider>
         <AppContent />
+        {updatingMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2.5 rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-[#F5F5F7] dark:text-[#1D1D1F] px-4 py-2.5 text-xs font-semibold shadow-xl border border-white/10 dark:border-black/10 whitespace-nowrap"
+          >
+            <RefreshCw className="h-3.5 w-3.5 animate-spin shrink-0" />
+            <span>{updatingMessage}</span>
+          </div>
+        )}
       </AuthProvider>
     </ThemeProvider>
   )

@@ -54,6 +54,13 @@ function ensureGlobalListener() {
 }
 
 /**
+ * Indica si existe algún modal o bottom-sheet abierto en la pila global.
+ */
+export function hasActiveModal(): boolean {
+  return activeModalStack.length > 0
+}
+
+/**
  * Indica si un modal está actualmente abierto o si se cerró hace menos de 300 ms,
  * evitando que el detector global de salida de la app dispare el toast de doble retroceso.
  */

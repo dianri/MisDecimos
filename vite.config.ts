@@ -14,9 +14,46 @@ try {
 
 const buildTime = new Date().toISOString()
 
+function versionJsonPlugin() {
+  return {
+    name: 'misdecimos-version-json',
+    configureServer(server: { middlewares: { use: (path: string, handler: (req: unknown, res: { setHeader: (k: string, v: string) => void; end: (body: string) => void }) => void) => void } }) {
+      server.middlewares.use('/version.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+        res.end(
+          JSON.stringify(
+            {
+              version: packageJson.version,
+              builtAt: new Date().toISOString(),
+            },
+            null,
+            2
+          )
+        )
+      })
+    },
+    generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => void }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify(
+          {
+            version: packageJson.version,
+            builtAt: new Date().toISOString(),
+          },
+          null,
+          2
+        ),
+      })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    versionJsonPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
