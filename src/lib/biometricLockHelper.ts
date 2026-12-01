@@ -1,6 +1,7 @@
 export const BIOMETRIC_LOCK_STORAGE_PREFIX = 'misdecimos_biometric_lock_'
 export const BIOMETRIC_LOCK_DEFAULT_GRACE_MS = 60_000
 export const BIOMETRIC_WEBAUTHN_TIMEOUT_MS = 60_000
+export const BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS = 15_000
 export const BIOMETRIC_LOCK_CHANGED_EVENT = 'misdecimos:biometric-lock-changed'
 
 export interface BiometricLockConfig {
@@ -17,6 +18,35 @@ export interface ShouldTriggerBiometricLockParams {
   lastBackgroundAt: number | null
   now: number
   gracePeriodMs: number
+}
+
+let activeWebAuthnController: AbortController | null = null
+
+/**
+ * Aborta cualquier solicitud WebAuthn pendiente anterior y crea un nuevo AbortController
+ * para evitar bloqueos en Android Credential Manager / Bitwarden.
+ */
+export function prepareWebAuthnAbortSignal(): AbortSignal {
+  if (activeWebAuthnController) {
+    try {
+      activeWebAuthnController.abort()
+    } catch {
+      // Ignorar si ya estaba abortado
+    }
+  }
+  activeWebAuthnController = new AbortController()
+  return activeWebAuthnController.signal
+}
+
+export function abortActiveWebAuthnRequest(): void {
+  if (activeWebAuthnController) {
+    try {
+      activeWebAuthnController.abort()
+    } catch {
+      // Ignorar
+    }
+    activeWebAuthnController = null
+  }
 }
 
 export function getBiometricLockStorageKey(userId: string): string {
@@ -75,6 +105,107 @@ export function base64UrlToBuffer(base64Url: string): ArrayBuffer {
     bytes[i] = binary.charCodeAt(i)
   }
   return bytes.buffer
+}
+
+/**
+ * Construye de forma síncrona las opciones de registro WebAuthn.
+ * Omite rp.id en localhost para compatibilidad en desarrollo local.
+ */
+export function buildRegisterCredentialOptions(
+  userId: string,
+  userLabel: string,
+  hostname?: string,
+  signal?: AbortSignal
+): CredentialCreationOptions {
+  const challenge = new Uint8Array(32)
+  crypto.getRandomValues(challenge)
+
+  const userBytes = new TextEncoder().encode(userId)
+  const label = userLabel.trim() || 'Usuario Mis Décimos'
+  const resolvedHost = hostname?.trim()
+  const rp: PublicKeyCredentialRpEntity =
+    resolvedHost && resolvedHost !== 'localhost'
+      ? { name: 'Mis Décimos', id: resolvedHost }
+      : { name: 'Mis Décimos' }
+
+  return {
+    publicKey: {
+      challenge,
+      rp,
+      user: {
+        id: userBytes,
+        name: label,
+        displayName: label,
+      },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },
+        { type: 'public-key', alg: -257 },
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        userVerification: 'required',
+        residentKey: 'preferred',
+      },
+      timeout: BIOMETRIC_WEBAUTHN_TIMEOUT_MS,
+    },
+    ...(signal ? { signal } : {}),
+  }
+}
+
+/**
+ * Construye de forma síncrona las opciones de verificación WebAuthn.
+ * Omite `transports: ['internal']` para que Android Credential Manager pueda
+ * localizar credenciales guardadas en Bitwarden, Google Password Manager o hardware local.
+ */
+export function buildVerifyCredentialOptions(
+  credentialId: string,
+  signal?: AbortSignal
+): CredentialRequestOptions {
+  const challenge = new Uint8Array(32)
+  crypto.getRandomValues(challenge)
+
+  return {
+    publicKey: {
+      challenge,
+      allowCredentials: [
+        {
+          id: base64UrlToBuffer(credentialId),
+          type: 'public-key',
+        },
+      ],
+      userVerification: 'required',
+      timeout: BIOMETRIC_WEBAUTHN_TIMEOUT_MS,
+    },
+    ...(signal ? { signal } : {}),
+  }
+}
+
+export function isWebAuthnNotAllowedError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  return (error as { name?: unknown }).name === 'NotAllowedError'
+}
+
+/**
+ * Traduce errores nativos de WebAuthn a mensajes claros en español.
+ */
+export function mapWebAuthnErrorMessage(error: unknown): string {
+  const name =
+    error && typeof error === 'object' && 'name' in error
+      ? String((error as { name?: unknown }).name || '')
+      : ''
+
+  switch (name) {
+    case 'NotAllowedError':
+      return 'Verificación cancelada o tiempo agotado. Pulsa para reintentar.'
+    case 'AbortError':
+      return 'La solicitud biométrica fue interrumpida. Inténtalo de nuevo.'
+    case 'NotSupportedError':
+      return 'Este dispositivo o navegador no soporta llaves de acceso biométricas.'
+    case 'SecurityError':
+      return 'Contexto no seguro para biometría (requiere HTTPS).'
+    default:
+      return 'No se pudo completar la verificación biométrica. Inténtalo de nuevo.'
+  }
 }
 
 export function readBiometricLockConfig(
@@ -180,8 +311,7 @@ export async function isPlatformBiometricSupported(): Promise<boolean> {
 }
 
 /**
- * Registra una credencial WebAuthn local vinculada al autenticador de plataforma
- * (huella, Face ID o desbloqueo biométrico del dispositivo) y guarda el credentialId.
+ * Registra una credencial WebAuthn local en el mismo tick síncrono del gesto de usuario.
  */
 export async function registerDeviceBiometric(
   userId: string,
@@ -195,36 +325,17 @@ export async function registerDeviceBiometric(
     throw new Error('Tu navegador o dispositivo no soporta biometría WebAuthn.')
   }
 
-  const challenge = new Uint8Array(32)
-  crypto.getRandomValues(challenge)
+  const signal = prepareWebAuthnAbortSignal()
+  const options = buildRegisterCredentialOptions(
+    userId,
+    userLabel,
+    window.location.hostname,
+    signal
+  )
 
-  const userBytes = new TextEncoder().encode(userId)
-  const label = userLabel.trim() || 'Usuario Mis Décimos'
-
-  const credential = (await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: {
-        name: 'Mis Décimos',
-        id: window.location.hostname,
-      },
-      user: {
-        id: userBytes,
-        name: label,
-        displayName: label,
-      },
-      pubKeyCredParams: [
-        { type: 'public-key', alg: -7 },
-        { type: 'public-key', alg: -257 },
-      ],
-      authenticatorSelection: {
-        authenticatorAttachment: 'platform',
-        userVerification: 'required',
-        residentKey: 'preferred',
-      },
-      timeout: BIOMETRIC_WEBAUTHN_TIMEOUT_MS,
-    },
-  })) as PublicKeyCredential | null
+  const credential = (await navigator.credentials.create(
+    options
+  )) as PublicKeyCredential | null
 
   if (!credential?.rawId) {
     throw new Error('No se pudo completar el registro biométrico.')
@@ -242,7 +353,7 @@ export async function registerDeviceBiometric(
 }
 
 /**
- * Solicita verificación biométrica nativa mediante navigator.credentials.get.
+ * Solicita verificación biométrica nativa en el mismo tick síncrono del gesto de usuario.
  */
 export async function verifyDeviceBiometric(credentialId: string): Promise<boolean> {
   if (
@@ -253,23 +364,9 @@ export async function verifyDeviceBiometric(credentialId: string): Promise<boole
     throw new Error('Tu navegador o dispositivo no soporta biometría WebAuthn.')
   }
 
-  const challenge = new Uint8Array(32)
-  crypto.getRandomValues(challenge)
-
-  const assertion = await navigator.credentials.get({
-    publicKey: {
-      challenge,
-      allowCredentials: [
-        {
-          id: base64UrlToBuffer(credentialId),
-          type: 'public-key',
-          transports: ['internal'],
-        },
-      ],
-      userVerification: 'required',
-      timeout: BIOMETRIC_WEBAUTHN_TIMEOUT_MS,
-    },
-  })
+  const signal = prepareWebAuthnAbortSignal()
+  const options = buildVerifyCredentialOptions(credentialId, signal)
+  const assertion = await navigator.credentials.get(options)
 
   return Boolean(assertion)
 }
