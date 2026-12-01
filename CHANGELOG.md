@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.11.1] - 2026-12-01
+
+### Fixed
+- **Reescritura SPA en Vercel y Deep-Links de invitación (`vercel.json`, `vite.config.ts`, `shareHelper.ts`, `ShareInviteModal.tsx`, `AuthContext.tsx`, `InvitePage.tsx`):**
+  - Actualizado `vercel.json` manteniendo la reescritura SPA (`/(.*) -> /index.html`), eliminando `cleanUrls` y añadiendo `Cache-Control: no-store, no-cache, must-revalidate` para `/version.json` e `/index.html`.
+  - Configurado `workbox.navigateFallback: '/index.html'` y `navigateFallbackDenylist` (`/^\/version\.json/`, `/^\/assets\//`, `/^\/sw\.js/`, `/^\/workbox-.*\.js/`) en `vite.config.ts` para que el Service Worker no bloquee rutas profundas al abrir enlaces desde WhatsApp o cámara.
+  - Extraído el helper puro `buildInviteShareUrl` en `src/lib/shareHelper.ts` para `ShareInviteModal.tsx` y ampliado el reconocimiento de rutas en `AuthContext.tsx` e `InvitePage.tsx` (`/invite/`, `/reclamar/`, `/invitacion/`, `/claim/`).
+- **Tests y documentación:** añadido `src/lib/__tests__/vercelSpaRouting.test.ts` y actualizada la Sección 3 de `docs/ARCHITECTURE.md`.
+
 ## [1.11.0] - 2026-12-01
 
 ### Added

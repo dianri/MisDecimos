@@ -34,11 +34,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (searchInvite) {
         sessionStorage.setItem('pending_invite_token', searchInvite)
       } else {
-        // Soporte para rutas tipo /invite/:token o #/invite/:token
+        // Soporte para rutas tipo /invite/:token, /reclamar/:token o #/invite/:token
         const pathname = window.location.pathname
         const hash = window.location.hash
-        const matchPath = pathname.match(/\/invite\/([a-zA-Z0-9_-]+)/)
-        const matchHash = hash.match(/invite\/([a-zA-Z0-9_-]+)/)
+        const matchPath = pathname.match(/\/(?:invite|reclamar|invitacion|claim)\/([a-zA-Z0-9_-]+)/)
+        const matchHash = hash.match(/(?:invite|reclamar|invitacion|claim)\/([a-zA-Z0-9_-]+)/)
         const token = matchPath?.[1] || matchHash?.[1]
         if (token) {
           sessionStorage.setItem('pending_invite_token', token)

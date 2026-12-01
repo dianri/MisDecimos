@@ -21,8 +21,12 @@ export const InvitePage: React.FC<InvitePageProps> = ({
   const [token] = useState<string>(() => {
     if (inviteToken) return inviteToken
     if (typeof window !== 'undefined') {
-      const matchPath = window.location.pathname.match(/\/invite\/([a-zA-Z0-9_-]+)/)
-      const matchHash = window.location.hash.match(/invite\/([a-zA-Z0-9_-]+)/)
+      const matchPath = window.location.pathname.match(
+        /\/(?:invite|reclamar|invitacion|claim)\/([a-zA-Z0-9_-]+)/
+      )
+      const matchHash = window.location.hash.match(
+        /(?:invite|reclamar|invitacion|claim)\/([a-zA-Z0-9_-]+)/
+      )
       const fromUrl = matchPath?.[1] || matchHash?.[1]
       if (fromUrl) return fromUrl
       return sessionStorage.getItem('pending_invite_token') || ''
