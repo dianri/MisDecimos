@@ -29,6 +29,13 @@ import {
   type ConfirmDialogConfig,
 } from '../lib/confirmDialogs'
 import {
+  clearBiometricLockConfig,
+  isPlatformBiometricSupported,
+  readBiometricLockConfig,
+  registerDeviceBiometric,
+  verifyDeviceBiometric,
+} from '../lib/biometricLockHelper'
+import {
   Camera,
   User,
   Mail,
@@ -53,6 +60,8 @@ import {
   Sun,
   Moon,
   Monitor,
+  Fingerprint,
+  Lock,
 } from 'lucide-react'
 
 export interface ProfilePageProps {
@@ -204,6 +213,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   // Notificaciones Push
   const [pushEnabled, setPushEnabled] = useState(profile?.push_enabled || false)
+
+  // Bloqueo biométrico WebAuthn
+  const [biometricSupported, setBiometricSupported] = useState(false)
+  const [biometricEnabled, setBiometricEnabled] = useState(false)
+  const [isTogglingBiometric, setIsTogglingBiometric] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    isPlatformBiometricSupported().then((supported) => {
+      if (active) setBiometricSupported(supported)
+    })
+    if (user?.id) {
+      const cfg = readBiometricLockConfig(user.id)
+      setBiometricEnabled(Boolean(cfg?.enabled && cfg?.credentialId))
+    } else {
+      setBiometricEnabled(false)
+    }
+    return () => {
+      active = false
+    }
+  }, [user?.id])
   const [isTogglingPush, setIsTogglingPush] = useState(false)
   const [isSendingTestPush, setIsSendingTestPush] = useState(false)
   const [permissionState, setPermissionState] = useState<NotificationPermission>('default')
@@ -395,6 +425,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       })
     } finally {
       setIsUploadingAvatar(false)
+    }
+  }
+
+  const handleToggleBiometric = async () => {
+    if (!user?.id || !biometricSupported || isTogglingBiometric) return
+    setIsTogglingBiometric(true)
+    setStatusMsg(null)
+    try {
+      if (!biometricEnabled) {
+        await registerDeviceBiometric(
+          user.id,
+          profile?.display_name || user.email || 'Usuario Mis Décimos'
+        )
+        setBiometricEnabled(true)
+        setStatusMsg({
+          type: 'success',
+          text: 'Bloqueo con huella activado en este dispositivo',
+        })
+      } else {
+        const cfg = readBiometricLockConfig(user.id)
+        if (cfg?.credentialId) {
+          const verified = await verifyDeviceBiometric(cfg.credentialId)
+          if (!verified) {
+            throw new Error('No se pudo verificar tu huella.')
+          }
+        }
+        clearBiometricLockConfig(user.id)
+        setBiometricEnabled(false)
+        setStatusMsg({
+          type: 'success',
+          text: 'Bloqueo con huella desactivado en este dispositivo.',
+        })
+      }
+    } catch {
+      setStatusMsg({
+        type: 'error',
+        text: 'Verificación biométrica cancelada o no completada.',
+      })
+    } finally {
+      setIsTogglingBiometric(false)
     }
   }
 
@@ -745,6 +815,69 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Sección Seguridad */}
+      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-5">
+        <div className="flex items-center gap-2.5 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <div className="h-8 w-8 rounded-xl bg-[#3A5245]/10 dark:bg-[#3A5245]/30 text-[#3A5245] dark:text-[#F5F5F7] flex items-center justify-center">
+            <Lock className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+              Seguridad
+            </h3>
+            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+              Protección de acceso local en este dispositivo
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#000000]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Fingerprint
+                className={`h-4 w-4 ${
+                  biometricEnabled
+                    ? 'text-[#3A5245] dark:text-[#C5A880]'
+                    : 'text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40'
+                }`}
+              />
+              <h4 className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Bloqueo con huella al abrir
+              </h4>
+            </div>
+            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
+              {biometricSupported
+                ? 'Solicita huella o biometría del dispositivo al abrir la app o tras más de 1 minuto en segundo plano.'
+                : 'No disponible en este navegador o dispositivo'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={biometricEnabled}
+            aria-label="Bloqueo con huella al abrir"
+            disabled={!biometricSupported || isTogglingBiometric}
+            onClick={handleToggleBiometric}
+            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lottery focus:ring-offset-2 ${
+              biometricEnabled ? 'bg-lottery' : 'bg-gray-300 dark:bg-white/20'
+            } ${
+              !biometricSupported
+                ? 'opacity-40 cursor-not-allowed'
+                : isTogglingBiometric
+                ? 'opacity-50 cursor-wait'
+                : 'cursor-pointer'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                biometricEnabled ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       {/* Sección Dispositivo y Notificaciones */}
