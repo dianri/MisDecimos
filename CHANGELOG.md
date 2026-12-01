@@ -5,6 +5,15 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.12.0] - 2026-12-01
+
+### Added
+- **Bloqueo biométrico opcional con WebAuthn (`biometricLockHelper.ts`, `BiometricLockScreen.tsx`, `App.tsx`, `ProfilePage.tsx`):**
+  - Creado `src/lib/biometricLockHelper.ts` con detección de autenticador de plataforma (`isPlatformBiometricSupported`), registro/verificación nativa WebAuthn (`registerDeviceBiometric`, `verifyDeviceBiometric`), utilidades Base64URL (`bufferToBase64Url`, `base64UrlToBuffer`), almacenamiento por usuario en `localStorage` (`misdecimos_biometric_lock_${userId}`) y la función pura `shouldTriggerBiometricLock` con periodo de gracia de `60 s` al volver de segundo plano.
+  - Creada la pantalla superpuesta `src/components/auth/BiometricLockScreen.tsx` (`fixed inset-0 z-50`) integrada en `src/App.tsx` mediante `visibilitychange`, con disparo automático de huella, botón **`Desbloquear con huella`** y enlace de respaldo **`Cerrar sesión`**.
+  - Añadida la tarjeta **Seguridad** con el interruptor **`Bloqueo con huella al abrir`** en `src/pages/ProfilePage.tsx`, solicitando huella para activar y desactivar.
+- **Tests y documentación:** añadido `src/lib/__tests__/biometricLockHelper.test.ts` y actualizados `docs/ARCHITECTURE.md` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.11.1] - 2026-12-01
 
 ### Fixed

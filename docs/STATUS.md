@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.11.1` (Producción Estable · Reescritura SPA en Vercel y Deep-Links de Invitación)  
+**Versión Actual:** `1.12.0` (Producción Estable · Bloqueo Biométrico Opcional con WebAuthn)  
 **Última Actualización:** 2026-12-01  
-**Rama de Producción:** `main` (Tag `v1.11.1`)  
+**Rama de Producción:** `main` (Tag `v1.12.0`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
