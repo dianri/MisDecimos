@@ -1,14 +1,86 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { LoginPage } from './pages/LoginPage'
 import { AppShell } from './components/layout/AppShell'
+import { BiometricLockScreen } from './components/auth/BiometricLockScreen'
 import { registerVisibilitySessionRefresh } from './lib/sessionManager'
 import { useAutoAppUpdate } from './hooks/useAutoAppUpdate'
+import {
+  BIOMETRIC_LOCK_CHANGED_EVENT,
+  BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+  readBiometricLockConfig,
+  shouldTriggerBiometricLock,
+  type BiometricLockConfig,
+} from './lib/biometricLockHelper'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 const AppContent: React.FC = () => {
-  const { session, isLoading } = useAuth()
+  const { session, user, isLoading, signOut } = useAuth()
+  const [biometricConfig, setBiometricConfig] = useState<BiometricLockConfig | null>(() =>
+    user?.id ? readBiometricLockConfig(user.id) : null
+  )
+  const [isUnlockedInSession, setIsUnlockedInSession] = useState(false)
+  const [nowTs, setNowTs] = useState(() => Date.now())
+  const lastBackgroundAtRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!user?.id) {
+      setBiometricConfig(null)
+      setIsUnlockedInSession(false)
+      lastBackgroundAtRef.current = null
+      return
+    }
+    setBiometricConfig(readBiometricLockConfig(user.id))
+  }, [user?.id])
+
+  useEffect(() => {
+    const handleConfigChange = () => {
+      if (!user?.id) return
+      const next = readBiometricLockConfig(user.id)
+      setBiometricConfig(next)
+      if (next?.enabled) {
+        // El usuario acaba de verificar su huella al activarlo en Perfil
+        setIsUnlockedInSession(true)
+        lastBackgroundAtRef.current = null
+      }
+    }
+    window.addEventListener(BIOMETRIC_LOCK_CHANGED_EVENT, handleConfigChange)
+    return () => {
+      window.removeEventListener(BIOMETRIC_LOCK_CHANGED_EVENT, handleConfigChange)
+    }
+  }, [user?.id])
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        lastBackgroundAtRef.current = Date.now()
+        return
+      }
+      if (document.visibilityState === 'visible') {
+        const currentNow = Date.now()
+        setNowTs(currentNow)
+        const shouldLock = shouldTriggerBiometricLock({
+          isAuthenticated: Boolean(session && user),
+          isBiometricEnabled: Boolean(biometricConfig?.enabled),
+          isUnlockedInSession,
+          lastBackgroundAt: lastBackgroundAtRef.current,
+          now: currentNow,
+          gracePeriodMs: biometricConfig?.timeoutMs ?? BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+        })
+        if (shouldLock) {
+          setIsUnlockedInSession(false)
+        } else {
+          lastBackgroundAtRef.current = null
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [session, user, biometricConfig, isUnlockedInSession])
 
   if (isLoading) {
     return (
@@ -29,7 +101,31 @@ const AppContent: React.FC = () => {
     return <LoginPage />
   }
 
-  return <AppShell />
+  const isBiometricLocked = shouldTriggerBiometricLock({
+    isAuthenticated: Boolean(session && user),
+    isBiometricEnabled: Boolean(biometricConfig?.enabled),
+    isUnlockedInSession,
+    lastBackgroundAt: lastBackgroundAtRef.current,
+    now: nowTs,
+    gracePeriodMs: biometricConfig?.timeoutMs ?? BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+  })
+
+  return (
+    <>
+      <AppShell />
+      {isBiometricLocked && biometricConfig?.credentialId && (
+        <BiometricLockScreen
+          credentialId={biometricConfig.credentialId}
+          onUnlock={() => {
+            setIsUnlockedInSession(true)
+            lastBackgroundAtRef.current = null
+            setNowTs(Date.now())
+          }}
+          onSignOut={signOut}
+        />
+      )}
+    </>
+  )
 }
 
 export const App: React.FC = () => {

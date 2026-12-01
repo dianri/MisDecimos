@@ -342,7 +342,11 @@ flowchart TD
    - Sube el archivo al bucket seguro `avatars` en Supabase Storage bajo la carpeta del usuario `auth.uid()`.
 2. **Datos Personales Sanitizados:**
    - Campos de *Nombre a mostrar* y *Teléfono de contacto*, protegidos contra inyecciones XSS mediante `sanitizeText`.
-3. **Gestión de Notificaciones Web Push (VAPID):**
+3. **Seguridad y Bloqueo con Huella / Biometría (`biometricLockHelper.ts` y `BiometricLockScreen.tsx`):**
+   - Tarjeta **Seguridad** con interruptor **`Bloqueo con huella al abrir`**. Si el navegador/dispositivo no soporta autenticador de plataforma (`isPlatformBiometricSupported()`), muestra *"No disponible en este navegador o dispositivo"*.
+   - Al activarlo, ejecuta `registerDeviceBiometric` solicitando la huella/biometría nativa y muestra el mensaje *"Bloqueo con huella activado en este dispositivo"*. Al desactivarlo, solicita verificación biométrica previa (`verifyDeviceBiometric`) y limpia la credencial local.
+   - Al abrir la app o regresar tras más de 60 segundos en segundo plano (`visibilitychange`), muestra `<BiometricLockScreen />` con disparo automático de la huella, botón **`Desbloquear con huella`** y enlace secundario **`Cerrar sesión`**.
+4. **Gestión de Notificaciones Web Push (VAPID):**
    - Interruptor (*Toggle*) para activar/desactivar notificaciones nativas en el dispositivo. Al activarlo manualmente, se resetea automáticamente a 0 el contador de descartes del onboarding push.
    - Sincronización automática de suscripción en `public.web_push_subscriptions` y actualización reactiva de permisos.
    - Botón *"Enviar notificación de prueba"*: Verifica primero la concesión real de permisos en el sistema operativo (`Notification.permission === 'granted'`), resincroniza silenciosamente la suscripción actual antes del envío (`syncPushSubscription`), invoca la Edge Function `send-push` en modo test y muestra feedback preciso y transparente: confirma el número de dispositivos alcanzados (`sent > 0`) o reporta el error técnico exacto sin emitir falsos positivos.
