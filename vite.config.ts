@@ -108,6 +108,13 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [
+          /^\/version\.json/,
+          /^\/assets\//,
+          /^\/sw\.js/,
+          /^\/workbox-.*\.js/,
+        ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
         importScripts: ['/push-sw.js']
       }

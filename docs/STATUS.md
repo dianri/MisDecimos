@@ -1,8 +1,8 @@
 # Panel de Estado del Proyecto — MisDecimos
 
-**Versión Actual:** `1.11.0` (Producción Estable · Actualización Automática PWA en Major/Minor sin Cierre de Sesión)  
+**Versión Actual:** `1.11.1` (Producción Estable · Reescritura SPA en Vercel y Deep-Links de Invitación)  
 **Última Actualización:** 2026-12-01  
-**Rama de Producción:** `main` (Tag `v1.11.0`)  
+**Rama de Producción:** `main` (Tag `v1.11.1`)  
 **Rama Activa de Desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 

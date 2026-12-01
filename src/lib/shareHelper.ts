@@ -12,6 +12,14 @@ export interface WhatsAppShareParams {
   shareUrl: string
 }
 
+export function buildInviteShareUrl(inviteToken: string, origin?: string): string {
+  const resolvedOrigin =
+    origin && origin.trim().length > 0
+      ? origin.trim().replace(/\/+$/, '')
+      : 'https://misdecimos.dianrie.com'
+  return `${resolvedOrigin}/invite/${encodeURIComponent(inviteToken.trim())}`
+}
+
 /**
  * Construye el mensaje oficial formateado para compartir por WhatsApp u otras apps.
  * Utiliza los emojis oficiales de la aplicación mediante escapes Unicode UTF-8 seguros:
