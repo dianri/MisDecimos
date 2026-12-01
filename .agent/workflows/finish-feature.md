@@ -17,7 +17,7 @@ Este workflow estandariza el cierre, verificación e integración de una rama en
      ```bash
      npm run build
      ```
-   - Si existen migraciones SQL, comprobar que `npm run db:backup` se ejecutó previamente, que las migraciones se han aplicado exitosamente en Supabase (`xmdghpyfrblmtjtevtru`) y que `src/types/database.types.ts` está sincronizado.
+   - Si existen migraciones SQL, comprobar (si hay `SUPABASE_DB_URL`, recomendado; obligatoriedad suspendida temporalmente según `AGENTS.md`) que `npm run db:backup` se ejecutó previamente, que el bloque `-- ROLLBACK:` incluye las definiciones previas, que las migraciones se han aplicado exitosamente en Supabase (`xmdghpyfrblmtjtevtru`) y que `src/types/database.types.ts` está sincronizado.
 
 2. **Incremento de Versión:**
    - Actualizar `package.json` con la nueva versión SemVer (`feature`: minor, `fix`: patch).

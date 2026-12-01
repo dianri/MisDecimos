@@ -120,7 +120,7 @@ npm run build
 # Previsualizar build de producción
 npm run preview
 
-# Respaldo obligatorio de base de datos previo a migraciones SQL
+# Respaldo de base de datos previo a migraciones SQL (recomendado; obligatoriedad suspendida temporalmente, ver AGENTS.md)
 npm run db:backup
 ```
 

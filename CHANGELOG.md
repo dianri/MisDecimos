@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Changed
+- **Gobernanza (`AGENTS.md`, `README.md`, `.agent/workflows/finish-feature.md`):** suspendida temporalmente la obligatoriedad de `npm run db:backup` antes de cambios en Supabase. Como salvaguarda, cada migración debe incluir en su bloque `-- ROLLBACK:` la definición previa de las funciones, triggers y políticas que sustituya, y aplicarse como migración registrada.
+
 ## [1.12.1] - 2026-12-01
 
 ### Fixed
