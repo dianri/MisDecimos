@@ -5,6 +5,16 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.11.0] - 2026-12-01
+
+### Added
+- **Actualización automática global de la PWA (`vite.config.ts`, `src/lib/versionUpdateHelper.ts`, `src/hooks/useAutoAppUpdate.ts`, `src/App.tsx`, `VersionBadge.tsx`):**
+  - Añadido plugin en `vite.config.ts` que genera `dist/version.json` (`{ version, builtAt }`) en cada build y lo sirve sin caché en desarrollo, manteniendo `registerType: 'autoUpdate'`, `skipWaiting: true` y `clientsClaim: true`.
+  - Creado el helper puro `src/lib/versionUpdateHelper.ts` (`parseSemVer`, `requiresAutomaticReload`, `hasAnyNewerVersion`, `canSafelyAutoReload`) con guardia anti-bucle de `30 000 ms` en `sessionStorage` y bloqueo si hay modales o inputs activos.
+  - Creado y montado globalmente en `src/App.tsx` el hook `useAutoAppUpdate`, que comprueba `registration.update()` y `/version.json?t=...` (`cache: 'no-store'`) al arrancar, al recuperar visibilidad (`visibilitychange` -> `visible`) y cada 5 minutos; ante subida de **Major** o **Minor** muestra un toast breve (*«Actualizando Mis Décimos a la versión X.Y.Z...»*) y recarga tras 800 ms conservando la sesión en `localStorage`.
+  - Eliminada la lógica duplicada de `useRegisterSW` en `VersionBadge.tsx`, reutilizando `fetchRemoteAppVersion` y `performCleanAppReload` desde el modal de diagnóstico.
+- **Tests y documentación:** añadido `src/lib/__tests__/versionUpdateHelper.test.ts` y actualizados `docs/ARCHITECTURE.md` y `docs/SCREENS_GUIDE.md`.
+
 ## [1.10.2] - 2026-12-01
 
 ### Fixed

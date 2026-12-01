@@ -266,11 +266,12 @@ Todas las operaciones que mutan porcentajes, estados de décimos o invitaciones 
 
 ## 3. Arquitectura PWA y Web Push VAPID
 
-### Ciclo de Vida y Auto-Actualización Silenciosa (`autoUpdate`)
+### Ciclo de Vida y Auto-Actualización Global (`autoUpdate` + `/version.json`)
 - **Estrategia Workbox:** `registerType: 'autoUpdate'`, `skipWaiting: true`, `clientsClaim: true` y `cleanupOutdatedCaches: true`.
-- **Detección Inmediata y Silenciosa:** La PWA comprueba la existencia de nuevas versiones cada 60 segundos y cada vez que el usuario regresa a la aplicación (`visibilitychange`). Al detectar una nueva compilación en Vercel, descarga los nuevos assets y activa el nuevo Service Worker en segundo plano.
-- **Transición Transparente:** Mediante el listener `controllerchange` en el cliente, la aplicación recarga una única vez de forma limpia sin mostrar carteles flotantes ni requerir confirmación manual del usuario, garantizando que siempre se ejecute el código más reciente.
-- **Depuración Manual:** El modal de diagnóstico del componente `<VersionBadge />` mantiene la capacidad de inspeccionar el commit, versión y fecha de compilación, además de un botón directo de purga forzada (`navigator.serviceWorker.getRegistrations().unregister()` + borrado de `window.caches`).
+- **Manifiesto de Versión (`/version.json`):** Un plugin de Vite en `vite.config.ts` genera `dist/version.json` (`{ version, builtAt }`) en cada `vite build` y lo sirve sin caché en desarrollo.
+- **Hook Global (`useAutoAppUpdate` en `src/App.tsx`):** Comprueba `registration.update()` y consulta `/version.json?t=...` (`cache: 'no-store'`) al arrancar, al volver a primer plano (`visibilitychange` -> `visible`) y cada 5 minutos.
+- **Recarga Automática Segura en Major/Minor (`versionUpdateHelper.ts`):** Cuando sube el dígito **Major** o **Minor** (`requiresAutomaticReload`), o cuando el Service Worker emite `controllerchange`, la app recarga limpiamente conservando la sesión (`localStorage`). Antes de recargar muestra un toast breve (*«Actualizando Mis Décimos a la versión X.Y.Z...»*, `800 ms`) y respeta un guardia anti-bucle de `30 000 ms` en `sessionStorage`, bloqueando la recarga si hay algún modal abierto (`hasActiveModal`) o un input activo.
+- **Depuración Manual:** El modal de diagnóstico del componente `<VersionBadge />` mantiene la capacidad de inspeccionar el commit, versión y fecha de compilación, detecta si hay una versión remota más reciente y ofrece un botón directo de purga forzada (`navigator.serviceWorker.getRegistrations().unregister()` + borrado de `window.caches`).
 
 ### Soporte Multi-Plataforma
 - **Android:** Notificaciones Web Push estándar mediante el Service Worker vía Chrome/Edge/Firefox.

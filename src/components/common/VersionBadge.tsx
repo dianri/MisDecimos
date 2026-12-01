@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import { forcePurgeCacheAndRedirect } from '../../lib/versionPurge'
+import { fetchRemoteAppVersion, performCleanAppReload } from '../../hooks/useAutoAppUpdate'
+import { hasAnyNewerVersion } from '../../lib/versionUpdateHelper'
 import { Wifi, WifiOff, RefreshCw, X, ShieldCheck, Terminal, Clock } from 'lucide-react'
 
 interface VersionBadgeProps {
@@ -17,48 +18,18 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
   useModalBackHandler({ isOpen, onClose: () => setIsOpen(false), modalKey: 'version_diag_modal' })
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [isPurging, setIsPurging] = useState(false)
+  const [remoteVersion, setRemoteVersion] = useState<string | null>(null)
 
-  const { updateServiceWorker } = useRegisterSW({
-    onRegisteredSW(_swUrl, r) {
-      if (r) {
-        // Comprobar actualizaciones periódicamente cada 60 segundos
-        setInterval(() => {
-          r.update().catch((err) => console.error('Error al comprobar actualización de SW:', err))
-        }, 60 * 1000)
-
-        // Comprobar actualización al recuperar visibilidad o foco
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            r.update().catch((err) => console.error('Error al comprobar actualización de SW:', err))
-          }
-        })
-      }
-    },
-    onNeedRefresh() {
-      // Auto-aplicar la actualización inmediatamente sin mostrar ningún cartel al usuario
-      updateServiceWorker(true).catch((err) => console.error('Error al auto-actualizar SW:', err))
-    },
-    onRegisterError(error) {
-      console.error('Error al registrar SW:', error)
-    },
-  })
-
-  // Recarga limpia cuando el nuevo Service Worker toma el control (clientes activos)
   useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      let refreshing = false
-      const handleControllerChange = () => {
-        if (!refreshing) {
-          refreshing = true
-          window.location.reload()
-        }
-      }
-      navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange)
-      return () => {
-        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange)
-      }
+    if (!isOpen) return
+    let cancelled = false
+    fetchRemoteAppVersion().then((ver) => {
+      if (!cancelled) setRemoteVersion(ver)
+    })
+    return () => {
+      cancelled = true
     }
-  }, [])
+  }, [isOpen])
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true)
@@ -193,6 +164,21 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
                   {isOnline ? 'Online (Conectado)' : 'Offline (Sin red)'}
                 </span>
               </div>
+
+              {remoteVersion && hasAnyNewerVersion(__APP_VERSION__, remoteVersion) && (
+                <div className="flex items-center justify-between rounded-xl bg-[#3A5245]/10 dark:bg-[#6EE7B7]/15 px-3 py-2">
+                  <span className="text-[#3A5245] dark:text-[#6EE7B7] font-medium">
+                    Nueva versión disponible: v{remoteVersion}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => performCleanAppReload({ bypassSafety: true })}
+                    className="rounded-lg bg-[#3A5245] dark:bg-[#6EE7B7] text-white dark:text-[#1D1D1F] px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                  >
+                    Actualizar
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="pt-2">
