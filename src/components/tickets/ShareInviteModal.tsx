@@ -3,7 +3,11 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import { supabase } from '../../lib/supabase'
 import { X, Copy, Check, Share2, MessageCircle, ClipboardCheck, CheckCircle2, QrCode, KeyRound } from 'lucide-react'
-import { buildWhatsAppShareMessage, buildWhatsAppShareUrl } from '../../lib/shareHelper'
+import {
+  buildInviteShareUrl,
+  buildWhatsAppShareMessage,
+  buildWhatsAppShareUrl,
+} from '../../lib/shareHelper'
 import { findNextPendingInviteIndex, type ShareableInviteItem } from '../../lib/shareBatchHelper'
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
 
@@ -65,7 +69,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://misdecimos.dianrie.com'
-  const shareUrl = `${origin}/invite/${activeInvite.invite_token}`
+  const shareUrl = buildInviteShareUrl(activeInvite.invite_token, origin)
 
   const messageText = buildWhatsAppShareMessage({
     percentage: activeInvite.percentage,

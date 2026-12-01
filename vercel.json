@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/(.*)",
@@ -9,7 +8,16 @@
   ],
   "headers": [
     {
-      "source": "/(sw\\.js|push-sw\\.js|registerSW\\.js|manifest\\.webmanifest|index\\.html)",
+      "source": "/(version\\.json|index\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(sw\\.js|push-sw\\.js|registerSW\\.js|manifest\\.webmanifest)",
       "headers": [
         {
           "key": "Cache-Control",
