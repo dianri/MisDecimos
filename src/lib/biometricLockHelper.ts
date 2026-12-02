@@ -271,6 +271,10 @@ export function mapWebAuthnErrorMessage(error: unknown): string {
       return 'Contexto no seguro para biometría (requiere HTTPS).'
     case 'InvalidStateError':
       return 'Había otra solicitud de llave en curso o la llave ya existe. Espera un momento y reinténtalo.'
+    case 'NotReadableError':
+      // Android sin servicio de llaves activo («Ninguno») o mal enlazado tras
+      // desinstalar o migrar un gestor como Bitwarden
+      return 'Tu móvil no tiene un servicio de llaves de acceso activo. Abre Ajustes, busca «autocompletado» o «servicio preferido» y elige Google o tu gestor (por ejemplo, Bitwarden con el autocompletado activado). Después reinténtalo o usa el código de 4 dígitos.'
     case 'ConstraintError':
       return 'El gestor de llaves de este dispositivo no admite este tipo de llave. Usa el código de 4 dígitos.'
     case 'UnknownError':
