@@ -914,6 +914,10 @@ export type Database = {
         Args: { p_accept: boolean; p_share_id: string }
         Returns: boolean
       }
+      set_owner_prize_collected: {
+        Args: { p_collected: boolean; p_ticket_id: string }
+        Returns: Json
+      }
       toggle_archive_ticket: {
         Args: { p_archive: boolean; p_ticket_id: string }
         Returns: boolean

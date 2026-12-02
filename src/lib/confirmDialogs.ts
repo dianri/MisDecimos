@@ -114,7 +114,10 @@ export function buildCancelAllInvitesConfirmConfig(
 ): ConfirmDialogConfig {
   return {
     title: 'Cancelar invitaciones pendientes',
-    description: `¿Estás seguro de que deseas cancelar todas las ${count} invitaciones pendientes y recuperar el ${totalPercentage}% para tu cuenta?`,
+    description:
+      count === 1
+        ? `¿Estás seguro de que deseas cancelar la invitación pendiente y recuperar el ${totalPercentage}% para tu cuenta?`
+        : `¿Estás seguro de que deseas cancelar todas las ${count} invitaciones pendientes y recuperar el ${totalPercentage}% para tu cuenta?`,
     confirmLabel: 'Cancelar todas',
     cancelLabel: 'Volver',
     variant: 'danger',
@@ -148,6 +151,29 @@ export function buildConfirmPrizeReceivedConfirmConfig(
     variant: 'default',
     icon: 'info',
   }
+}
+
+export function buildOwnerPrizeCollectedConfirmConfig(
+  nextCollected: boolean,
+  amountText: string
+): ConfirmDialogConfig {
+  return nextCollected
+    ? {
+        title: 'Marcar premio como cobrado',
+        description: `¿Confirmas que has cobrado tu parte del premio (${amountText})? Quedará registrado en la auditoría del décimo.`,
+        confirmLabel: 'Marcar cobrado',
+        cancelLabel: 'Cancelar',
+        variant: 'default',
+        icon: 'info',
+      }
+    : {
+        title: 'Desmarcar cobro',
+        description: `¿Quieres volver a marcar tu parte del premio (${amountText}) como pendiente de cobro? Quedará registrado en la auditoría del décimo.`,
+        confirmLabel: 'Desmarcar',
+        cancelLabel: 'Cancelar',
+        variant: 'danger',
+        icon: 'warning',
+      }
 }
 
 export function buildConfirmPrizePayoutConfirmConfig(): ConfirmDialogConfig {

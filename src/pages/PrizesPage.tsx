@@ -20,6 +20,7 @@ export const PrizesPage: React.FC<PrizesPageProps> = () => {
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const [shares, setShares] = useState<OwnershipShareRow[]>([])
   const [archivedTicketIds, setArchivedTicketIds] = useState<Set<string>>(new Set())
+  const [pendingInvitePctByTicket, setPendingInvitePctByTicket] = useState<Record<string, number[]>>({})
   const [isLoading, setIsLoading] = useState(true)
 
   const loadData = useCallback(async () => {
@@ -28,7 +29,12 @@ export const PrizesPage: React.FC<PrizesPageProps> = () => {
     try {
       setIsLoading(true)
 
-      const [{ data: ticketsData, error: ticketsErr }, { data: sharesData, error: sharesErr }, { data: hidesData }] =
+      const [
+        { data: ticketsData, error: ticketsErr },
+        { data: sharesData, error: sharesErr },
+        { data: hidesData },
+        { data: invitesData },
+      ] =
         await Promise.all([
           supabase.from('tickets').select('*').order('draw_date', { ascending: false }),
           supabase.from('ownership_shares').select('*'),
@@ -36,6 +42,7 @@ export const PrizesPage: React.FC<PrizesPageProps> = () => {
             .from('ticket_archive_hides')
             .select('ticket_id')
             .eq('user_id', user.id),
+          supabase.from('pending_invites').select('ticket_id, percentage').eq('status', 'PENDIENTE'),
         ])
 
       if (ticketsErr) throw ticketsErr
@@ -43,6 +50,11 @@ export const PrizesPage: React.FC<PrizesPageProps> = () => {
 
       setTickets(ticketsData || [])
       setShares(sharesData || [])
+      const nextPendingPct: Record<string, number[]> = {}
+      for (const inv of invitesData || []) {
+        ;(nextPendingPct[inv.ticket_id] ||= []).push(Number(inv.percentage) || 0)
+      }
+      setPendingInvitePctByTicket(nextPendingPct)
       setArchivedTicketIds(new Set((hidesData || []).map((h) => h.ticket_id)))
     } catch (err) {
       console.error('Error cargando resumen de premios:', err)
@@ -74,8 +86,8 @@ export const PrizesPage: React.FC<PrizesPageProps> = () => {
   }, [loadData])
 
   const summary = useMemo(
-    () => buildPrizesSummary(tickets, shares, archivedTicketIds, user?.id || ''),
-    [tickets, shares, archivedTicketIds, user?.id]
+    () => buildPrizesSummary(tickets, shares, archivedTicketIds, user?.id || '', pendingInvitePctByTicket),
+    [tickets, shares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
   )
 
   const netCents = summary.totalPrizeCents - summary.totalPlayedCents

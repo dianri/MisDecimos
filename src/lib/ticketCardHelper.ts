@@ -1,3 +1,4 @@
+import { userShareCents } from './shareAmountAllocation.ts'
 export type HomeTicketFilter = 'todos' | 'premiados' | 'sin_premio'
 
 export type PrizeAmountTier = 'short' | 'medium' | 'large'
@@ -72,6 +73,8 @@ export function resolveTicketCardPresentation(params: {
   status: string
   userPercentage: number
   isOwner?: boolean
+  /** Solo depositario: porcentajes del resto de participaciones e invitaciones. */
+  otherPercentages?: number[]
   hasParticipations?: boolean
   isCollected?: boolean
   isArchived?: boolean
@@ -88,7 +91,12 @@ export function resolveTicketCardPresentation(params: {
 
   const totalPrizeFormatted = `${currencyFormatter.format(params.prizeAmountCents / 100)}\u00A0€`
 
-  const userPrizeCents = Math.round((params.prizeAmountCents * params.userPercentage) / 100)
+  const userPrizeCents = userShareCents({
+    totalCents: params.prizeAmountCents,
+    percentage: params.userPercentage,
+    isOwner: params.isOwner !== false,
+    otherPercentages: params.otherPercentages,
+  })
   const userPrizeFormatted = `${currencyFormatter.format(userPrizeCents / 100)}\u00A0€`
 
   let statusBadgeLabel = params.status

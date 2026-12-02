@@ -247,6 +247,7 @@ Todas las operaciones que mutan porcentajes, estados de décimos o invitaciones 
 | `is_user_related_to_ticket` | `p_ticket_id, p_user_id` | Auxiliar de RLS: depositario o partícipe aceptado del décimo. |
 | `request_payout_confirmation_reminder` | `p_ticket_id` | Permite enviar un recordatorio formal de cobro (`SOLICITUD_VALIDAR_COBRO`) a participantes pendientes o al propietario. |
 | `confirm_prize_received` | `p_ticket_id` | El participante o custodio confirma recepción de su cobro. Si todos los cotitulares activos han confirmado, conmuta el estado del décimo a `LIQUIDADO`. |
+| `set_owner_prize_collected` | `p_ticket_id, p_collected` | Solo el depositario y con premio. Marca o desmarca el cobro de su parte, pasa a `LIQUIDADO`/`VALIDADO` si no hay terceros (participaciones aceptadas ni invitaciones pendientes) y registra `COBRO_PREMIO_CONFIRMADO` / `COBRO_PREMIO_DESMARCADO` en auditoría. |
 | `mark_all_notifications_read` | - | Marca de forma masiva todas las notificaciones pendientes del usuario autenticado como leídas (`is_read = true`). |
 | `toggle_archive_ticket` | `p_ticket_id, p_archive` | Gestiona el registro en `ticket_archive_hides` para ocultar o desocultar el décimo en la vista del usuario llamante. |
 
@@ -419,7 +420,12 @@ Debido a que `loteriasyapuestas.es` bloquea peticiones server-side con código H
 ### Estrategia de Caché y Persistencia Atómica
 - **Caché en Memoria (Edge Runtime):** Map con clave `${drawDate}:${drawType}:${number}` para aislar sorteos del mismo número en diferentes años. TTL de 24 horas para resultados finales (`listStatus === 'final'`) y 5 minutos para listas provisionales durante la celebración del sorteo.
 - **Refresco Forzado (`forceRefresh`):** Bypasea la caché cuando el usuario pulsa *"Comprobar de nuevo"*.
+- **Importes por persona:** los avisos y el desglose `shares_breakdown` usan el reparto exacto en céntimos (partícipes e invitaciones a la baja, depositario absorbe el resto; migración `20261202130200`), igual que `src/lib/shareAmountAllocation.ts` en la app.
 - **Persistencia Transaccional:** La Edge Function valida al usuario con su JWT (y lee el décimo con RLS) y registra el resultado con un cliente `service_role` llamando a `record_ticket_prize_check(..., p_checked_by = user.id)`. Los usuarios no pueden invocar esa RPC directamente, por lo que el importe del premio solo lo fija el servidor.
+- **Escrituras directas protegidas en `tickets`, `ownership_shares` y `pending_invites` (migración `20261202130000`):**
+  - Sin políticas `INSERT`/`DELETE` para participaciones e invitaciones ni `INSERT` para décimos: se crean, cancelan y borran solo vía RPC `SECURITY DEFINER` (el borrado del décimo sigue permitido al depositario sin partícipes y arrastra sus filas en cascada).
+  - Triggers `BEFORE UPDATE` con **lista blanca de columnas** (`guard_client_ticket_update`, `guard_client_share_update`, `guard_client_invite_update`, `SECURITY INVOKER`): solo actúan si quien escribe es un rol de la API (`authenticated`/`anon`); las RPC, triggers del servidor y `service_role` pasan sin cambios. Permitido: `custom_label` y `shared_at` en participaciones e invitaciones, y `prize_paid_confirmed(_at)` solo en la participación propia. En `tickets` no se permite ninguna columna salvo, de forma **transitoria** para apps sin actualizar, el cambio de estado `VALIDADO` ↔ `LIQUIDADO` con premio. Cualquier columna nueva queda protegida por defecto.
+  - Guardia en tests (`notificationsGuard.test.ts`): el cliente no puede volver a escribir directamente esas tablas ni cobros.
 - **Política RLS `notifications_insert`:** Un usuario solo puede insertar notificaciones para sí mismo. Transitoriamente se admiten inserts directos de `CUSTODY_CERTIFIED` y `CUSTODY_SIGN_REQUEST` entre usuarios relacionados con el mismo décimo (`is_user_related_to_ticket`) para versiones antiguas de la app; las RPC `SECURITY DEFINER` no se ven afectadas.
 
 ---

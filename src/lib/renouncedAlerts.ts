@@ -63,3 +63,33 @@ export function canNavigateToTicketFromAlert(
     isRenounced,
   }
 }
+
+/**
+ * Indica si el décimo al que apunta la alerta ya no existe o el usuario ya no
+ * tiene acceso (p. ej., fue eliminado). `accessibleTicketIds` null = aún sin
+ * cargar: se asume accesible para no ocultar nada por error.
+ */
+export function isNotificationTicketUnavailable(
+  notif: NotificationLike,
+  accessibleTicketIds: Set<string> | null
+): boolean {
+  if (!accessibleTicketIds) return false
+  const ticketId = extractTicketIdFromNotification(notif)
+  if (!ticketId) return false
+  return !accessibleTicketIds.has(ticketId)
+}
+
+/**
+ * Una solicitud de renuncia solo admite «Aceptar / Rechazar» si la participación
+ * referenciada sigue activa con la renuncia pendiente. `pendingWaiverShareIds`
+ * null = aún sin cargar.
+ */
+export function isWaiverRequestActionable(
+  notif: NotificationLike & { type?: string },
+  pendingWaiverShareIds: Set<string> | null
+): boolean {
+  if (notif.type !== 'WAIVER_REQUEST' || !pendingWaiverShareIds) return false
+  const meta = notif.metadata && typeof notif.metadata === 'object' ? (notif.metadata as Record<string, unknown>) : null
+  const shareId = typeof meta?.share_id === 'string' ? meta.share_id : null
+  return Boolean(shareId && pendingWaiverShareIds.has(shareId))
+}
