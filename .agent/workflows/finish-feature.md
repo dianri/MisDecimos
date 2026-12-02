@@ -1,51 +1,67 @@
-# Workflow: Finish Feature (`finish-feature`)
+# Workflow: Cerrar tarea y publicar release (`finish-feature`)
 
-Este workflow estandariza el cierre, verificación e integración de una rama en **MisDecimos**.
+Cierre, verificación, integración y publicación de una rama `feat/` o `fix/` en **MisDecimos**. Se aplica igual a agentes locales y en la nube.
 
-## Pasos de Ejecución
+## Pasos
 
-1. **Validación de Calidad Técnica:**
-   - Ejecución de la suite de tests unitarios puros (incluye guardia de sincronización documental `docsSync.test.ts`):
-     ```bash
-     npm test
-     ```
-   - Comprobación estricta de tipos de TypeScript:
-     ```bash
-     npm run typecheck
-     ```
-   - Compilación completa de producción (incluye PWA y Service Worker):
-     ```bash
-     npm run build
-     ```
-   - Si existen migraciones SQL, comprobar (si hay `SUPABASE_DB_URL`, recomendado; obligatoriedad suspendida temporalmente según `AGENTS.md`) que `npm run db:backup` se ejecutó previamente, que el bloque `-- ROLLBACK:` incluye las definiciones previas, que las migraciones se han aplicado exitosamente en Supabase (`xmdghpyfrblmtjtevtru`) y que `src/types/database.types.ts` está sincronizado.
+1. **Base de datos (si la tarea la modifica):**
+   - Cada cambio está en un archivo nuevo `supabase/migrations/YYYYMMDDHHMMSS_<descripcion>.sql` con bloque `-- ROLLBACK:` completo (incluye la definición anterior de lo que se sustituye).
+   - Aplicado en Supabase (`xmdghpyfrblmtjtevtru`) como migración registrada con el mismo nombre que el archivo, y verificado con `list_migrations`.
+   - `src/types/database.types.ts` regenerado desde Supabase.
+   - Edge Functions modificadas desplegadas.
+   - `npm run db:backup` recomendado si existe `SUPABASE_DB_URL` (obligatoriedad suspendida temporalmente, ver `AGENTS.md` §4.4).
 
-2. **Incremento de Versión:**
-   - Actualizar `package.json` con la nueva versión SemVer (`feature`: minor, `fix`: patch).
+2. **Versión (en la rama, antes de fusionar):**
+   - `package.json`: `feat/` sube minor, `fix/` sube patch.
 
-3. **Mantenimiento Documental:**
-   - Registrar los cambios en `CHANGELOG.md` bajo el formato *Keep a Changelog*.
-   - Actualizar `README.md` si se añadieron componentes, páginas, Edge Functions, variables o comandos.
-   - Actualizar `docs/STATUS.md` con la versión actual y resumen de fase/pendientes (sin duplicar el changelog detallado).
-   - En ramas `feat/*` que añadan o modifiquen pantallas, flujos, esquema SQL o reglas de negocio, actualizar `docs/SCREENS_GUIDE.md`, `docs/ARCHITECTURE.md` y `docs/BUSINESS_RULES.md` antes de integrar en `develop`.
-   - Revisar `AGENTS.md` en caso de nuevas convenciones de ingeniería o flujo.
+3. **Documentación (en la rama, antes de fusionar):**
+   - `CHANGELOG.md`: nueva sección `[X.Y.Z] - AAAA-MM-DD` con entradas cortas. Mover a `docs/changelog/` la versión que deja de ser «anterior», de modo que solo queden `[Unreleased]`, la actual y la anterior.
+   - `docs/STATUS.md`: versión actual, fecha y pendientes.
+   - `README.md`, `docs/SCREENS_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/BUSINESS_RULES.md` y `AGENTS.md` según `AGENTS.md` §6.
 
-4. **Integración Git (Git Flow):**
-   - Confirmar todos los cambios en la rama feature:
-     ```bash
-     git add -A
-     git commit -m "feat(<modulo>): <descripcion breve de la tarea>"
-     ```
-   - Cambiar a `develop`, sincronizar e integrar con `--no-ff`:
-     ```bash
-     git checkout develop
-     git pull origin develop
-     git merge --no-ff feature/<nombre-descriptivo-kebab-case>
-     git push origin develop
-     ```
-   - Eliminar la rama local (y remota si se publicó):
-     ```bash
-     git branch -d feature/<nombre-descriptivo-kebab-case>
-     ```
+4. **Validación (0 fallos):**
+   ```bash
+   npm test
+   ```
+   ```bash
+   npm run typecheck
+   ```
+   ```bash
+   npm run build
+   ```
 
-5. **Informe Técnico de Entrega:**
-   - Emitir el informe final detallando ramas, archivos, cambios de base de datos/RPCs, pruebas y estado documental.
+5. **Commit en la rama** (añadir los archivos concretos, revisando `git status` antes):
+   ```bash
+   git commit -m "<feat|fix>(<modulo>): <descripcion breve>"
+   ```
+
+6. **Integrar en `develop`:**
+   ```bash
+   git checkout develop
+   git pull origin develop
+   git merge --no-ff <feat|fix>/<nombre>
+   ```
+   ```bash
+   git branch -d <feat|fix>/<nombre>
+   ```
+   ```bash
+   git push origin --delete <feat|fix>/<nombre>
+   ```
+   (El borrado remoto solo si la rama se llegó a publicar.)
+
+7. **Publicar la release en `main`:**
+   ```bash
+   git checkout main
+   git pull origin main
+   git merge --no-ff develop -m "Release vX.Y.Z"
+   git tag -a vX.Y.Z -m "Release vX.Y.Z"
+   git push origin develop main --tags
+   git checkout develop
+   ```
+
+8. **Informe Técnico de entrega** (en la respuesta final):
+   - **Rama:** creada y fusionada, versión y tag publicados.
+   - **Archivos:** modificados / creados.
+   - **Base de datos y Edge Functions:** migraciones aplicadas, funciones desplegadas y cómo revertirlas.
+   - **Pruebas:** resultado de `npm test`, `npm run typecheck` y `npm run build`, y comprobaciones manuales.
+   - **Documentación:** archivos actualizados.

@@ -14,8 +14,8 @@
 | [Reglas de Negocio y Decisiones Funcionales](./docs/BUSINESS_RULES.md) | Fórmulas de reparto, estados del décimo, renuncias y liquidación. |
 | [Arquitectura Técnica y Base de Datos](./docs/ARCHITECTURE.md) | Esquema ER de las tablas, catálogo de RPCs, GS1-128 y Edge Functions. |
 | [Estado del Proyecto y Roadmap](./docs/STATUS.md) | Fases completadas, versión activa y trazabilidad de releases. |
-| [Reglas de Agentes y Git Flow](./AGENTS.md) | Normas de ingeniería, flujo Git estricto y concurrencia multi-agente. |
-| [Historial de Versiones (Changelog)](./CHANGELOG.md) | Registro cronológico detallado de cambios por versión. |
+| [Reglas de Agentes y Git Flow](./AGENTS.md) | Normas de ingeniería, flujo Git estricto, base de datos y seguridad. |
+| [Historial de Versiones (Changelog)](./CHANGELOG.md) | Últimas versiones; el historial completo está archivado en [docs/changelog/](./docs/changelog/). |
 
 ### 🖥️ Acceso Directo al Código por Pantalla / Módulo
 
@@ -57,13 +57,13 @@
   - `node-forge`: procesamiento de certificados X.509 y firmas PKCS#7/PKCS#12 (`.p12` / `.pfx` y retorno AutoFirma).
   - `pdf-lib`: generación íntegra en cliente del Documento Legal de Custodia PDF.
   - Web Crypto API (`SHA-256`): huella criptográfica de la fotografía del anverso del décimo.
-  - Tests unitarios puros con Node.js Test Runner (`node --test --experimental-strip-types`, sin `jsdom`).
+  - Tests unitarios puros con Node.js Test Runner (`node --test --experimental-strip-types`; `jsdom` solo en tests de integración puntuales).
 - **Backend:** Supabase Cloud (`xmdghpyfrblmtjtevtru`):
   - Base de datos PostgreSQL con políticas Row-Level Security (RLS) estrictas.
   - Funciones transaccionales RPC en PL/pgSQL (`SECURITY DEFINER`).
   - Triggers y suscripciones Realtime.
   - Web Push nativo mediante suscripciones VAPID y Edge Functions.
-- **Fuentes de Datos de Lotería:** API pública de resultados (El País / SELAE) y fallback `loteriasapi.com`.
+- **Fuentes de Datos de Lotería:** histórico embebido para sorteos pasados y API pública de El País (`api.elpais.com`) para sorteos en curso, sin proveedor de respaldo.
 
 ---
 
@@ -128,4 +128,4 @@ npm run db:backup
 
 ## 🛡️ Gobernanza y Flujo de Trabajo
 
-Este proyecto implementa **Git Flow estricto** y reglas de gobernanza multi-agente detalladas en [AGENTS.md](AGENTS.md). Toda modificación debe partir de `develop` en ramas `feature/<nombre>` o `fix/<nombre>`.
+Este proyecto implementa **Git Flow estricto** y reglas de gobernanza detalladas en [AGENTS.md](AGENTS.md). Toda modificación debe partir de `develop` en ramas `feat/<nombre>` o `fix/<nombre>`.
