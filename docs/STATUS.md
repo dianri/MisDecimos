@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.15.2` (Producción estable)  
+**Versión actual:** `1.15.3` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.15.2`)  
+**Rama de producción:** `main` (tag `v1.15.3`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -58,7 +58,7 @@
 
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
-- Bundle principal de 1,2 MB: cargar bajo demanda `pdf-lib` y `node-forge`.
 - API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). La lectura de la respuesta está cubierta por tests con los formatos de cada estado; queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
-- `npm run lint` no funciona: ESLint 10 no encuentra configuración (`eslint.config.js`). Crear la configuración o retirar el script.
+- `npm run lint`: 0 errores; quedan 5 avisos `react-hooks/exhaustive-deps` en efectos existentes (revisar uno a uno, añadir dependencias a ciegas puede provocar bucles).
+- El escáner (`vendor-scanner`, 352 KB) se carga al inicio; podría cargarse al abrir la cámara.
 - Opcional: cambiar el secret `VAPID_SUBJECT` de `send-push` a una dirección de `misdecimos.es`.

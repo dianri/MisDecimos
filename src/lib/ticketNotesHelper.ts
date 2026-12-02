@@ -11,9 +11,9 @@ export const MAX_TICKET_NOTES_LENGTH = 2000
 export function normalizeTicketNotes(raw: string): string | null {
   if (!raw) return null
 
-  // eslint-disable-next-line no-control-regex
   const withoutDangerousControlChars = raw
     .replace(/\r\n?/g, '\n')
+    // eslint-disable-next-line no-control-regex -- se eliminan a propósito los caracteres de control
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
 
   const trimmed = withoutDangerousControlChars.trim()

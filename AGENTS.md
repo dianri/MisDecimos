@@ -24,6 +24,7 @@ Este documento define las normas obligatorias de arquitectura, flujo Git, base d
    - `npm test` (Node.js Test Runner con `node --test --experimental-strip-types`) con 0 fallos. Los tests son unitarios y puros; `jsdom` solo se admite en tests de integración puntuales que necesiten DOM (ej. `shareBatchIntegration.test.ts`).
    - `npm run typecheck` con 0 errores.
    - `npm run build` exitoso (incluyendo generación de Service Worker/PWA).
+   - `npm run lint` sin errores (los avisos se revisan, no bloquean).
    - Si hay cambios de base de datos: migraciones aplicadas y registradas en Supabase según la sección 4.
 4. **Integración y cierre de release:**
    - Subir la versión en `package.json` (sección 3) y actualizar la documentación (sección 5) **dentro de la rama**, antes de fusionar.
