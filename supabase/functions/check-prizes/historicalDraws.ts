@@ -1,6 +1,9 @@
+import { NAVIDAD_PEDREA } from "./navidadPedrea.ts"
+
 /**
- * Base de datos oficial y motor de escrutinio para sorteos históricos (2020–2025).
- * Cubre Sorteo Extraordinario de Navidad (22 de diciembre) y Sorteo del Niño (6 de enero).
+ * Base de datos oficial y motor de escrutinio para sorteos históricos.
+ * Navidad (22 de diciembre) 2020–2025 y El Niño (6 de enero) 2020–2026.
+ * Módulo puro: lo usan la Edge Function check-prizes y la app (src/lib/historicalDraws.ts).
  */
 
 export interface HistoricalNavidadDraw {
@@ -67,6 +70,19 @@ export const NAVIDAD_DRAWS: Record<string, HistoricalNavidadDraw> = {
 }
 
 export const EL_NINO_DRAWS: Record<string, HistoricalElNinoDraw> = {
+  '2026-01-06': {
+    // Contrastado con el listado completo verificado con la lista oficial de SELAE
+    // (NumerosLoteriaNavidad, El Niño 2026): las reglas de abajo lo reproducen sin diferencias.
+    first: '06703',
+    second: '45875',
+    third: '32615',
+    fourDigits: ['3682', '1829'],
+    threeDigits: [
+      '367', '643', '156', '325', '511', '058', '457', '510', '861', '640', '400', '887', '392', '248',
+    ],
+    twoDigits: ['27', '54', '37', '44', '94'],
+    reintegros: ['3', '1', '0'],
+  },
   '2025-01-06': {
     first: '78908',
     second: '06766',
@@ -149,10 +165,29 @@ export interface HistoricalEvaluationResult {
   found: boolean
   prizePerDecimoCents: number
   prizeCategory?: string
+  /**
+   * Navidad: false si para ese año no tenemos la lista de la pedrea (2020–2024); el
+   * resultado puede no incluir un premio de 100 € por décimo. El Niño no tiene pedrea.
+   */
+  pedreaIncluded?: boolean
+}
+
+const pedreaCache = new Map<string, Set<string>>()
+
+/** Números de la pedrea de Navidad de un año, o null si no los tenemos. */
+export function getNavidadPedrea(drawDate: string): Set<string> | null {
+  const raw = NAVIDAD_PEDREA[drawDate]
+  if (!raw) return null
+  let set = pedreaCache.get(drawDate)
+  if (!set) {
+    set = new Set(raw.split(/\s+/).filter(Boolean))
+    pedreaCache.set(drawDate, set)
+  }
+  return set
 }
 
 /**
- * Evalúa un número en los sorteos históricos oficiales (2020–2025).
+ * Evalúa un número en los sorteos históricos oficiales (Navidad 2020–2025, El Niño 2020–2026).
  */
 export function evaluateHistoricalDraw(
   drawDate: string,
@@ -161,221 +196,124 @@ export function evaluateHistoricalDraw(
 ): HistoricalEvaluationResult {
   const trimmed = String(ticketNumber ?? '').trim()
   if (!/^\d{1,5}$/.test(trimmed)) {
-    return {
-      found: false,
-      prizePerDecimoCents: 0,
-    }
+    return { found: false, prizePerDecimoCents: 0 }
   }
   const cleanNumber = trimmed.padStart(5, '0')
 
   const isNavidad =
-    drawType === 'NAVIDAD' ||
-    drawDate.endsWith('-12-22') ||
-    Boolean(NAVIDAD_DRAWS[drawDate])
-
+    drawType === 'NAVIDAD' || drawDate.endsWith('-12-22') || Boolean(NAVIDAD_DRAWS[drawDate])
   const isElNino =
-    drawType === 'EL_NINO' ||
-    drawDate.endsWith('-01-06') ||
-    Boolean(EL_NINO_DRAWS[drawDate])
+    drawType === 'EL_NINO' || drawDate.endsWith('-01-06') || Boolean(EL_NINO_DRAWS[drawDate])
 
   if (isNavidad && NAVIDAD_DRAWS[drawDate]) {
-    return evaluateNavidadDraw(cleanNumber, NAVIDAD_DRAWS[drawDate])
+    return evaluateNavidadDraw(cleanNumber, NAVIDAD_DRAWS[drawDate], getNavidadPedrea(drawDate))
   }
-
   if (isElNino && EL_NINO_DRAWS[drawDate]) {
     return evaluateElNinoDraw(cleanNumber, EL_NINO_DRAWS[drawDate])
   }
+  return { found: false, prizePerDecimoCents: 0 }
+}
 
+function finish(
+  totalCents: number,
+  categories: string[],
+  pedreaIncluded: boolean
+): HistoricalEvaluationResult {
   return {
-    found: false,
-    prizePerDecimoCents: 0,
+    found: true,
+    prizePerDecimoCents: totalCents,
+    prizeCategory: totalCents > 0 ? categories.join(' + ') : 'Sin premio',
+    pedreaIncluded,
   }
 }
 
-function evaluateNavidadDraw(
+/**
+ * Lotería de Navidad (importes por décimo de 20 €). Reglas comprobadas contra el listado
+ * completo de 2025 y contra el reparto oficial (14.000.000 € por serie):
+ * - Premios mayores (1.º a 5.º): incompatibles entre sí.
+ * - Aproximaciones (±1 del 1.º, 2.º y 3.º), centenas (1.º, 2.º, 3.º y cada 4.º),
+ *   dos últimas cifras (1.º, 2.º y 3.º), reintegro (última cifra del 1.º) y pedrea son
+ *   acumulables entre sí y con los premios mayores. Un número no cobra la centena ni la
+ *   terminación de su propio premio, y el Gordo no cobra reintegro.
+ */
+export function evaluateNavidadDraw(
   num: string,
-  draw: HistoricalNavidadDraw
+  draw: HistoricalNavidadDraw,
+  pedrea: Set<string> | null = null
 ): HistoricalEvaluationResult {
-  // 1. Premios mayores principales (incompatibles entre sí)
-  if (num === draw.first) {
-    return { found: true, prizePerDecimoCents: 40_000_000, prizeCategory: '1.º Premio (El Gordo)' }
-  }
-  if (num === draw.second) {
-    return { found: true, prizePerDecimoCents: 12_500_000, prizeCategory: '2.º Premio' }
-  }
-  if (num === draw.third) {
-    return { found: true, prizePerDecimoCents: 5_000_000, prizeCategory: '3.º Premio' }
-  }
-  if (draw.fourths.includes(num)) {
-    return { found: true, prizePerDecimoCents: 2_000_000, prizeCategory: '4.º Premio' }
-  }
-  if (draw.fifths.includes(num)) {
-    return { found: true, prizePerDecimoCents: 600_000, prizeCategory: '5.º Premio' }
-  }
-
-  // 2. Aproximaciones (±1)
-  if (num === prevNum(draw.first) || num === nextNum(draw.first)) {
-    return { found: true, prizePerDecimoCents: 200_000, prizeCategory: 'Aproximación 1.º Premio' }
-  }
-  if (num === prevNum(draw.second) || num === nextNum(draw.second)) {
-    return { found: true, prizePerDecimoCents: 125_000, prizeCategory: 'Aproximación 2.º Premio' }
-  }
-  if (num === prevNum(draw.third) || num === nextNum(draw.third)) {
-    return { found: true, prizePerDecimoCents: 96_000, prizeCategory: 'Aproximación 3.º Premio' }
-  }
-
-  // 3. Centenas y Terminaciones (pueden ser acumulables si proceden de bolas distintas)
   let totalCents = 0
   const categories: string[] = []
-
-  // Centenas (primeras 3 cifras iguales)
-  const numCentena = num.slice(0, 3)
-  if (numCentena === draw.first.slice(0, 3)) {
-    totalCents += 10_000
-    categories.push('Centena 1.º Premio')
-  }
-  if (numCentena === draw.second.slice(0, 3)) {
-    totalCents += 10_000
-    categories.push('Centena 2.º Premio')
-  }
-  if (numCentena === draw.third.slice(0, 3)) {
-    totalCents += 10_000
-    categories.push('Centena 3.º Premio')
-  }
-  for (const f of draw.fourths) {
-    if (numCentena === f.slice(0, 3)) {
-      totalCents += 10_000
-      categories.push('Centena 4.º Premio')
-      break
-    }
+  const add = (cents: number, label: string) => {
+    totalCents += cents
+    categories.push(label)
   }
 
-  // Dos últimas cifras
-  const numLast2 = num.slice(-2)
-  let wonLast2First = false
-  if (numLast2 === draw.first.slice(-2)) {
-    totalCents += 10_000
-    categories.push('Dos últimas cifras 1.º Premio')
-    wonLast2First = true
-  }
-  if (numLast2 === draw.second.slice(-2)) {
-    totalCents += 10_000
-    categories.push('Dos últimas cifras 2.º Premio')
-  }
-  if (numLast2 === draw.third.slice(-2)) {
-    totalCents += 10_000
-    categories.push('Dos últimas cifras 3.º Premio')
+  if (num === draw.first) add(40_000_000, '1.º Premio (El Gordo)')
+  else if (num === draw.second) add(12_500_000, '2.º Premio')
+  else if (num === draw.third) add(5_000_000, '3.º Premio')
+  else if (draw.fourths.includes(num)) add(2_000_000, '4.º Premio')
+  else if (draw.fifths.includes(num)) add(600_000, '5.º Premio')
+
+  if (num === prevNum(draw.first) || num === nextNum(draw.first)) add(200_000, 'Aproximación 1.º Premio')
+  if (num === prevNum(draw.second) || num === nextNum(draw.second)) add(125_000, 'Aproximación 2.º Premio')
+  if (num === prevNum(draw.third) || num === nextNum(draw.third)) add(96_000, 'Aproximación 3.º Premio')
+
+  const centena = num.slice(0, 3)
+  if (num !== draw.first && centena === draw.first.slice(0, 3)) add(10_000, 'Centena 1.º Premio')
+  if (num !== draw.second && centena === draw.second.slice(0, 3)) add(10_000, 'Centena 2.º Premio')
+  if (num !== draw.third && centena === draw.third.slice(0, 3)) add(10_000, 'Centena 3.º Premio')
+  for (const fourth of draw.fourths) {
+    if (num !== fourth && centena === fourth.slice(0, 3)) add(10_000, 'Centena 4.º Premio')
   }
 
-  // Reintegro (última cifra igual al 1.º premio)
-  // Según reglamento SELAE, las dos últimas cifras del primer premio ya absorben el reintegro.
-  const numLast1 = num.slice(-1)
-  if (numLast1 === draw.first.slice(-1) && !wonLast2First) {
-    totalCents += 2_000
-    categories.push('Reintegro')
-  }
+  const last2 = num.slice(-2)
+  if (num !== draw.first && last2 === draw.first.slice(-2)) add(10_000, 'Dos últimas cifras 1.º Premio')
+  if (num !== draw.second && last2 === draw.second.slice(-2)) add(10_000, 'Dos últimas cifras 2.º Premio')
+  if (num !== draw.third && last2 === draw.third.slice(-2)) add(10_000, 'Dos últimas cifras 3.º Premio')
 
-  if (totalCents > 0) {
-    return {
-      found: true,
-      prizePerDecimoCents: totalCents,
-      prizeCategory: categories.join(' + '),
-    }
-  }
+  if (num !== draw.first && num.slice(-1) === draw.first.slice(-1)) add(2_000, 'Reintegro')
 
-  return {
-    found: true,
-    prizePerDecimoCents: 0,
-    prizeCategory: 'Sin premio',
-  }
+  if (pedrea?.has(num)) add(10_000, 'Pedrea')
+
+  return finish(totalCents, categories, pedrea !== null)
 }
 
-function evaluateElNinoDraw(
-  num: string,
-  draw: HistoricalElNinoDraw
-): HistoricalEvaluationResult {
-  // 1. Premios mayores principales
-  if (num === draw.first) {
-    return { found: true, prizePerDecimoCents: 20_000_000, prizeCategory: '1.º Premio (El Niño)' }
-  }
-  if (num === draw.second) {
-    return { found: true, prizePerDecimoCents: 7_500_000, prizeCategory: '2.º Premio' }
-  }
-  if (num === draw.third) {
-    return { found: true, prizePerDecimoCents: 2_500_000, prizeCategory: '3.º Premio' }
-  }
-
-  // 2. Aproximaciones (±1)
-  if (num === prevNum(draw.first) || num === nextNum(draw.first)) {
-    return { found: true, prizePerDecimoCents: 120_000, prizeCategory: 'Aproximación 1.º Premio' }
-  }
-  if (num === prevNum(draw.second) || num === nextNum(draw.second)) {
-    return { found: true, prizePerDecimoCents: 61_000, prizeCategory: 'Aproximación 2.º Premio' }
-  }
+/**
+ * Sorteo de El Niño (importes por décimo de 20 €). Reglas comprobadas contra el listado
+ * completo verificado de 2026 (0 diferencias en los 100.000 números):
+ * - Premios mayores (1.º, 2.º y 3.º): no acumulan ningún otro premio.
+ * - El resto acumula todo lo que le corresponda: aproximaciones (±1 del 1.º y 2.º),
+ *   centenas (1.º, 2.º y 3.º), dos últimas cifras del 1.º, tres últimas cifras del 1.º y
+ *   del 2.º, extracciones de 4, 3 y 2 cifras y reintegros.
+ */
+export function evaluateElNinoDraw(num: string, draw: HistoricalElNinoDraw): HistoricalEvaluationResult {
+  if (num === draw.first) return finish(20_000_000, ['1.º Premio (El Niño)'], true)
+  if (num === draw.second) return finish(7_500_000, ['2.º Premio'], true)
+  if (num === draw.third) return finish(2_500_000, ['3.º Premio'], true)
 
   let totalCents = 0
   const categories: string[] = []
-
-  // Centenas (primeras 3 cifras iguales a 1º, 2º o 3º)
-  const numCentena = num.slice(0, 3)
-  if (numCentena === draw.first.slice(0, 3)) {
-    totalCents += 10_000
-    categories.push('Centena 1.º Premio')
-  }
-  if (numCentena === draw.second.slice(0, 3)) {
-    totalCents += 10_000
-    categories.push('Centena 2.º Premio')
-  }
-  if (numCentena === draw.third.slice(0, 3)) {
-    totalCents += 10_000
-    categories.push('Centena 3.º Premio')
+  const add = (cents: number, label: string) => {
+    totalCents += cents
+    categories.push(label)
   }
 
-  // Extracciones de terminaciones
-  let matchedTermination = false
+  if (num === prevNum(draw.first) || num === nextNum(draw.first)) add(120_000, 'Aproximación 1.º Premio')
+  if (num === prevNum(draw.second) || num === nextNum(draw.second)) add(61_000, 'Aproximación 2.º Premio')
 
-  // Extracciones de 4 cifras (350 €)
-  const numLast4 = num.slice(-4)
-  if (draw.fourDigits.includes(numLast4)) {
-    totalCents += 35_000
-    categories.push('Terminación 4 cifras')
-    matchedTermination = true
-  }
+  const centena = num.slice(0, 3)
+  if (centena === draw.first.slice(0, 3)) add(10_000, 'Centena 1.º Premio')
+  if (centena === draw.second.slice(0, 3)) add(10_000, 'Centena 2.º Premio')
+  if (centena === draw.third.slice(0, 3)) add(10_000, 'Centena 3.º Premio')
 
-  // Extracciones de 3 cifras (100 €)
-  const numLast3 = num.slice(-3)
-  if (!matchedTermination && draw.threeDigits.includes(numLast3)) {
-    totalCents += 10_000
-    categories.push('Terminación 3 cifras')
-    matchedTermination = true
-  }
+  if (num.slice(-2) === draw.first.slice(-2)) add(10_000, 'Dos últimas cifras 1.º Premio')
+  if (num.slice(-3) === draw.first.slice(-3)) add(10_000, 'Tres últimas cifras 1.º Premio')
+  if (num.slice(-3) === draw.second.slice(-3)) add(10_000, 'Tres últimas cifras 2.º Premio')
 
-  // Extracciones de 2 cifras (40 €)
-  const numLast2 = num.slice(-2)
-  if (!matchedTermination && draw.twoDigits.includes(numLast2)) {
-    totalCents += 4_000
-    categories.push('Terminación 2 cifras')
-    matchedTermination = true
-  }
+  for (const x of draw.fourDigits) if (num.slice(-4) === x) add(35_000, 'Terminación 4 cifras')
+  for (const x of draw.threeDigits) if (num.slice(-3) === x) add(10_000, 'Terminación 3 cifras')
+  for (const x of draw.twoDigits) if (num.slice(-2) === x) add(4_000, 'Terminación 2 cifras')
+  for (const x of draw.reintegros) if (num.slice(-1) === x) add(2_000, 'Reintegro')
 
-  // Reintegros (20 €)
-  const numLast1 = num.slice(-1)
-  if (!matchedTermination && draw.reintegros.includes(numLast1)) {
-    totalCents += 2_000
-    categories.push('Reintegro')
-  }
-
-  if (totalCents > 0) {
-    return {
-      found: true,
-      prizePerDecimoCents: totalCents,
-      prizeCategory: categories.join(' + '),
-    }
-  }
-
-  return {
-    found: true,
-    prizePerDecimoCents: 0,
-    prizeCategory: 'Sin premio',
-  }
+  return finish(totalCents, categories, true)
 }

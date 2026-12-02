@@ -179,3 +179,22 @@ test('hasThirdPartyParticipations - ignora cuota del propietario y participacion
     true
   )
 })
+
+test('formatQuickPrizeCheckToast - sin fuentes remite al detalle del décimo (enlaces RTVE / El Mundo)', () => {
+  const toast = formatQuickPrizeCheckToast(
+    {
+      ok: false,
+      success: false,
+      code: 'SOURCES_UNAVAILABLE',
+      message: 'mensaje del servidor',
+      prizeAmountCents: 0,
+      formattedPrize: '0,00 €',
+      checkSource: 'none',
+      listStatus: 'sin_sorteo',
+      checkedAt: '2026-12-22T10:00:00.000Z',
+    },
+    '22/12/2026'
+  )
+  assert.equal(toast.type, 'warning')
+  assert.match(toast.text, /Abre el décimo/)
+})

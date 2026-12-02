@@ -156,6 +156,13 @@ export function formatQuickPrizeCheckToast(
   res: CheckPrizeResult,
   shortDate: string
 ): { type: 'success' | 'warning'; text: string } {
+  if (res.ok === false && res.code === 'SOURCES_UNAVAILABLE') {
+    return {
+      type: 'warning',
+      text: 'No hemos podido obtener los resultados. Abre el décimo para comprobarlo en RTVE o El Mundo.',
+    }
+  }
+
   if (res.ok === false) {
     return {
       type: 'warning',

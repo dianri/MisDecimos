@@ -6,7 +6,9 @@ import {
   evaluateElNinoDraw,
   prevNum,
   nextNum,
+  getNavidadPedrea,
 } from '../historicalDraws.ts'
+import { EL_NINO_2026_SAMPLES, NAVIDAD_2025_SAMPLES } from '../__fixtures__/realDrawSamples.ts'
 import { HISTORICAL_TICKETS_FIXTURES } from '../__fixtures__/historicalTickets.ts'
 
 test('Navidad 2025 - El Gordo (79432) otorga 400.000 € por décimo', () => {
@@ -27,13 +29,13 @@ test('Navidad 2025 - Segundo premio (70048) otorga 125.000 € por décimo', () 
   assert.equal(res.prizeCategory, '2.º Premio')
 })
 
-test('Navidad 2025 - Aproximación al 1.º premio (79431) otorga 2.000 €', () => {
+test('Navidad 2025 - Aproximación al 1.º premio (79431) acumula la centena: 2.100 €', () => {
   const fixture = HISTORICAL_TICKETS_FIXTURES.NAVIDAD_2025_APROXIMACION
   const res = evaluateHistoricalDraw(fixture.drawDate, fixture.drawType, fixture.number)
 
   assert.equal(res.found, true)
-  assert.equal(res.prizePerDecimoCents, 200_000)
-  assert.equal(res.prizeCategory, 'Aproximación 1.º Premio')
+  assert.equal(res.prizePerDecimoCents, 210_000)
+  assert.equal(res.prizeCategory, 'Aproximación 1.º Premio + Centena 1.º Premio')
 })
 
 test('Navidad 2025 - Centena del 1.º premio (79400) otorga 100 €', () => {
@@ -45,13 +47,14 @@ test('Navidad 2025 - Centena del 1.º premio (79400) otorga 100 €', () => {
   assert.ok(res.prizeCategory?.includes('Centena 1.º Premio'))
 })
 
-test('Navidad 2025 - Dos últimas cifras del 1.º premio (11132) otorga 100 €', () => {
+test('Navidad 2025 - 11132: dos últimas cifras del 1.º + reintegro + pedrea = 220 €', () => {
   const fixture = HISTORICAL_TICKETS_FIXTURES.NAVIDAD_2025_DOS_ULTIMAS
   const res = evaluateHistoricalDraw(fixture.drawDate, fixture.drawType, fixture.number)
 
   assert.equal(res.found, true)
-  assert.equal(res.prizePerDecimoCents, 10_000)
-  assert.ok(res.prizeCategory?.includes('Dos últimas cifras 1.º Premio'))
+  assert.equal(res.prizePerDecimoCents, 22_000)
+  assert.equal(res.prizeCategory, 'Dos últimas cifras 1.º Premio + Reintegro + Pedrea')
+  assert.equal(res.pedreaIncluded, true)
 })
 
 test('Navidad 2025 - Reintegro (00002) otorga 20 €', () => {
@@ -130,17 +133,25 @@ test('Aproximaciones circulares en extremos (00000 <-> 99999)', () => {
   const res00001 = evaluateNavidadDraw('00001', drawExtremeFirst)
   assert.equal(res99999.prizePerDecimoCents, 200_000)
   assert.equal(res99999.prizeCategory, 'Aproximación 1.º Premio')
-  assert.equal(res00001.prizePerDecimoCents, 200_000)
-  assert.equal(res00001.prizeCategory, 'Aproximación 1.º Premio')
+  // 00001 también está en la centena del 1.º (000xx): acumula 100 €
+  assert.equal(res00001.prizePerDecimoCents, 210_000)
+  assert.equal(res00001.prizeCategory, 'Aproximación 1.º Premio + Centena 1.º Premio')
 
   const drawExtremeSecond = { ...drawZero, first: '30000', second: '99999' }
   const res99998 = evaluateNavidadDraw('99998', drawExtremeSecond)
   const res00000 = evaluateNavidadDraw('00000', drawExtremeSecond)
-  assert.equal(res99998.prizePerDecimoCents, 125_000)
-  assert.equal(res99998.prizeCategory, 'Aproximación 2.º Premio')
-  assert.equal(res00000.prizePerDecimoCents, 125_000)
-  assert.equal(res00000.prizeCategory, 'Aproximación 2.º Premio')
-  assert.equal(approxZeroPrev.prizePerDecimoCents, 12_500_000)
+  // 99998 está en la centena del 2.º (999xx): acumula 100 €
+  assert.equal(res99998.prizePerDecimoCents, 135_000)
+  assert.equal(res99998.prizeCategory, 'Aproximación 2.º Premio + Centena 2.º Premio')
+  // 00000 termina en 00 como el 1.º (30000) y el 3.º (50000), y en 0 como el 1.º:
+  // acumula 2 × dos últimas cifras (200 €) y reintegro (20 €)
+  assert.equal(res00000.prizePerDecimoCents, 147_000)
+  assert.equal(
+    res00000.prizeCategory,
+    'Aproximación 2.º Premio + Dos últimas cifras 1.º Premio + Dos últimas cifras 3.º Premio + Reintegro'
+  )
+  // 99999 es el 2.º premio y además anterior al 1.º (00000): cobra también la aproximación
+  assert.equal(approxZeroPrev.prizePerDecimoCents, 12_500_000 + 200_000)
 })
 
 test('Normalización de entradas atípicas (espacios, >5 dígitos, cadena vacía)', () => {
@@ -170,13 +181,13 @@ test('Acumulación válida vs absorción de reintegro en Navidad y no solapamien
   assert.ok(accumulated.prizeCategory?.includes('Centena 1.º Premio'))
   assert.ok(accumulated.prizeCategory?.includes('Dos últimas cifras 2.º Premio'))
 
-  // Navidad 2025: 11132 coincide en 2 últimas cifras del Gordo (32) -> 100 €, absorbe el reintegro de 20 € (NO 120 €)
-  const absorbed = evaluateHistoricalDraw('2025-12-22', 'NAVIDAD', '11132')
-  assert.equal(absorbed.found, true)
-  assert.equal(absorbed.prizePerDecimoCents, 10_000)
-  assert.equal(absorbed.prizeCategory, 'Dos últimas cifras 1.º Premio')
+  // Navidad 2025: 00032 coincide en las 2 últimas cifras del Gordo (32) y en la última (2):
+  // las dos últimas cifras (100 €) y el reintegro (20 €) se acumulan = 120 € (dato de RTVE)
+  const accumulatedReintegro = evaluateHistoricalDraw('2025-12-22', 'NAVIDAD', '00032')
+  assert.equal(accumulatedReintegro.prizePerDecimoCents, 12_000)
+  assert.equal(accumulatedReintegro.prizeCategory, 'Dos últimas cifras 1.º Premio + Reintegro')
 
-  // El Niño: extracciones de 4 y 2 cifras no se solapan ni duplican premio
+  // El Niño: las extracciones son acumulables (comprobado con 3 cifras + reintegro en 2026)
   const syntheticNino = {
     first: '78908',
     second: '06766',
@@ -188,6 +199,44 @@ test('Acumulación válida vs absorción de reintegro en Navidad y no solapamien
   }
   const ninoOverlap = evaluateElNinoDraw('01234', syntheticNino)
   assert.equal(ninoOverlap.found, true)
-  assert.equal(ninoOverlap.prizePerDecimoCents, 35_000)
-  assert.equal(ninoOverlap.prizeCategory, 'Terminación 4 cifras')
+  assert.equal(ninoOverlap.prizePerDecimoCents, 35_000 + 10_000 + 4_000 + 2_000)
+  assert.equal(
+    ninoOverlap.prizeCategory,
+    'Terminación 4 cifras + Terminación 3 cifras + Terminación 2 cifras + Reintegro'
+  )
+})
+
+test('Conformidad con listados reales - Navidad 2025 (RTVE) y El Niño 2026 (verificado con SELAE)', () => {
+  for (const [num, cents] of NAVIDAD_2025_SAMPLES) {
+    assert.equal(
+      evaluateHistoricalDraw('2025-12-22', 'NAVIDAD', num).prizePerDecimoCents,
+      cents,
+      `Navidad 2025 ${num}`
+    )
+  }
+  for (const [num, cents] of EL_NINO_2026_SAMPLES) {
+    assert.equal(
+      evaluateHistoricalDraw('2026-01-06', 'EL_NINO', num).prizePerDecimoCents,
+      cents,
+      `El Niño 2026 ${num}`
+    )
+  }
+})
+
+test('Pedrea - incluida en Navidad 2025 (1.791 números) y avisada como no incluida en 2020–2024', () => {
+  assert.equal(getNavidadPedrea('2025-12-22')?.size, 1791)
+  assert.equal(evaluateHistoricalDraw('2025-12-22', 'NAVIDAD', '12345').pedreaIncluded, true)
+  for (const year of [2020, 2021, 2022, 2023, 2024]) {
+    const res = evaluateHistoricalDraw(`${year}-12-22`, 'NAVIDAD', '12345')
+    assert.equal(res.found, true)
+    assert.equal(res.pedreaIncluded, false, `Navidad ${year}`)
+  }
+  // El Niño no tiene pedrea
+  assert.equal(evaluateHistoricalDraw('2026-01-06', 'EL_NINO', '12345').pedreaIncluded, true)
+})
+
+test('El Niño 2026 - premios mayores sin acumulación', () => {
+  assert.equal(evaluateHistoricalDraw('2026-01-06', 'EL_NINO', '06703').prizePerDecimoCents, 20_000_000)
+  assert.equal(evaluateHistoricalDraw('2026-01-06', 'EL_NINO', '45875').prizePerDecimoCents, 7_500_000)
+  assert.equal(evaluateHistoricalDraw('2026-01-06', 'EL_NINO', '32615').prizePerDecimoCents, 2_500_000)
 })
