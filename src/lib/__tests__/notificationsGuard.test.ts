@@ -61,3 +61,11 @@ test('writeGuard - el cliente no modifica décimos ni crea o borra participacion
   }
   assert.deepEqual(offenders, [], 'Estas escrituras las protege el servidor (AGENTS.md §5)')
 })
+
+test('migraciones de seguridad - cada migración nueva incluye su bloque ROLLBACK (AGENTS.md §4.6)', () => {
+  const dir = resolve(ROOT_DIR, 'supabase/migrations')
+  const missing = readdirSync(dir)
+    .filter((f) => f.endsWith('.sql') && f >= '20261202')
+    .filter((f) => !readFileSync(join(dir, f), 'utf8').includes('-- ROLLBACK:'))
+  assert.deepEqual(missing, [])
+})
