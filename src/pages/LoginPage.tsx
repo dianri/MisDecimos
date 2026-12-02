@@ -12,6 +12,35 @@ import {
   getLocalAcceptedTermsVersion,
   saveLocalAcceptedTermsVersion,
 } from '../lib/termsAndConditions'
+import {
+  buildOAuthRedirectTo,
+  parseOAuthReturnError,
+  shouldShowGoogleSignIn,
+  stripOAuthErrorParams,
+} from '../lib/oauthHelper'
+import { LEGAL_PATHS } from '../lib/legalPages'
+
+/** Logotipo oficial multicolor de Google («G»). */
+const GoogleLogo: React.FC = () => (
+  <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden="true">
+    <path
+      fill="#EA4335"
+      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+    />
+    <path
+      fill="#4285F4"
+      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+    />
+    <path
+      fill="#34A853"
+      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+    />
+  </svg>
+)
 
 export const LoginPage: React.FC = () => {
   const [step, setStep] = useState<'email' | 'otp'>('email')
@@ -25,6 +54,7 @@ export const LoginPage: React.FC = () => {
     () => getLocalAcceptedTermsVersion() === CURRENT_TERMS_VERSION
   )
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
 
   const otpInputsRef = useRef<(HTMLInputElement | null)[]>([])
   const {
@@ -34,6 +64,50 @@ export const LoginPage: React.FC = () => {
     isInstructionModalOpen,
     closeInstructionsModal,
   } = usePwaInstall()
+
+  // Botón de Google oculto en la app instalada en iPhone/iPad (la sesión se quedaría en Safari)
+  const showGoogleSignIn =
+    typeof navigator !== 'undefined' &&
+    shouldShowGoogleSignIn({
+      userAgent: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+      isStandalone,
+    })
+
+  // Vuelta de Google con error (cancelado o fallo): mensaje en español y URL limpia
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const message = parseOAuthReturnError(window.location)
+    if (!message) return
+    setErrorMsg(message)
+    window.history.replaceState(window.history.state, '', stripOAuthErrorParams(window.location))
+  }, [])
+
+  // Manejador: Continuar con Google (vuelve a la misma ruta, p. ej. un enlace de invitación)
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null)
+    setSuccessMsg(null)
+    if (!acceptedTerms) {
+      setErrorMsg('Debes leer y aceptar los Términos y Condiciones de uso para continuar.')
+      return
+    }
+    try {
+      setIsGoogleLoading(true)
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: buildOAuthRedirectTo(window.location),
+          queryParams: { prompt: 'select_account' },
+        },
+      })
+      if (error) throw error
+      // El navegador sale hacia Google; se mantiene el estado de carga hasta entonces
+    } catch (err: unknown) {
+      console.error('Error al iniciar sesión con Google:', err)
+      setErrorMsg('No se ha podido abrir el acceso con Google. Inténtalo de nuevo o entra con el código por correo.')
+      setIsGoogleLoading(false)
+    }
+  }
 
   // Temporizador de reenvío de 60 segundos
   useEffect(() => {
@@ -283,6 +357,37 @@ export const LoginPage: React.FC = () => {
                 </>
               )}
             </button>
+
+            {showGoogleSignIn && (
+              <>
+                <div className="flex items-center gap-3" aria-hidden="true">
+                  <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+                  <span className="text-[11px] font-medium text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50">
+                    o continúa con
+                  </span>
+                  <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleGoogleSignIn()}
+                  disabled={isGoogleLoading || isLoading}
+                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-[#F5F5F7] dark:hover:bg-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
+                >
+                  {isGoogleLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Redirigiendo a Google...</span>
+                    </>
+                  ) : (
+                    <>
+                      <GoogleLogo />
+                      <span>Continuar con Google</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
           </form>
         ) : (
           /* Paso 2: Código OTP de 6 dígitos */
@@ -368,6 +473,15 @@ export const LoginPage: React.FC = () => {
 
       <p className="mt-4 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center max-w-xs">
         Mis Décimos · Plataforma segura PWA de reparto de Lotería
+      </p>
+      <p className="mt-1.5 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center">
+        <a href={LEGAL_PATHS.privacidad} className="underline hover:text-[#3A5245] dark:hover:text-[#C5A880]">
+          Privacidad
+        </a>
+        {' · '}
+        <a href={LEGAL_PATHS.terminos} className="underline hover:text-[#3A5245] dark:hover:text-[#C5A880]">
+          Términos
+        </a>
       </p>
 
       <PwaInstallBanner

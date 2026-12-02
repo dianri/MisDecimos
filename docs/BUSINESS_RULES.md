@@ -216,3 +216,9 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 - **Dominio oficial:** `https://www.misdecimos.es`. Los enlaces de invitación (`/invite/<token>`) y el mensaje para compartir la app se generan siempre con ese dominio (o con el origen desde el que se usa la app). Los enlaces antiguos de `misdecimos.dianrie.com` siguen siendo válidos: el escáner los reconoce y el dominio anterior redirige al nuevo conservando la ruta.
 - **Datos ligados al dominio:** la sesión, el bloqueo con huella y código de 4 dígitos, la suscripción a avisos push y la app instalada se guardan por dominio en el dispositivo. Al cambiar de dominio, el usuario inicia sesión de nuevo y vuelve a activar huella, código y avisos. Los décimos, participaciones y notificaciones viven en el servidor y no se pierden.
 - **Huella:** la llave de acceso se registra para `misdecimos.es`, por lo que sirve tanto con `www` como sin él.
+
+## 12. Métodos de Acceso y Textos Legales
+
+- **Métodos de acceso:** código de 6 dígitos por correo y **Continuar con Google**. Ambos exigen aceptar los Términos y Condiciones vigentes. Una misma persona con el mismo correo es un único usuario aunque use los dos métodos. El bloqueo con huella o código de 4 dígitos es una protección local adicional, no un método de acceso.
+- **Google en la app instalada de iPhone:** no se ofrece (la sesión se quedaría en Safari); se usa el código por correo.
+- **Textos legales públicos:** `/privacidad` (Política de Privacidad, contacto `privacidad@misdecimos.es`) y `/terminos` (los mismos Términos que se aceptan al entrar).

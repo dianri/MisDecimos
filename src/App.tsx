@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { LoginPage } from './pages/LoginPage'
+import { LegalPage } from './pages/LegalPage'
+import { getLegalPageFromPath } from './lib/legalPages'
 import { AppShell } from './components/layout/AppShell'
 import { BiometricLockScreen } from './components/auth/BiometricLockScreen'
 import { registerVisibilitySessionRefresh } from './lib/sessionManager'
@@ -90,6 +92,12 @@ const AppContent: React.FC = () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [session, user, biometricConfig, isUnlockedInSession])
+
+  // Páginas legales públicas (/privacidad, /terminos): visibles con y sin sesión
+  const legalPage = typeof window !== 'undefined' ? getLegalPageFromPath(window.location.pathname) : null
+  if (legalPage) {
+    return <LegalPage kind={legalPage} />
+  }
 
   if (isLoading) {
     return (
