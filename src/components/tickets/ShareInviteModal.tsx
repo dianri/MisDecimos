@@ -10,6 +10,7 @@ import {
 } from '../../lib/shareHelper'
 import { findNextPendingInviteIndex, type ShareableInviteItem } from '../../lib/shareBatchHelper'
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
+import { APP_PUBLIC_ORIGIN } from '../../lib/appDomain'
 
 export interface ShareInviteModalProps {
   isOpen: boolean
@@ -68,7 +69,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   const allShared = isBatchMode && effectiveInvites.every((item) => sharedIds.has(item.id))
 
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://misdecimos.dianrie.com'
+    typeof window !== 'undefined' ? window.location.origin : APP_PUBLIC_ORIGIN
   const shareUrl = buildInviteShareUrl(activeInvite.invite_token, origin)
 
   const messageText = buildWhatsAppShareMessage({

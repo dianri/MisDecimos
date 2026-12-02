@@ -240,7 +240,7 @@ flowchart TD
   - **Reparto a Partes Iguales:** Entre N personas (ej. 2, 3, 4, 5 cotitulares), aplicando el algoritmo de absorción de redondeo en el custodio para garantizar suma exacta del 100,00%. Genera una bolsa de invitaciones pendientes con un código único de 6 dígitos y enlace para cada cotitular.
   - **Reparto Manual:** Especificando porcentaje (%) o importe en euros (€), con preconfiguración al 20%.
 - Al guardar, abre [`ShareInviteModal.tsx`](../src/components/tickets/ShareInviteModal.tsx), que genera:
-  - Enlace web directo `https://misdecimos.dianrie.com/invite/<token>`
+  - Enlace web directo `https://www.misdecimos.es/invite/<token>`
   - Código numérico de 6 dígitos (`short_code`)
   - Código QR dinámico generado con `qrcode.react`
   - Botón directo para compartir el mensaje oficial por **WhatsApp** y Web Share API:

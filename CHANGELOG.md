@@ -9,6 +9,19 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-02
+
+### Changed
+- **Nuevo dominio de producción `https://www.misdecimos.es`** (`misdecimos.es` redirige a `www`). Los enlaces de invitación, el mensaje para compartir la app, el manifiesto PWA y los metadatos para vistas previas (Open Graph) usan el nuevo dominio. Los enlaces antiguos de `misdecimos.dianrie.com` siguen funcionando porque ese dominio redirige al nuevo.
+- **Huella ligada a `misdecimos.es`:** la llave de acceso sirve en el dominio con y sin `www`. Quien la tuviera activada en el dominio anterior debe volver a activarla (también el código de 4 dígitos y los avisos, que se guardan por dominio).
+- **Correos de acceso desde `noreply@misdecimos.es`** (configuración de Supabase Auth y Resend).
+
+### Security
+- **Cabeceras de seguridad** en todas las rutas: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` (cámara solo para la propia app).
+
+### Added
+- `robots.txt` y enlace canónico.
+
 ## [1.14.3] - 2026-12-02
 
 ### Security
@@ -20,8 +33,3 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **«Marcar cobrado» pide confirmación** antes de aplicarse.
 - **Alertas de décimos eliminados:** se marcan como «Décimo eliminado · Sin acceso» y las solicitudes de renuncia ya resueltas dejan de mostrar «Aceptar / Rechazar».
 - **Erratas:** «2 Invitaciónes» y «cancelar todas las 1 invitaciones pendientes».
-
-## [1.14.2] - 2026-12-02
-
-### Fixed
-- **Mensaje para Android sin servicio de llaves activo (`NotReadableError`):** en lugar del error genérico, explica cómo solucionarlo: en Ajustes, buscar «autocompletado» o «servicio preferido» y elegir Google o el gestor instalado (por ejemplo, Bitwarden con el autocompletado activado). Ocurre, por ejemplo, tras desinstalar un gestor o migrar apps desde otro móvil.

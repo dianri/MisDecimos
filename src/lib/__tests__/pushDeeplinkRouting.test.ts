@@ -31,7 +31,7 @@ test('parseRouteFromPath - handles trailing slashes, query parameters and hashes
 })
 
 test('parseRouteFromPath - handles absolute URLs with host and domain', () => {
-  const result = parseRouteFromPath('https://misdecimos.dianrie.com/billetes/abc-777?utm_source=push')
+  const result = parseRouteFromPath('https://www.misdecimos.es/billetes/abc-777?utm_source=push')
   assert.equal(result.tab, 'billetes')
   assert.equal(result.ticketId, 'abc-777')
 })

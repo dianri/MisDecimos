@@ -1,10 +1,11 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.14.3` (Producción estable)  
+**Versión actual:** `1.15.0` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.14.3`)  
+**Rama de producción:** `main` (tag `v1.15.0`)  
 **Rama de desarrollo:** `develop`  
-**Backend Supabase:** `xmdghpyfrblmtjtevtru`
+**Backend Supabase:** `xmdghpyfrblmtjtevtru`  
+**Dominio de producción:** `https://www.misdecimos.es`
 
 > Historial detallado: [CHANGELOG.md](../CHANGELOG.md) (versiones recientes) y [docs/changelog/](./changelog/) (archivo).
 
@@ -30,6 +31,16 @@
 - [x] **Fase 9 (v1.13) — Seguridad de notificaciones y avisos de comprobación:** `send-push` protegida con secreto, importe de premio fijado solo por el servidor, política de notificaciones cerrada y avisos de comprobación con y sin premio solo cuando cambia el resultado.
 - [x] **Fase 10 (v1.14) — Bloqueo fiable en Android:** código de 4 dígitos de respaldo con límite de intentos, modo solo código y huella compatible con Bitwarden (llaves descubribles, sin `allowCredentials`).
 - [x] **Fase 11 (v1.14.3) — Integridad de datos:** escrituras directas protegidas en décimos, participaciones e invitaciones; cobro del depositario auditado; reparto en céntimos exacto.
+- [x] **Fase 12 (v1.15) — Dominio propio:** migración a `www.misdecimos.es` (DNS en Cloudflare, correo con Resend), huella ligada a `misdecimos.es` y cabeceras de seguridad.
+
+---
+
+## 🌐 Dominio e infraestructura
+
+- **Dominio:** `misdecimos.es`, registrado en **DonDominio** (dondominio.com) con **renovación automática activada**. La gestión DNS está delegada en **Cloudflare** (plan Free, registros en modo «DNS only», sin proxy).
+- **Web:** Vercel (equipo DIANRIE, proyecto `misdecimos`). Dominio principal `www.misdecimos.es`; `misdecimos.es` redirige con 308 a `www`. El dominio anterior `misdecimos.dianrie.com` se redirige al nuevo (los usuarios previos eran de pruebas).
+- **Correo:** Resend (región eu-west-1) con el dominio `misdecimos.es` verificado (DKIM y SPF). Supabase Auth envía por SMTP desde `noreply@misdecimos.es`; la Site URL y las Redirect URLs apuntan al nuevo dominio.
+- **Llaves de acceso (WebAuthn):** `rpId = misdecimos.es`, válido en el apex y en `www`.
 
 ---
 
@@ -50,3 +61,6 @@
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
 - Bundle principal de 1,2 MB: cargar bajo demanda `pdf-lib` y `node-forge`.
 - Comprobar de extremo a extremo la consulta a la API de El País antes del sorteo del 22-12-2026.
+- `npm run lint` no funciona: ESLint 10 no encuentra configuración (`eslint.config.js`). Crear la configuración o retirar el script.
+- Añadir un registro DMARC (`_dmarc.misdecimos.es`) en Cloudflare para mejorar la entrega de correos.
+- Opcional: cambiar el secret `VAPID_SUBJECT` de `send-push` a una dirección de `misdecimos.es`.

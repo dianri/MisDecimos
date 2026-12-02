@@ -206,3 +206,9 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
      - **Regla de No-Solapamiento de Terminaciones:** Los premios mayores tienen prioridad absoluta sobre terminaciones. Las extracciones de 4, 3, 2 cifras y reintegros se evalúan por sufijo de mayor a menor sin acumulación sobre el mismo sufijo.
 - **Persistencia Transaccional y Confirmación 0 €:**
   - Para billetes históricos no premiados (0 €), el sistema registra el billete como `VALIDADO` con fuente `historico_oficial` y muestra confirmación nítida sin banners de error.
+
+## 11. Dominio, Enlaces y Datos Locales del Dispositivo
+
+- **Dominio oficial:** `https://www.misdecimos.es`. Los enlaces de invitación (`/invite/<token>`) y el mensaje para compartir la app se generan siempre con ese dominio (o con el origen desde el que se usa la app). Los enlaces antiguos de `misdecimos.dianrie.com` siguen siendo válidos: el escáner los reconoce y el dominio anterior redirige al nuevo conservando la ruta.
+- **Datos ligados al dominio:** la sesión, el bloqueo con huella y código de 4 dígitos, la suscripción a avisos push y la app instalada se guardan por dominio en el dispositivo. Al cambiar de dominio, el usuario inicia sesión de nuevo y vuelve a activar huella, código y avisos. Los décimos, participaciones y notificaciones viven en el servidor y no se pierden.
+- **Huella:** la llave de acceso se registra para `misdecimos.es`, por lo que sirve tanto con `www` como sin él.

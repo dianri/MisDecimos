@@ -45,8 +45,8 @@ test('vite.config.ts - configura navigateFallback y navigateFallbackDenylist en 
 })
 
 test('buildInviteShareUrl - genera URL válida coincidente con las rutas de invitación de la app', () => {
-  const url = buildInviteShareUrl('abc-token_123', 'https://misdecimos.dianrie.com/')
-  assert.equal(url, 'https://misdecimos.dianrie.com/invite/abc-token_123')
+  const url = buildInviteShareUrl('abc-token_123', 'https://www.misdecimos.es/')
+  assert.equal(url, 'https://www.misdecimos.es/invite/abc-token_123')
 
   const inviteRegex = /\/(?:invite|reclamar|invitacion|claim)\/([a-zA-Z0-9_-]+)/
   const match = new URL(url).pathname.match(inviteRegex)
@@ -55,7 +55,7 @@ test('buildInviteShareUrl - genera URL válida coincidente con las rutas de invi
   // Fallback de origen por defecto
   assert.equal(
     buildInviteShareUrl('xyz999'),
-    'https://misdecimos.dianrie.com/invite/xyz999'
+    'https://www.misdecimos.es/invite/xyz999'
   )
 })
 

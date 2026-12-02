@@ -183,14 +183,14 @@ test('read/write/clearBiometricLockConfig - gestiona preferencias por usuario en
 })
 
 test('buildVerifyCredentialOptions - no restringe la llave (sin allowCredentials ni transports internal) para que Android consulte a Bitwarden', () => {
-  const options = buildVerifyCredentialOptions(undefined, 'misdecimos.dianrie.com')
+  const options = buildVerifyCredentialOptions(undefined, 'www.misdecimos.es')
   const publicKey = options.publicKey
 
   assert.ok(publicKey)
   assert.equal('allowCredentials' in publicKey, false)
   assert.equal(JSON.stringify(publicKey).includes('internal'), false)
   assert.equal(publicKey.userVerification, 'required')
-  assert.equal(publicKey.rpId, 'misdecimos.dianrie.com')
+  assert.equal(publicKey.rpId, 'misdecimos.es')
   assert.equal(publicKey.timeout, 60_000)
   assert.ok(publicKey.challenge instanceof Uint8Array && publicKey.challenge.length === 32)
 })
@@ -203,7 +203,7 @@ test('buildVerifyCredentialOptions - omite rpId en localhost y propaga la señal
 })
 
 test('buildRegisterCredentialOptions - exige llave descubrible (residentKey required)', () => {
-  const opts = buildRegisterCredentialOptions('u1', 'Dian', 'misdecimos.dianrie.com')
+  const opts = buildRegisterCredentialOptions('u1', 'Dian', 'www.misdecimos.es')
   assert.equal(opts.publicKey?.authenticatorSelection?.residentKey, 'required')
   assert.equal(opts.publicKey?.authenticatorSelection?.requireResidentKey, true)
 })
@@ -235,8 +235,15 @@ test('buildRegisterCredentialOptions - omite rp.id en localhost y lo incluye en 
   assert.equal(localOpts.publicKey?.authenticatorSelection?.authenticatorAttachment, 'platform')
   assert.equal(localOpts.publicKey?.authenticatorSelection?.userVerification, 'required')
 
-  const prodOpts = buildRegisterCredentialOptions('u1', 'Dian', 'misdecimos.dianrie.com')
-  assert.equal(prodOpts.publicKey?.rp.id, 'misdecimos.dianrie.com')
+  // En producción el rp.id es el dominio registrable: la misma llave vale en el apex y en www
+  const wwwOpts = buildRegisterCredentialOptions('u1', 'Dian', 'www.misdecimos.es')
+  assert.equal(wwwOpts.publicKey?.rp.id, 'misdecimos.es')
+  const apexOpts = buildRegisterCredentialOptions('u1', 'Dian', 'misdecimos.es')
+  assert.equal(apexOpts.publicKey?.rp.id, 'misdecimos.es')
+
+  // Otros hosts (previews de Vercel) usan su propio hostname
+  const previewOpts = buildRegisterCredentialOptions('u1', 'Dian', 'misdecimos-git-develop-dianrie.vercel.app')
+  assert.equal(previewOpts.publicKey?.rp.id, 'misdecimos-git-develop-dianrie.vercel.app')
 })
 
 test('mapWebAuthnErrorMessage e isWebAuthnNotAllowedError - traducen errores nativos WebAuthn', () => {
