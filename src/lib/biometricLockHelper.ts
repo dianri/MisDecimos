@@ -1,11 +1,14 @@
 export const BIOMETRIC_LOCK_STORAGE_PREFIX = 'misdecimos_biometric_lock_'
 export const BIOMETRIC_LOCK_DEFAULT_GRACE_MS = 60_000
-export const BIOMETRIC_WEBAUTHN_TIMEOUT_MS = 60_000
-export const BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS = 15_000
+export const BIOMETRIC_WEBAUTHN_TIMEOUT_MS = 20_000
+// Margen por encima del timeout WebAuthn para liberar la UI si el gestor de
+// llaves (Credential Manager / Bitwarden) nunca responde.
+export const BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS = 25_000
 export const BIOMETRIC_LOCK_CHANGED_EVENT = 'misdecimos:biometric-lock-changed'
 
 export interface BiometricLockConfig {
   enabled: boolean
+  /** Vacío cuando el bloqueo es solo con código de 4 dígitos (sin huella). */
   credentialId: string
   timeoutMs: number
   updatedAt: string
@@ -51,6 +54,17 @@ export function abortActiveWebAuthnRequest(): void {
 
 export function getBiometricLockStorageKey(userId: string): string {
   return `${BIOMETRIC_LOCK_STORAGE_PREFIX}${userId}`
+}
+
+/** Indica si la configuración incluye una llave de acceso (huella) registrada. */
+export function hasBiometricCredential(config: BiometricLockConfig | null | undefined): boolean {
+  return Boolean(config?.enabled && config.credentialId)
+}
+
+/** rp.id explícito salvo en localhost (desarrollo). */
+function resolveRpId(hostname?: string): string | undefined {
+  const resolvedHost = hostname?.trim()
+  return resolvedHost && resolvedHost !== 'localhost' ? resolvedHost : undefined
 }
 
 /**
@@ -122,11 +136,10 @@ export function buildRegisterCredentialOptions(
 
   const userBytes = new TextEncoder().encode(userId)
   const label = userLabel.trim() || 'Usuario Mis Décimos'
-  const resolvedHost = hostname?.trim()
-  const rp: PublicKeyCredentialRpEntity =
-    resolvedHost && resolvedHost !== 'localhost'
-      ? { name: 'Mis Décimos', id: resolvedHost }
-      : { name: 'Mis Décimos' }
+  const rpId = resolveRpId(hostname)
+  const rp: PublicKeyCredentialRpEntity = rpId
+    ? { name: 'Mis Décimos', id: rpId }
+    : { name: 'Mis Décimos' }
 
   return {
     publicKey: {
@@ -144,7 +157,10 @@ export function buildRegisterCredentialOptions(
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
         userVerification: 'required',
-        residentKey: 'preferred',
+        // Llave «descubrible»: el gestor (Google o Bitwarden) la encuentra sin
+        // que la app indique su identificador al desbloquear.
+        residentKey: 'required',
+        requireResidentKey: true,
       },
       timeout: BIOMETRIC_WEBAUTHN_TIMEOUT_MS,
     },
@@ -154,25 +170,27 @@ export function buildRegisterCredentialOptions(
 
 /**
  * Construye de forma síncrona las opciones de verificación WebAuthn.
- * Omite `transports: ['internal']` para que Android Credential Manager pueda
- * localizar credenciales guardadas en Bitwarden, Google Password Manager o hardware local.
+ *
+ * NO incluye `allowCredentials`: en Chrome para Android, una petición que
+ * nombra una llave concreta se resuelve por la vía de Google Play Services, que
+ * no consulta a gestores de terceros como Bitwarden («No hay llaves de acceso
+ * disponibles»). Sin lista, la petición pasa por Credential Manager y aparecen
+ * las llaves de todos los gestores. La app no valida la firma en un servidor
+ * (solo exige verificación del usuario), así que no restringir la llave no
+ * reduce la seguridad del bloqueo local.
  */
 export function buildVerifyCredentialOptions(
-  credentialId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  hostname?: string
 ): CredentialRequestOptions {
   const challenge = new Uint8Array(32)
   crypto.getRandomValues(challenge)
+  const rpId = resolveRpId(hostname)
 
   return {
     publicKey: {
       challenge,
-      allowCredentials: [
-        {
-          id: base64UrlToBuffer(credentialId),
-          type: 'public-key',
-        },
-      ],
+      ...(rpId ? { rpId } : {}),
       userVerification: 'required',
       timeout: BIOMETRIC_WEBAUTHN_TIMEOUT_MS,
     },
@@ -196,7 +214,7 @@ export function mapWebAuthnErrorMessage(error: unknown): string {
 
   switch (name) {
     case 'NotAllowedError':
-      return 'Verificación cancelada o tiempo agotado. Pulsa para reintentar.'
+      return 'No se encontró la llave de acceso o se canceló la verificación. Reinténtalo o usa tu código de 4 dígitos.'
     case 'AbortError':
       return 'La solicitud biométrica fue interrumpida. Inténtalo de nuevo.'
     case 'NotSupportedError':
@@ -223,11 +241,8 @@ export function readBiometricLockConfig(
     const raw = target.getItem(getBiometricLockStorageKey(userId))
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<BiometricLockConfig>
-    if (
-      typeof parsed.enabled !== 'boolean' ||
-      typeof parsed.credentialId !== 'string' ||
-      !parsed.credentialId
-    ) {
+    // credentialId vacío = bloqueo solo con código de 4 dígitos
+    if (typeof parsed.enabled !== 'boolean' || typeof parsed.credentialId !== 'string') {
       return null
     }
     return {
@@ -311,9 +326,11 @@ export async function isPlatformBiometricSupported(): Promise<boolean> {
 }
 
 /**
- * Registra una credencial WebAuthn local en el mismo tick síncrono del gesto de usuario.
+ * Registra una llave de acceso en el mismo tick síncrono del gesto de usuario
+ * (sin `await` previos) y devuelve la configuración SIN guardarla, para que
+ * quien llama decida cuándo persistirla (activación guiada sin estados a medias).
  */
-export async function registerDeviceBiometric(
+export async function createDeviceBiometricCredential(
   userId: string,
   userLabel: string
 ): Promise<BiometricLockConfig> {
@@ -341,21 +358,31 @@ export async function registerDeviceBiometric(
     throw new Error('No se pudo completar el registro biométrico.')
   }
 
-  const config: BiometricLockConfig = {
+  return {
     enabled: true,
     credentialId: bufferToBase64Url(credential.rawId),
     timeoutMs: BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
     updatedAt: new Date().toISOString(),
   }
+}
 
+/**
+ * Registra la llave de acceso y guarda la configuración de inmediato.
+ */
+export async function registerDeviceBiometric(
+  userId: string,
+  userLabel: string
+): Promise<BiometricLockConfig> {
+  const config = await createDeviceBiometricCredential(userId, userLabel)
   writeBiometricLockConfig(userId, config)
   return config
 }
 
 /**
- * Solicita verificación biométrica nativa en el mismo tick síncrono del gesto de usuario.
+ * Solicita verificación biométrica nativa en el mismo tick síncrono del gesto de
+ * usuario. Aborta cualquier petición anterior pendiente antes de lanzar la nueva.
  */
-export async function verifyDeviceBiometric(credentialId: string): Promise<boolean> {
+export async function verifyDeviceBiometric(): Promise<boolean> {
   if (
     typeof window === 'undefined' ||
     !window.PublicKeyCredential ||
@@ -365,7 +392,7 @@ export async function verifyDeviceBiometric(credentialId: string): Promise<boole
   }
 
   const signal = prepareWebAuthnAbortSignal()
-  const options = buildVerifyCredentialOptions(credentialId, signal)
+  const options = buildVerifyCredentialOptions(signal, window.location.hostname)
   const assertion = await navigator.credentials.get(options)
 
   return Boolean(assertion)

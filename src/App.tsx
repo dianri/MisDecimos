@@ -9,10 +9,12 @@ import { useAutoAppUpdate } from './hooks/useAutoAppUpdate'
 import {
   BIOMETRIC_LOCK_CHANGED_EVENT,
   BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+  hasBiometricCredential,
   readBiometricLockConfig,
   shouldTriggerBiometricLock,
   type BiometricLockConfig,
 } from './lib/biometricLockHelper'
+import { hasUserPin } from './lib/pinFallbackHelper'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 const AppContent: React.FC = () => {
@@ -22,7 +24,14 @@ const AppContent: React.FC = () => {
   )
   const [isUnlockedInSession, setIsUnlockedInSession] = useState(false)
   const [nowTs, setNowTs] = useState(() => Date.now())
+  const [unlockToast, setUnlockToast] = useState<string | null>(null)
   const lastBackgroundAtRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!unlockToast) return
+    const timer = window.setTimeout(() => setUnlockToast(null), 3000)
+    return () => window.clearTimeout(timer)
+  }, [unlockToast])
 
   useEffect(() => {
     if (!user?.id) {
@@ -101,6 +110,8 @@ const AppContent: React.FC = () => {
     return <LoginPage />
   }
 
+  const lockHasBiometric = hasBiometricCredential(biometricConfig)
+  const lockHasPin = Boolean(user?.id && hasUserPin(user.id))
   const isBiometricLocked = shouldTriggerBiometricLock({
     isAuthenticated: Boolean(session && user),
     isBiometricEnabled: Boolean(biometricConfig?.enabled),
@@ -113,16 +124,30 @@ const AppContent: React.FC = () => {
   return (
     <>
       <AppShell />
-      {isBiometricLocked && biometricConfig?.credentialId && (
+      {isBiometricLocked && user?.id && (lockHasBiometric || lockHasPin) && (
         <BiometricLockScreen
-          credentialId={biometricConfig.credentialId}
-          onUnlock={() => {
+          userId={user.id}
+          hasBiometric={lockHasBiometric}
+          hasPin={lockHasPin}
+          onUnlock={(method) => {
             setIsUnlockedInSession(true)
             lastBackgroundAtRef.current = null
             setNowTs(Date.now())
+            if (method === 'pin') {
+              setUnlockToast('Desbloqueado con código de 4 dígitos')
+            }
           }}
           onSignOut={signOut}
         />
+      )}
+      {unlockToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-[#1D1D1F] dark:bg-[#F5F5F7] text-[#F5F5F7] dark:text-[#1D1D1F] px-4 py-2.5 text-xs font-semibold shadow-xl whitespace-nowrap"
+        >
+          {unlockToast}
+        </div>
       )}
     </>
   )
