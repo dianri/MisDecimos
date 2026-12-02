@@ -5,6 +5,7 @@ import { evaluateHistoricalDraw } from '../../lib/historicalDraws'
 import { ConfirmActionModal } from '../common/ConfirmActionModal'
 import {
   buildConfirmPrizeReceivedConfirmConfig,
+  buildOwnerPrizeCollectedConfirmConfig,
   type ConfirmDialogConfig,
 } from '../../lib/confirmDialogs'
 import type { Database } from '../../types/database.types'
@@ -22,6 +23,8 @@ import {
   CalendarOff,
 } from 'lucide-react'
 
+import { userShareCents } from '../../lib/shareAmountAllocation'
+
 type TicketRow = Database['public']['Tables']['tickets']['Row']
 
 interface PrizeCheckCardProps {
@@ -30,6 +33,8 @@ interface PrizeCheckCardProps {
   shares: OwnershipShare[]
   isOwner?: boolean
   hideCheckButton?: boolean
+  /** Invitaciones pendientes del décimo (solo depositario), para que el reparto cuadre al céntimo. */
+  pendingInvitePercentages?: number[]
   onRefresh: () => Promise<void>
 }
 
@@ -38,6 +43,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
   userShare,
   shares,
   hideCheckButton = false,
+  pendingInvitePercentages = [],
   onRefresh,
 }) => {
   const [isChecking, setIsChecking] = useState(false)
@@ -164,10 +170,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
   const handleConfirmReceived = async () => {
     if (!userShare) return
 
-    const myShareAmount = (
-      (ticket.prize_amount_cents / 100) *
-      (Number(userShare.percentage) / 100)
-    ).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const myShareAmount = myProportionalPrize
 
     setConfirmState({
       ...buildConfirmPrizeReceivedConfirmConfig(
@@ -258,7 +261,16 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
 
   // Mi cuota e importe personal
   const myPct = userShare ? Number(userShare.percentage) : 0
-  const myProportionalPrize = ((prizeAmountCents / 100) * (myPct / 100)).toLocaleString('es-ES', {
+  const myIsOwner = userShare?.role === 'PROPIETARIO'
+  const myShareCents = userShareCents({
+    totalCents: prizeAmountCents,
+    percentage: myPct,
+    isOwner: myIsOwner,
+    otherPercentages: myIsOwner
+      ? [...thirdPartyShares.map((s) => Number(s.percentage) || 0), ...pendingInvitePercentages]
+      : undefined,
+  })
+  const myProportionalPrize = (myShareCents / 100).toLocaleString('es-ES', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
@@ -470,17 +482,18 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                       <div className="space-y-2">
                         <button
                           type="button"
-                          onClick={async () => {
+                          onClick={() => {
                             if (isActionLoading) return
+                            const nextCollected = !(userShare.prize_paid_confirmed || isLiquidated)
+                            setConfirmState({
+                              ...buildOwnerPrizeCollectedConfirmConfig(nextCollected, `${myProportionalPrize} €`),
+                              onConfirm: async () => {
                             setIsActionLoading(true)
                             setFeedbackMsg(null)
                             try {
-                              const nextCollected = !(userShare.prize_paid_confirmed || isLiquidated)
                               await toggleOwnerPrizeCollected({
                                 ticketId: ticket.id,
-                                userId: userShare.user_id,
                                 nextCollected,
-                                hasThirdPartyParticipants,
                               })
                               setFeedbackMsg({
                                 type: 'success',
@@ -500,6 +513,8 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                             } finally {
                               setIsActionLoading(false)
                             }
+                              },
+                            })
                           }}
                           disabled={isActionLoading}
                           className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition active:scale-98 cursor-pointer ${

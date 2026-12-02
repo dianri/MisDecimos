@@ -1,3 +1,4 @@
+import { userShareCents } from './shareAmountAllocation.ts'
 import {
   classifyUserTickets,
   type TicketRow,
@@ -52,7 +53,9 @@ export function buildPrizesSummary(
   tickets: TicketRow[],
   shares: OwnershipShareRow[],
   archivedTicketIds: Set<string>,
-  userId: string
+  userId: string,
+  /** Porcentajes de invitaciones pendientes por décimo (solo depositario), para que el reparto cuadre al céntimo. */
+  pendingInvitePctByTicket: Record<string, number[]> = {}
 ): PrizesSummaryResult {
   const classified = classifyUserTickets(tickets, shares, archivedTicketIds, userId)
 
@@ -65,12 +68,26 @@ export function buildPrizesSummary(
   for (const item of classified.activeTickets) {
     const { ticket, isOwner, userPercentage } = item
     const isPrized = ticket.prize_amount_cents > 0
+    const otherPercentages = isOwner
+      ? [
+          ...shares
+            .filter(
+              (s) =>
+                s.ticket_id === ticket.id &&
+                s.status === 'ACEPTADA' &&
+                s.role !== 'PROPIETARIO' &&
+                s.user_id !== userId
+            )
+            .map((s) => Number(s.percentage) || 0),
+          ...(pendingInvitePctByTicket[ticket.id] || []),
+        ]
+      : undefined
     const userPrizeCents = isPrized
-      ? Math.round((ticket.prize_amount_cents * userPercentage) / 100)
+      ? userShareCents({ totalCents: ticket.prize_amount_cents, percentage: userPercentage, isOwner, otherPercentages })
       : 0
 
     const ticketPriceCents = Math.round((ticket.ticket_price || 20) * 100)
-    totalPlayedCents += Math.round((ticketPriceCents * userPercentage) / 100)
+    totalPlayedCents += userShareCents({ totalCents: ticketPriceCents, percentage: userPercentage, isOwner, otherPercentages })
 
     if (!isOwner || userPercentage < 100) {
       sharedCount += 1

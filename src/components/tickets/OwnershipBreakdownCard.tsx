@@ -43,6 +43,11 @@ import {
 } from '../../services/prizeService'
 import { extractSupabaseErrorMessage } from '../../lib/legalAuditHelper'
 
+import { allocateShareCents, participantShareCents, type ShareSlice } from '../../lib/shareAmountAllocation'
+
+// Importe base del décimo usado en el reparto (20 €)
+const TICKET_BASE_CENTS = 2000
+
 export type OwnershipShare = Database['public']['Tables']['ownership_shares']['Row'] & {
   profiles?: {
     id: string
@@ -467,6 +472,23 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   const unassignedPct = Math.max(0, Math.round((100 - totalAcceptedSharesPct) * 100) / 100)
 
   const coOwnersPct = participantShares.reduce((acc, s) => acc + Number(s.percentage), 0)
+
+  // Reparto en céntimos que siempre cuadra con el total: partícipes e invitaciones
+  // redondean a la baja y el depositario absorbe el resto (shareAmountAllocation.ts).
+  // Un partícipe no ve las invitaciones, así que lo pendiente cuenta como una porción.
+  const allocationSlices: ShareSlice[] = [
+    ...(ownerShare ? [{ id: ownerShare.id, percentage: ownerPct, isOwner: true }] : []),
+    ...participantShares.map((sh) => ({ id: sh.id, percentage: Number(sh.percentage), isOwner: false })),
+    ...(isOwner
+      ? activePendingInvites.map((inv) => ({ id: inv.id, percentage: Number(inv.percentage), isOwner: false }))
+      : unassignedPct > 0
+      ? [{ id: '__pendiente__', percentage: unassignedPct, isOwner: false }]
+      : []),
+  ]
+  const prizeCentsById = allocateShareCents(prizeAmountCents, allocationSlices)
+  const baseCentsById = allocateShareCents(TICKET_BASE_CENTS, allocationSlices)
+  const formatCents = (cents: number) =>
+    (cents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const pendingPct = isOwner ? totalPendingPct : unassignedPct
 
   // Parámetros geométricos y arcos continuos para el anillo Donut sólido SVG
@@ -550,7 +572,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               {prizeAmountCents > 0 ? (
                 <div className="space-y-0.5">
                   <p className="text-[11px] font-bold text-[#3A5245] dark:text-[#C5A880] tabular-nums">
-                    {((prizeAmountCents / 100) * (Number(ownerShare.percentage) / 100)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                    {formatCents(prizeCentsById.get(ownerShare.id) ?? participantShareCents(prizeAmountCents, Number(ownerShare.percentage)))} €
                   </p>
                   {ownerShare.prize_paid_confirmed && (
                     <span className="inline-block px-1.5 py-0.2 rounded text-[8px] font-bold tracking-wider uppercase bg-[#3A5245] text-white">
@@ -560,7 +582,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 </div>
               ) : (
                 <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums">
-                  {((Number(ownerShare.percentage) / 100) * 20).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                  {formatCents(baseCentsById.get(ownerShare.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(ownerShare.percentage)))} €
                 </p>
               )}
             </div>
@@ -694,7 +716,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                     {prizeAmountCents > 0 ? (
                       <div className="space-y-0.5">
                         <p className="text-[11px] font-bold text-[#1D1D1F] dark:text-[#C5A880] tabular-nums">
-                          {((prizeAmountCents / 100) * (Number(share.percentage) / 100)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                          {formatCents(prizeCentsById.get(share.id) ?? participantShareCents(prizeAmountCents, Number(share.percentage)))} €
                         </p>
                         <span
                           className={`inline-block px-1.5 py-0.2 rounded text-[8px] font-bold tracking-wider uppercase ${
@@ -708,7 +730,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                       </div>
                     ) : (
                       <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums">
-                        {((Number(share.percentage) / 100) * 20).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                        {formatCents(baseCentsById.get(share.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(share.percentage)))} €
                       </p>
                     )}
                   </div>
@@ -780,10 +802,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                       )}
                       <span>
                         Confirmar cobro recibido (
-                        {((prizeAmountCents / 100) * (Number(share.percentage) / 100)).toLocaleString('es-ES', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}{' '}
+                        {formatCents(prizeCentsById.get(share.id) ?? participantShareCents(prizeAmountCents, Number(share.percentage)))}{' '}
                         €)
                       </span>
                     </button>
@@ -979,7 +998,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                   {invite.percentage}%
                 </span>
                 <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 font-mono">
-                  {((Number(invite.percentage) / 100) * 20).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                  {formatCents(baseCentsById.get(invite.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(invite.percentage)))} €
                 </p>
               </div>
             </div>
@@ -1225,7 +1244,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 Vas a renunciar voluntariamente a tu participación del{' '}
                 <span className="font-extrabold text-[#D04848]">
                   {renouncingShare.percentage}% (
-                  {((Number(renouncingShare.percentage) / 100) * 20).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                  {formatCents(baseCentsById.get(renouncingShare.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(renouncingShare.percentage)))} €
                 </span>
                 ). Esta cuota volverá automáticamente al propietario del décimo y quedará registrada
                 en el historial de auditoría.

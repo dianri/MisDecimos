@@ -43,3 +43,21 @@ test('notificationsGuard - los avisos de firma usan las RPC del servidor', () =>
   assert.match(legal, /rpc\('request_custody_signature'/)
   assert.match(handwritten, /rpc\('notify_custody_signed'/)
 })
+
+test('writeGuard - el cliente no modifica décimos ni crea o borra participaciones e invitaciones directamente', () => {
+  const forbidden: Array<[RegExp, string]> = [
+    [/from\(\s*['"]tickets['"]\s*\)\s*\.(update|insert|upsert)\(/, 'tickets.update/insert (usa RPC)'],
+    [/from\(\s*['"]ownership_shares['"]\s*\)\s*\.(insert|upsert|delete)\(/, 'ownership_shares.insert/delete (usa RPC)'],
+    [/from\(\s*['"]pending_invites['"]\s*\)\s*\.(insert|upsert|delete)\(/, 'pending_invites.insert/delete (usa RPC)'],
+    [/\.update\(\s*\{[^}]*prize_paid_confirmed/, 'cobros: usa set_owner_prize_collected o confirm_prize_payout_received'],
+  ]
+  const offenders: string[] = []
+  for (const file of listSourceFiles(SRC_DIR)) {
+    if (file.endsWith('database.types.ts')) continue
+    const source = readFileSync(file, 'utf8')
+    for (const [re, label] of forbidden) {
+      if (re.test(source)) offenders.push(`${relative(ROOT_DIR, file)} -> ${label}`)
+    }
+  }
+  assert.deepEqual(offenders, [], 'Estas escrituras las protege el servidor (AGENTS.md §5)')
+})

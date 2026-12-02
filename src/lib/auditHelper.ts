@@ -317,6 +317,14 @@ const ACTION_MAP: Record<string, AuditEventPresentation> = {
     bgClass: 'bg-emerald-50 dark:bg-emerald-500/15',
     borderClass: 'border-emerald-200 dark:border-emerald-500/30',
   },
+  COBRO_PREMIO_DESMARCADO: {
+    title: 'Cobro de premio desmarcado',
+    category: 'prize',
+    iconName: 'clock',
+    colorClass: 'text-amber-800 dark:text-amber-300',
+    bgClass: 'bg-amber-50 dark:bg-amber-500/15',
+    borderClass: 'border-amber-200 dark:border-amber-500/30',
+  },
   SHARE_SETTLED: {
     title: 'Participación liquidada',
     category: 'prize',

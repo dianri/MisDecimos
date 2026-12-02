@@ -23,6 +23,7 @@ import {
   buildDeleteTicketConfirmConfig,
   buildRenounceParticipationConfirmConfig,
   type ConfirmDialogConfig,
+  buildOwnerPrizeCollectedConfirmConfig,
 } from '../lib/confirmDialogs'
 import {
   classifyUserTickets,
@@ -40,6 +41,7 @@ import {
 import { resolveScannerHaveCodeTransition, resolveSwipeRightAction } from '../lib/swipeCardState'
 import { ARCHIVE_SUCCESS_TOAST, RESTORE_SUCCESS_TOAST } from '../lib/archivedTickets'
 import { filterHomeTickets, type HomeTicketFilter } from '../lib/ticketCardHelper'
+import { userShareCents } from '../lib/shareAmountAllocation'
 import { buildPrizesSummary } from '../lib/prizesSummary'
 import {
   extractSupabaseErrorMessage,
@@ -121,6 +123,8 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false)
   const [claimToastMsg, setClaimToastMsg] = useState<string | null>(null)
   const [toastVariant, setToastVariant] = useState<'success' | 'warning'>('success')
+  // Porcentajes de invitaciones pendientes por décimo (para que el reparto en céntimos cuadre)
+  const [pendingInvitePctByTicket, setPendingInvitePctByTicket] = useState<Record<string, number[]>>({})
   const [pendingInviteTicketIds, setPendingInviteTicketIds] = useState<Set<string>>(
     () => cachedEntry?.pendingInviteTicketIds ?? new Set()
   )
@@ -271,7 +275,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       // Cargar invitaciones pendientes para saber si el décimo ya tiene participaciones creadas
       const { data: pendingInvitesData } = await supabase
         .from('pending_invites')
-        .select('ticket_id')
+        .select('ticket_id, percentage')
         .eq('status', 'PENDIENTE')
 
       // Cargar estado de certificación digital y firma manuscrita del depositario para el Sello Digital
@@ -289,6 +293,10 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       }
       const nextHwCustodians = new Set((hwCustodianData || []).map((h) => h.ticket_id))
       const nextPendingInvites = new Set((pendingInvitesData || []).map((inv) => inv.ticket_id))
+      const nextPendingPct: Record<string, number[]> = {}
+      for (const inv of pendingInvitesData || []) {
+        ;(nextPendingPct[inv.ticket_id] ||= []).push(Number(inv.percentage) || 0)
+      }
       const nextArchivedIds = new Set((hidesData || []).map((h) => h.ticket_id))
       const nextTickets = ticketsData || []
       const nextShares = sharesData || []
@@ -297,6 +305,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       setCertByTicketId(nextCertMap)
       setHwCustodianTicketIds(nextHwCustodians)
       setPendingInviteTicketIds(nextPendingInvites)
+      setPendingInvitePctByTicket(nextPendingPct)
       setAllTickets(nextTickets)
       setArchivedTicketIds(nextArchivedIds)
       setAllShares(nextShares)
@@ -437,11 +446,42 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     }
   }
 
-  const handleToggleOwnerCollected = async (
+  // Porcentajes del resto de participaciones e invitaciones de un décimo propio
+  // (para que el importe del depositario cuadre al céntimo con el reparto)
+  const getOwnerOtherPercentages = (ticketId: string): number[] => [
+    ...allShares
+      .filter((s) => s.ticket_id === ticketId && s.status === 'ACEPTADA' && s.role !== 'PROPIETARIO')
+      .map((s) => Number(s.percentage) || 0),
+    ...(pendingInvitePctByTicket[ticketId] || []),
+  ]
+
+  // «Marcar cobrado» del depositario: pide confirmación y usa la RPC del servidor
+  const handleToggleOwnerCollected = (
     ticket: TicketRow,
     currentlyCollected: boolean,
-    hasParticipations: boolean
+    _hasParticipations: boolean
   ) => {
+    if (!user?.id || togglingCollectedTicketId) return
+    const ownShare = allShares.find(
+      (s) => s.ticket_id === ticket.id && s.user_id === user.id && s.status === 'ACEPTADA'
+    )
+    const amountCents = userShareCents({
+      totalCents: ticket.prize_amount_cents || 0,
+      percentage: Number(ownShare?.percentage ?? 0),
+      isOwner: true,
+      otherPercentages: getOwnerOtherPercentages(ticket.id),
+    })
+    const amountText = `${(amountCents / 100).toLocaleString('es-ES', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} €`
+    setConfirmState({
+      ...buildOwnerPrizeCollectedConfirmConfig(!currentlyCollected, amountText),
+      onConfirm: () => performToggleOwnerCollected(ticket, currentlyCollected),
+    })
+  }
+
+  const performToggleOwnerCollected = async (ticket: TicketRow, currentlyCollected: boolean) => {
     if (!user?.id || togglingCollectedTicketId) return
     const nextCollected = !currentlyCollected
     const previousShares = allShares
@@ -463,9 +503,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     try {
       await toggleOwnerPrizeCollected({
         ticketId: ticket.id,
-        userId: user.id,
         nextCollected,
-        hasThirdPartyParticipants: hasParticipations,
       })
 
       setToastVariant('success')
@@ -740,6 +778,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
                   ticket={item.ticket}
                   userPercentage={item.userPercentage}
                   isOwner={item.isOwner}
+                  otherPercentages={item.isOwner ? getOwnerOtherPercentages(item.ticket.id) : undefined}
                   participantsCount={item.participantsCount}
                   hasParticipations={hasThirdPartyParticipations({
                     ticketId: item.ticket.id,

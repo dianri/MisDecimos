@@ -14,6 +14,8 @@ export interface TicketListItemCardProps {
   ticket: TicketRow
   userPercentage: number
   isOwner?: boolean
+  /** Solo depositario: porcentajes del resto de participaciones e invitaciones (reparto en céntimos exacto). */
+  otherPercentages?: number[]
   participantsCount?: number
   hasParticipations?: boolean
   isArchived?: boolean
@@ -33,6 +35,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
   ticket,
   userPercentage,
   isOwner = true,
+  otherPercentages,
   hasParticipations,
   isArchived = false,
   isRenounced = false,
@@ -60,6 +63,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
     status: ticket.status,
     userPercentage,
     isOwner,
+    otherPercentages,
     hasParticipations,
     isCollected: isCollectedProp,
     isArchived,

@@ -41,7 +41,11 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
      $$\text{owner\_pct} = Z - \left[\text{base} \times (N - 1)\right]$$
      El propietario absorbe cualquier milésima de céntimo producida por el redondeo para asegurar que la suma exacta de los porcentajes sea siempre idéntica a $Z$ (sin discrepancias de 0.01%).
    - Se actualiza la cuota del propietario a `owner_pct` y se generan $(N - 1)$ invitaciones pendientes con cuota `base`%. Si el propietario decide no participar, su cuota queda en 0.00% y se crean $N$ invitaciones pendientes.
-4. **Alias Personalizados y Estado Visual `ENVIADA` (`custom_label`, `shared_at`):**
+4. **Importes en céntimos que siempre cuadran (`shareAmountAllocation.ts` y `record_ticket_prize_check`):**
+   - Al convertir porcentajes en euros (importe base de 20 € o premio), cada partícipe o invitación recibe su parte **redondeada a la baja** y el **depositario absorbe el resto**, igual que absorbe el redondeo de porcentajes.
+   - Ejemplo: 20,00 € repartidos 33,34 % + 33,33 % + 33,33 % → **6,68 € + 6,66 € + 6,66 € = 20,00 €** (antes se mostraba 6,67 € × 3 = 20,01 €).
+   - La misma regla se aplica en el listado («Has ganado»), el detalle (Reparto y tarjeta de premio), Premios y los avisos de premio del servidor. Los avisos muestran los importes en formato español (`1.234,56 €`).
+5. **Alias Personalizados y Estado Visual `ENVIADA` (`custom_label`, `shared_at`):**
    - Por defecto las participaciones pendientes se numeran como `Participación 1`, `Participación 2`... (`getShareDisplayName`), pudiendo el propietario editar en cualquier momento su alias (`custom_label`) en `pending_invites` u `ownership_shares`.
    - Al compartir una invitación vía WhatsApp, sistema o copia de código, se registra `shared_at` para mostrar la píldora visual **`ENVIADA`** (`getShareBadgeState`) sin alterar el estado transaccional `status = 'PENDIENTE'`.
 
@@ -86,6 +90,9 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 
 ## 5. Confirmación de Cobro de Premios y Liquidación Automática
 
+- **Cobro de la Parte del Depositario (`set_owner_prize_collected`):**
+  - Desde **`Marcar cobrado`** (tarjeta del listado) o la tarjeta de premio del detalle, el depositario marca o desmarca su parte como cobrada **tras confirmar en un diálogo** que muestra el importe.
+  - La RPC valida que quien llama es el depositario y que el décimo tiene premio, registra **`COBRO_PREMIO_CONFIRMADO`** o **`COBRO_PREMIO_DESMARCADO`** en `audit_events` y, si no hay terceros (ni participaciones aceptadas ni invitaciones pendientes), pasa el décimo a `LIQUIDADO` (o lo devuelve a `VALIDADO` al desmarcar).
 - **Flujo Bilateral de Solicitud y Confirmación de Cobro:**
   1. **Solicitud iniciada por el Custodio (`request_prize_payout_confirmation`):**
      - En décimos con premio (`prize_amount_cents > 0`), el custodio propietario dispone del menú contextual de tres puntos (`MoreVertical`) en cada tarjeta de cotitular con cuota aceptada que figure como `PENDIENTE DE COBRO`.
@@ -98,6 +105,13 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
      - Si tras dicha confirmación **todas** las cuotas activas (`ACEPTADA`) del décimo tienen `prize_paid_confirmed = true`, el estado del décimo cambia automáticamente a `LIQUIDADO` y se emite el evento `DECIMO_LIQUIDADO`.
   4. **Restablecimiento Limpio en Simulaciones:**
      - Al restablecer una simulación con `reset_ticket_prize_simulation`, se purgan automáticamente `prize_paid_confirmed`, `prize_paid_confirmed_at`, `prize_payout_requested_at` y `prize_payout_requested_by`, devolviendo el décimo a su estado inicial íntegro.
+
+---
+
+## 5 bis. Integridad: los datos críticos solo los cambia el servidor
+
+- Importes de premio, estado del décimo, datos del sorteo (número, serie, fracción, fecha, precio), porcentajes, roles y estados de participaciones e invitaciones **solo se modifican mediante las RPC del servidor**, que validan las reglas (reparto ≤ 100 %, permisos, auditoría).
+- Desde la app solo se escriben directamente: alias (`custom_label`) y marca de enviada (`shared_at`) de participaciones e invitaciones, y el cobro de la **propia** participación. Ningún usuario puede crear o borrar participaciones o invitaciones fuera de las RPC, ni añadirse a un décimo ajeno.
 
 ---
 
