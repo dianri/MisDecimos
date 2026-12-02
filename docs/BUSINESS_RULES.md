@@ -165,6 +165,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 
 ## 9. Certificación Legal, Custodia y Firma de Participaciones
 
+0. **Integridad del anexo legal:** las certificaciones, firmas manuscritas y eventos legales no se pueden modificar ni borrar. Solo el depositario registra la custodia; cada partícipe solo puede aceptar, firmar o renunciar sobre su propia participación, y el porcentaje, el importe y la fecha de cada evento los fija el servidor.
 1. **Dos Niveles de Garantía Legal:**
    - **Certificado Digital (Validez jurídica plena):** Permite al depositario certificar la custodia (`CUSTODY_CERTIFIED`) y a los partícipes firmar su participación (`PARTICIPATION_SIGNED`) mediante **AutoFirma** (escritorio y Android/iOS a través del relay HTTPS `autofirma-relay`) o mediante certificado **`.p12 / .pfx`** procesado en memoria en cliente (`node-forge`), generando un código de verificación único (`MD-AAAA-XXXX-XXXX`).
    - **Firma Manuscrita (Acuerdo privado simple):** Permite al depositario (`HANDWRITTEN_CUSTODY_SIGNED`) y a los partícipes (`HANDWRITTEN_PARTICIPATION_SIGNED`) suscribir un acuerdo privado mediante lienzo táctil en pantalla (`SignaturePadCanvas`) con nombre completo y DNI/NIE validado (sin campo de teléfono).
