@@ -6,6 +6,7 @@ import {
   BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS,
   abortActiveWebAuthnRequest,
   createDeviceBiometricCredential,
+  describeWebAuthnError,
   isWebAuthnNotAllowedError,
   mapWebAuthnErrorMessage,
   verifyDeviceBiometric,
@@ -67,6 +68,7 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
   const [isBusy, setIsBusy] = useState(false)
   const [isCheckingPin, setIsCheckingPin] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [biometricFailed, setBiometricFailed] = useState(false)
   const safetyTimerRef = useRef<number | null>(null)
   const attemptIdRef = useRef(0)
@@ -97,6 +99,7 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
     setIsBusy(false)
     setIsCheckingPin(false)
     setErrorMsg(null)
+    setErrorDetail(null)
     setBiometricFailed(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode])
@@ -133,6 +136,7 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
     const attemptId = ++attemptIdRef.current
     setIsBusy(true)
     setErrorMsg(null)
+    setErrorDetail(null)
     clearSafetyTimer()
 
     const operation = start()
@@ -143,6 +147,7 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
       setIsBusy(false)
       setBiometricFailed(true)
       setErrorMsg('La huella no respondió. Reinténtalo o continúa con el código.')
+      setErrorDetail('Sin respuesta del gestor de llaves')
     }, BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS)
 
     operation
@@ -154,6 +159,7 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
         if (attemptIdRef.current !== attemptId) return
         setBiometricFailed(true)
         setErrorMsg(mapError(err))
+        setErrorDetail(describeWebAuthnError(err))
       })
       .finally(() => {
         if (attemptIdRef.current !== attemptId) return
@@ -338,6 +344,11 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
             className="rounded-xl bg-[#D04848]/10 border border-[#D04848]/25 px-3 py-2 text-[11px] font-medium text-[#D04848] text-center"
           >
             {errorMsg}
+          </p>
+        )}
+        {errorDetail && (
+          <p className="-mt-2 text-[10px] text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 break-words text-center">
+            Detalle técnico: {errorDetail}
           </p>
         )}
 

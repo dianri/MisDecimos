@@ -3,6 +3,7 @@ import { Fingerprint, KeyRound, Loader2, LogOut } from 'lucide-react'
 import {
   BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS,
   abortActiveWebAuthnRequest,
+  describeWebAuthnError,
   isWebAuthnNotAllowedError,
   mapWebAuthnErrorMessage,
   verifyDeviceBiometric,
@@ -36,6 +37,7 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
   const [isVerifying, setIsVerifying] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [biometricFailed, setBiometricFailed] = useState(false)
   const [pin, setPin] = useState('')
   const [isCheckingPin, setIsCheckingPin] = useState(false)
@@ -73,6 +75,7 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
     const attemptId = ++attemptIdRef.current
     setIsVerifying(true)
     setErrorMsg(null)
+    setErrorDetail(null)
     clearSafetyTimer()
 
     const verification = verifyDeviceBiometric()
@@ -108,6 +111,7 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
           setErrorMsg(null)
         } else {
           setErrorMsg(mapWebAuthnErrorMessage(err))
+          setErrorDetail(describeWebAuthnError(err))
         }
       })
       .finally(() => {
@@ -141,6 +145,7 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
     clearSafetyTimer()
     setIsVerifying(false)
     setErrorMsg(null)
+    setErrorDetail(null)
     setPin('')
     setMode('pin')
   }
@@ -209,6 +214,11 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
             className="w-full rounded-xl bg-[#D04848]/10 border border-[#D04848]/25 px-3 py-2 text-[11px] font-medium text-[#D04848]"
           >
             {errorMsg}
+          </p>
+        )}
+        {errorDetail && (
+          <p className="-mt-2 text-[10px] text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 break-words text-center w-full">
+            Detalle técnico: {errorDetail}
           </p>
         )}
 

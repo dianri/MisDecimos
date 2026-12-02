@@ -1,9 +1,14 @@
 export const BIOMETRIC_LOCK_STORAGE_PREFIX = 'misdecimos_biometric_lock_'
 export const BIOMETRIC_LOCK_DEFAULT_GRACE_MS = 60_000
-export const BIOMETRIC_WEBAUTHN_TIMEOUT_MS = 20_000
+// 60 s: Bitwarden puede pedir desbloquear la caja fuerte antes de guardar o usar la llave
+export const BIOMETRIC_WEBAUTHN_TIMEOUT_MS = 60_000
 // Margen por encima del timeout WebAuthn para liberar la UI si el gestor de
 // llaves (Credential Manager / Bitwarden) nunca responde.
-export const BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS = 25_000
+export const BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS = 65_000
+// Pausa tras cancelar una petición pendiente antes de lanzar otra: Android
+// rechaza una petición nueva si la anterior aún no se ha cerrado. Es muy
+// inferior a los ~5 s que dura la activación por gesto del usuario.
+export const WEBAUTHN_RETRY_SETTLE_MS = 500
 export const BIOMETRIC_LOCK_CHANGED_EVENT = 'misdecimos:biometric-lock-changed'
 
 export interface BiometricLockConfig {
@@ -24,6 +29,20 @@ export interface ShouldTriggerBiometricLockParams {
 }
 
 let activeWebAuthnController: AbortController | null = null
+let lastWebAuthnAbortAt = 0
+
+/** Indica si hay una petición WebAuthn lanzada que aún no ha terminado. */
+export function hasPendingWebAuthnRequest(): boolean {
+  return activeWebAuthnController !== null
+}
+
+/**
+ * Indica si hay que esperar antes de lanzar una petición nueva: hay otra en
+ * curso o se canceló una hace menos de WEBAUTHN_RETRY_SETTLE_MS.
+ */
+export function shouldWaitBeforeWebAuthn(now: number = Date.now()): boolean {
+  return hasPendingWebAuthnRequest() || now - lastWebAuthnAbortAt < WEBAUTHN_RETRY_SETTLE_MS
+}
 
 /**
  * Aborta cualquier solicitud WebAuthn pendiente anterior y crea un nuevo AbortController
@@ -36,9 +55,21 @@ export function prepareWebAuthnAbortSignal(): AbortSignal {
     } catch {
       // Ignorar si ya estaba abortado
     }
+    lastWebAuthnAbortAt = Date.now()
   }
   activeWebAuthnController = new AbortController()
   return activeWebAuthnController.signal
+}
+
+/** Marca como terminada la petición asociada a `signal` (si sigue siendo la activa). */
+export function settleWebAuthnRequest(signal: AbortSignal): void {
+  if (activeWebAuthnController && activeWebAuthnController.signal === signal) {
+    activeWebAuthnController = null
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export function abortActiveWebAuthnRequest(): void {
@@ -49,6 +80,7 @@ export function abortActiveWebAuthnRequest(): void {
       // Ignorar
     }
     activeWebAuthnController = null
+    lastWebAuthnAbortAt = Date.now()
   }
 }
 
@@ -198,6 +230,22 @@ export function buildVerifyCredentialOptions(
   }
 }
 
+/**
+ * Detalle técnico breve del error («Nombre: mensaje») para mostrarlo en pantalla
+ * y poder diagnosticar fallos de Android/Bitwarden que no tienen traducción.
+ */
+export function describeWebAuthnError(error: unknown): string {
+  if (!error) return ''
+  const name =
+    typeof error === 'object' && 'name' in error ? String((error as { name?: unknown }).name || '') : ''
+  const message =
+    typeof error === 'object' && 'message' in error
+      ? String((error as { message?: unknown }).message || '')
+      : String(error)
+  const detail = [name, message].filter(Boolean).join(': ')
+  return detail.length > 160 ? `${detail.slice(0, 157)}...` : detail
+}
+
 export function isWebAuthnNotAllowedError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
   return (error as { name?: unknown }).name === 'NotAllowedError'
@@ -221,6 +269,16 @@ export function mapWebAuthnErrorMessage(error: unknown): string {
       return 'Este dispositivo o navegador no soporta llaves de acceso biométricas.'
     case 'SecurityError':
       return 'Contexto no seguro para biometría (requiere HTTPS).'
+    case 'InvalidStateError':
+      return 'Había otra solicitud de llave en curso o la llave ya existe. Espera un momento y reinténtalo.'
+    case 'ConstraintError':
+      return 'El gestor de llaves de este dispositivo no admite este tipo de llave. Usa el código de 4 dígitos.'
+    case 'UnknownError':
+      return 'El gestor de llaves (Google o Bitwarden) devolvió un error. Reinténtalo; si se repite, usa el código de 4 dígitos.'
+    case 'TimeoutError':
+      return 'Se agotó el tiempo de la huella. Reinténtalo.'
+    case 'NoCredentialError':
+      return 'El gestor de llaves no devolvió ninguna llave. Reinténtalo o usa el código de 4 dígitos.'
     default:
       return 'No se pudo completar la verificación biométrica. Inténtalo de nuevo.'
   }
@@ -342,6 +400,7 @@ export async function createDeviceBiometricCredential(
     throw new Error('Tu navegador o dispositivo no soporta biometría WebAuthn.')
   }
 
+  const mustWait = shouldWaitBeforeWebAuthn()
   const signal = prepareWebAuthnAbortSignal()
   const options = buildRegisterCredentialOptions(
     userId,
@@ -350,12 +409,18 @@ export async function createDeviceBiometricCredential(
     signal
   )
 
-  const credential = (await navigator.credentials.create(
-    options
-  )) as PublicKeyCredential | null
+  let credential: PublicKeyCredential | null
+  try {
+    if (mustWait) await wait(WEBAUTHN_RETRY_SETTLE_MS)
+    credential = (await navigator.credentials.create(options)) as PublicKeyCredential | null
+  } finally {
+    settleWebAuthnRequest(signal)
+  }
 
   if (!credential?.rawId) {
-    throw new Error('No se pudo completar el registro biométrico.')
+    throw Object.assign(new Error('No se pudo completar el registro biométrico.'), {
+      name: 'NoCredentialError',
+    })
   }
 
   return {
@@ -391,9 +456,14 @@ export async function verifyDeviceBiometric(): Promise<boolean> {
     throw new Error('Tu navegador o dispositivo no soporta biometría WebAuthn.')
   }
 
+  const mustWait = shouldWaitBeforeWebAuthn()
   const signal = prepareWebAuthnAbortSignal()
   const options = buildVerifyCredentialOptions(signal, window.location.hostname)
-  const assertion = await navigator.credentials.get(options)
-
-  return Boolean(assertion)
+  try {
+    if (mustWait) await wait(WEBAUTHN_RETRY_SETTLE_MS)
+    const assertion = await navigator.credentials.get(options)
+    return Boolean(assertion)
+  } finally {
+    settleWebAuthnRequest(signal)
+  }
 }
