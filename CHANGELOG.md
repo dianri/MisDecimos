@@ -9,16 +9,18 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-02
+
+### Added
+- **Fuente de respaldo para el sorteo:** si la API de El País falla o sigue sin datos 30 minutos después de empezar el sorteo, los resultados se toman del listado que publica NumerosLoteriaNavidad a partir de RTVE. Se descarga una vez en el servidor y se guarda como resultado provisional; si El País vuelve a responder, se contrasta y se corrige (con aviso solo si cambia).
+- **Comprobación externa como último recurso:** solo si fallan las dos fuentes, la app ofrece comprobar el décimo en RTVE o El Mundo.
+- **El Niño 2026** en el histórico (ya no hace falta la API para comprobarlo).
+
+### Fixed
+- **Histórico de premios corregido** con los listados reales: los premios menores ahora se acumulan (por ejemplo, aproximación + centena o terminación + reintegro), se incluye la pedrea de Navidad 2025 y las terminaciones de El Niño que faltaban. En Navidad 2020–2024 se avisa de que el resultado no incluye la pedrea. Vuelve a comprobar los décimos de años anteriores para actualizar su importe.
+
 ## [1.15.3] - 2026-12-02
 
 ### Changed
 - **Carga inicial más rápida:** la pestaña de certificación legal (con las librerías de PDF y certificados) se descarga solo al abrirla. El fichero principal pasa de 1,2 MB a 414 KB (105 KB comprimido) y sigue disponible sin conexión.
 - **`npm run lint` vuelve a funcionar** con ESLint 9 (TypeScript y React Hooks) y 0 errores.
-
-## [1.15.2] - 2026-12-02
-
-### Security
-- **Anexo legal protegido:** el servidor valida cada evento legal y cada firma manuscrita. Solo el depositario registra la custodia; un partícipe solo puede firmar, aceptar o renunciar sobre su propia participación, y el porcentaje, el importe y la fecha los fija el servidor (no se pueden alterar ni antedatar).
-- **Certificaciones y firmas inmutables:** ya no se pueden borrar desde la app (tampoco se usaba esa opción).
-- **Sin acceso sin sesión:** las funciones del servidor ya no se pueden invocar sin iniciar sesión, y las internas (auditoría, triggers) no se pueden llamar desde fuera.
-- **Retirados los permisos temporales** para versiones antiguas de la app: crear avisos de firma para otros usuarios y cambiar el estado del décimo al marcar el cobro. Ambas cosas se hacen ya solo a través del servidor.

@@ -2,6 +2,18 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { evaluateHistoricalDraw } from "./historicalDraws.ts"
 import { buildElPaisUrl, ELPAIS_FETCH_TIMEOUT_MS, parseElPaisFeed } from "./elpaisFeed.ts"
+import {
+  FALLBACK_BASE_URL,
+  FALLBACK_FETCH_TIMEOUT_MS,
+  FALLBACK_REFRESH_MS,
+  FALLBACK_SOURCE,
+  drawYearOf,
+  fallbackFiles,
+  fallbackPrizeCents,
+  isElPaisGraceOver,
+  parseFallbackList,
+  parseFallbackStatus,
+} from "./fallbackFeed.ts"
 
 // Encabezados CORS
 const corsHeaders = {
@@ -381,19 +393,126 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    const providerUnavailable = () =>
-      jsonResponse({
-        ok: false,
-        code: 'PROVIDER_UNAVAILABLE',
-        message:
-          'El servicio de resultados no responde en este momento. Inténtalo de nuevo en unos minutos.',
-        drawDate: effectiveDrawDate,
-      })
-
     // Caché de la consulta externa (por sorteo y número)
     const cached = cache.get(cacheKey)
     if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
       return await recordAndRespond(cached.prizeAmountCents, cached.checkSource, cached.listStatus)
+    }
+
+    // Todas las fuentes automáticas han fallado: la app ofrece comprobarlo en RTVE / El Mundo
+    const sourcesUnavailable = (detail: string) => {
+      console.error('[check-prizes] Sin fuente disponible:', detail)
+      return jsonResponse({
+        ok: false,
+        code: 'SOURCES_UNAVAILABLE',
+        message:
+          'No hemos podido obtener los resultados de ninguna de nuestras fuentes. Puedes comprobar el décimo en RTVE o El Mundo y volver a intentarlo más tarde.',
+        drawDate: effectiveDrawDate,
+      })
+    }
+
+    const drawInProgress = (message?: string) =>
+      jsonResponse({
+        ok: false,
+        code: 'DRAW_IN_PROGRESS',
+        message: message || 'El sorteo está en curso o aún no hay resultados oficiales publicados.',
+        drawDate: effectiveDrawDate,
+      })
+
+    // Fuente de respaldo (RTVE vía NumerosLoteriaNavidad), guardada en draw_results.
+    // Devuelve el listado si está disponible, o el motivo por el que no lo está.
+    type FallbackOutcome =
+      | { kind: 'ready'; prizes: Record<string, number>; status: number }
+      | { kind: 'pending' }
+      | { kind: 'failed'; reason: string }
+    const loadFallback = async (): Promise<FallbackOutcome> => {
+      const expectedYear = drawYearOf(effectiveDrawDate)
+      const { data: stored } = await supabaseAdmin
+        .from('draw_results')
+        .select('prizes, source_status, fetched_at')
+        .eq('draw_date', effectiveDrawDate)
+        .eq('draw_type', effectiveDrawType)
+        .eq('source', FALLBACK_SOURCE)
+        .maybeSingle()
+
+      const storedFresh =
+        stored && Date.now() - new Date(stored.fetched_at).getTime() < FALLBACK_REFRESH_MS
+      // Listado verificado (4) o sorteo de días anteriores: el guardado es definitivo
+      const storedFinal = stored && (stored.source_status >= 4 || effectiveDrawDate < todayStr)
+      if (stored && (storedFresh || storedFinal)) {
+        return { kind: 'ready', prizes: stored.prizes as Record<string, number>, status: stored.source_status }
+      }
+
+      try {
+        const files = fallbackFiles(effectiveDrawType, effectiveDrawDate)
+        const fetchJson = async (file: string) => {
+          const res = await fetch(`${FALLBACK_BASE_URL}${file}`, {
+            headers: { 'User-Agent': 'MisDecimos (+https://www.misdecimos.es)' },
+            signal: AbortSignal.timeout(FALLBACK_FETCH_TIMEOUT_MS),
+          })
+          if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`)
+          return { json: await res.json(), lastModified: res.headers.get('last-modified') }
+        }
+
+        const statusDoc = await fetchJson(files.status)
+        const status = parseFallbackStatus(statusDoc.json, expectedYear)
+        if (status.kind === 'unavailable') {
+          return stored
+            ? { kind: 'ready', prizes: stored.prizes as Record<string, number>, status: stored.source_status }
+            : { kind: 'failed', reason: status.reason }
+        }
+        if (status.kind !== 'ready') return { kind: 'pending' }
+
+        const listDoc = await fetchJson(files.list)
+        const list = parseFallbackList(listDoc.json, expectedYear)
+        if (!list.ok) {
+          return stored
+            ? { kind: 'ready', prizes: stored.prizes as Record<string, number>, status: stored.source_status }
+            : { kind: 'failed', reason: list.reason }
+        }
+
+        const lastModified = listDoc.lastModified ? new Date(listDoc.lastModified) : null
+        const { error: upsertErr } = await supabaseAdmin.from('draw_results').upsert({
+          draw_date: effectiveDrawDate,
+          draw_type: effectiveDrawType,
+          source: FALLBACK_SOURCE,
+          draw_year: expectedYear,
+          source_status: Math.max(list.status, status.status),
+          prizes: list.prizes,
+          prize_count: Object.keys(list.prizes).length,
+          fetched_at: new Date().toISOString(),
+          source_updated_at:
+            lastModified && !Number.isNaN(lastModified.getTime()) ? lastModified.toISOString() : null,
+        })
+        if (upsertErr) console.error('[check-prizes] No se pudo guardar draw_results:', upsertErr)
+        return { kind: 'ready', prizes: list.prizes, status: list.status }
+      } catch (err) {
+        console.error('[check-prizes] Error en la fuente de respaldo:', err)
+        return stored
+          ? { kind: 'ready', prizes: stored.prizes as Record<string, number>, status: stored.source_status }
+          : { kind: 'failed', reason: err instanceof Error ? err.message : 'error desconocido' }
+      }
+    }
+
+    // El País no ha dado resultados: se intenta el respaldo. Si tampoco hay datos y ya
+    // pasó el margen de gracia (o es otro día), se ofrece la comprobación externa.
+    const useFallback = async (elpaisProblem: string) => {
+      const graceOver = effectiveDrawDate < todayStr || isElPaisGraceOver(now, drawStart)
+      const fallback = await loadFallback()
+      if (fallback.kind === 'ready') {
+        console.warn(`[check-prizes] Resultado desde la fuente de respaldo (${elpaisProblem})`)
+        return await recordAndRespond(
+          fallbackPrizeCents(fallback.prizes, cleanNumber),
+          FALLBACK_SOURCE,
+          'provisional'
+        )
+      }
+      if (fallback.kind === 'pending') {
+        // La fuente de respaldo funciona y el sorteo sigue en marcha
+        return drawInProgress()
+      }
+      if (!graceOver) return drawInProgress()
+      return sourcesUnavailable(`El País: ${elpaisProblem}; respaldo: ${fallback.reason}`)
     }
 
     // Consulta en vivo (sorteos 2026+ ya iniciados)
@@ -405,39 +524,30 @@ Deno.serve(async (req: Request) => {
           signal: AbortSignal.timeout(ELPAIS_FETCH_TIMEOUT_MS),
         })
         if (!res.ok) {
-          console.error('[check-prizes] API de El País respondió HTTP', res.status)
-          return providerUnavailable()
+          return await useFallback(`HTTP ${res.status}`)
         }
         feed = parseElPaisFeed(await res.text(), cleanNumber)
       } catch (err) {
-        console.error('[check-prizes] Error consultando la API de El País:', err)
-        return providerUnavailable()
+        return await useFallback(err instanceof Error ? err.message : 'sin respuesta')
       }
 
       if (feed.kind === 'invalid') {
-        console.error('[check-prizes] Respuesta no válida de El País:', feed.reason)
-        return providerUnavailable()
+        return await useFallback(`respuesta no válida (${feed.reason})`)
       }
 
-      if (feed.kind === 'no_results' || feed.kind === 'in_progress') {
+      if (feed.kind === 'in_progress') {
+        return drawInProgress(
+          feed.partialPrizeCents > 0
+            ? `El sorteo está en curso. De momento este número lleva ${(feed.partialPrizeCents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € por décimo; el resultado se registrará al terminar el sorteo.`
+            : undefined
+        )
+      }
+
+      if (feed.kind === 'no_results') {
+        // Recién empezado el sorteo es normal que El País aún no tenga datos
         const isToday = effectiveDrawDate === todayStr
-        if (feed.kind === 'in_progress' || isToday) {
-          return jsonResponse({
-            ok: false,
-            code: 'DRAW_IN_PROGRESS',
-            message:
-              feed.kind === 'in_progress' && feed.partialPrizeCents > 0
-                ? `El sorteo está en curso. De momento este número lleva ${(feed.partialPrizeCents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € por décimo; el resultado se registrará al terminar el sorteo.`
-                : 'El sorteo está en curso o aún no hay resultados oficiales publicados.',
-            drawDate: effectiveDrawDate,
-          })
-        }
-        return jsonResponse({
-          ok: false,
-          code: 'RESULTS_UNAVAILABLE',
-          message: `No hay resultados disponibles en el proveedor oficial para el sorteo del ${formattedDrawDate}.`,
-          drawDate: effectiveDrawDate,
-        })
+        if (isToday && !isElPaisGraceOver(now, drawStart)) return drawInProgress()
+        return await useFallback('sin resultados')
       }
 
       const ttl = feed.listStatus === 'final' ? 24 * 60 * 60 * 1000 : 5 * 60 * 1000

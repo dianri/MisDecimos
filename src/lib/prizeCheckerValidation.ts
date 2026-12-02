@@ -21,6 +21,7 @@ export interface PrizeCheckEvaluation {
     | 'HISTORICAL_UNAVAILABLE'
     | 'RESULTS_UNAVAILABLE'
     | 'PROVIDER_UNAVAILABLE'
+    | 'SOURCES_UNAVAILABLE'
     | 'SUCCESS'
   message: string
   prizeAmountCents: number

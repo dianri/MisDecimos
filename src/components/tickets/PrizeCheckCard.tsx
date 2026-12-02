@@ -21,9 +21,15 @@ import {
   BadgeCheck,
   CalendarClock,
   CalendarOff,
+  ExternalLink,
 } from 'lucide-react'
 
 import { userShareCents } from '../../lib/shareAmountAllocation'
+import {
+  buildExternalPrizeCheckLinks,
+  formatPrizeCheckSource,
+  SOURCES_UNAVAILABLE_CODE,
+} from '../../lib/prizeCheckSources'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
 
@@ -50,7 +56,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
   const [isActionLoading, setIsActionLoading] = useState(false)
   const [prizeCategory, setPrizeCategory] = useState<string | null>(null)
   const [feedbackMsg, setFeedbackMsg] = useState<{
-    type: 'success' | 'error' | 'historical_unavailable' | 'future' | 'in_progress'
+    type: 'success' | 'error' | 'historical_unavailable' | 'future' | 'in_progress' | 'sources_unavailable'
     text: string
   } | null>(null)
   const [confirmState, setConfirmState] = useState<
@@ -113,7 +119,14 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
       })
 
       if (res.ok === false) {
-        if (res.code === 'HISTORICAL_UNAVAILABLE') {
+        if (res.code === SOURCES_UNAVAILABLE_CODE) {
+          setFeedbackMsg({
+            type: 'sources_unavailable',
+            text:
+              res.message ||
+              'No hemos podido obtener los resultados. Puedes comprobar el décimo en RTVE o El Mundo.',
+          })
+        } else if (res.code === 'HISTORICAL_UNAVAILABLE') {
           setFeedbackMsg({
             type: 'historical_unavailable',
             text:
@@ -287,6 +300,20 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
     return null
   }, [prizeCategory, ticket.prize_amount_cents, ticket.check_source, ticket.draw_date, ticket.draw_type, ticket.number])
 
+  // Navidad 2020–2024: el histórico no tiene la lista de la pedrea (100 € por décimo)
+  const historicalWithoutPedrea = useMemo(() => {
+    if (ticket.check_source !== 'historico_oficial') return false
+    const evalRes = evaluateHistoricalDraw(ticket.draw_date, ticket.draw_type, ticket.number)
+    return evalRes.found && evalRes.pedreaIncluded === false
+  }, [ticket.check_source, ticket.draw_date, ticket.draw_type, ticket.number])
+
+  const pedreaNotice = historicalWithoutPedrea ? (
+    <p className="text-[10px] text-amber-800 font-medium">
+      Este resultado no incluye la pedrea (100 € por décimo): de ese año no tenemos la lista
+      completa. Compruébalo en la lista oficial si quieres descartarla.
+    </p>
+  ) : null
+
   return (
     <div className="space-y-3">
       {/* 1. Botón Principal Dorado/Ámbar */}
@@ -332,7 +359,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
           className={`rounded-2xl shadow-xs transition-all ${
             feedbackMsg.type === 'success'
               ? 'p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2.5 font-semibold text-xs'
-              : feedbackMsg.type === 'historical_unavailable'
+              : feedbackMsg.type === 'historical_unavailable' || feedbackMsg.type === 'sources_unavailable'
               ? 'p-4 bg-amber-50/90 border border-amber-300/80 text-amber-900 flex items-start gap-3 shadow-xs'
               : feedbackMsg.type === 'future' || feedbackMsg.type === 'in_progress'
               ? 'p-3.5 bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 font-medium text-xs'
@@ -352,6 +379,34 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-amber-950">Histórico no disponible</p>
                 <p className="text-xs leading-relaxed text-amber-900/90">{feedbackMsg.text}</p>
+              </div>
+            </>
+          ) : feedbackMsg.type === 'sources_unavailable' ? (
+            <>
+              <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200/80 flex items-center justify-center shrink-0 text-amber-700 shadow-xs mt-0.5">
+                <AlertCircle className="h-4.5 w-4.5 text-amber-600" />
+              </div>
+              <div className="space-y-2 min-w-0">
+                <p className="text-sm font-semibold text-amber-950">Resultados no disponibles</p>
+                <p className="text-xs leading-relaxed text-amber-900/90">{feedbackMsg.text}</p>
+                <div className="flex flex-wrap gap-2">
+                  {buildExternalPrizeCheckLinks({
+                    number: ticket.number,
+                    drawType: ticket.draw_type,
+                    drawDate: ticket.draw_date,
+                  }).map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
               </div>
             </>
           ) : feedbackMsg.type === 'future' || feedbackMsg.type === 'in_progress' ? (
@@ -400,9 +455,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
               </p>
               <p className="text-[10px] text-gray-500 font-medium">
                 Fuente:{' '}
-                {ticket.check_source === 'historico_oficial'
-                  ? 'Archivo Oficial Histórico'
-                  : ticket.check_source || 'oficial'}{' '}
+                {formatPrizeCheckSource(ticket.check_source, 'oficial')}{' '}
                 · Datos orientativos, verifica en{' '}
                 <a
                   href="https://www.loteriasyapuestas.es"
@@ -413,6 +466,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                   loteriasyapuestas.es
                 </a>
               </p>
+              {pedreaNotice}
             </div>
           ) : (
             /* CASO B: Décimo Premiado */
@@ -572,9 +626,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
               {/* Nota legal oficial */}
               <p className="text-[10px] text-emerald-800/80 font-medium text-center">
                 Fuente:{' '}
-                {ticket.check_source === 'historico_oficial'
-                  ? 'Archivo Oficial Histórico'
-                  : ticket.check_source || 'elpais'}{' '}
+                {formatPrizeCheckSource(ticket.check_source, 'El País')}{' '}
                 · Datos orientativos, verifica en{' '}
                 <a
                   href="https://www.loteriasyapuestas.es"
@@ -585,6 +637,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                   loteriasyapuestas.es
                 </a>
               </p>
+              {pedreaNotice}
             </div>
           )}
         </div>

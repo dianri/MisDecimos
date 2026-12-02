@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.15.3` (Producción estable)  
+**Versión actual:** `1.16.0` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.15.3`)  
+**Rama de producción:** `main` (tag `v1.16.0`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -32,6 +32,7 @@
 - [x] **Fase 10 (v1.14) — Bloqueo fiable en Android:** código de 4 dígitos de respaldo con límite de intentos, modo solo código y huella compatible con Bitwarden (llaves descubribles, sin `allowCredentials`).
 - [x] **Fase 11 (v1.14.3) — Integridad de datos:** escrituras directas protegidas en décimos, participaciones e invitaciones; cobro del depositario auditado; reparto en céntimos exacto.
 - [x] **Fase 12 (v1.15) — Dominio propio:** migración a `www.misdecimos.es` (DNS en Cloudflare, correo con Resend), huella ligada a `misdecimos.es` y cabeceras de seguridad.
+- [x] **Fase 14 (v1.16) — Fuente de respaldo e histórico corregido:** respaldo automático con el listado de RTVE (NumerosLoteriaNavidad), comprobación externa si fallan ambas fuentes y reglas de acumulación del histórico validadas con listados reales.
 - [x] **Fase 13 (v1.15.1 – v1.15.2) — Sorteo y seguridad:** comprobación en directo robusta frente a fallos de la API de El País y anexo legal validado por el servidor.
 
 ---
@@ -58,7 +59,9 @@
 
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
-- API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). La lectura de la respuesta está cubierta por tests con los formatos de cada estado; queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
+- API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). Queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
+- Fuente de respaldo (v1.16.0): JSON de NumerosLoteriaNavidad (https://github.com/pclemente/NumerosLoteriaNavidad, a partir de RTVE). Proyecto de un particular, activo (preparado para Navidad 2026 y El Niño 2027 el 30-11-2026), sin licencia ni compromiso de servicio. Conviene avisar a su autor de que lo usamos. Retraso esperado el día del sorteo: 5–20 min.
+- Histórico: faltan la pedrea de Navidad 2020–2024 (se avisa en la app) y 3 números de la pedrea de 2025 que tampoco están en el listado de RTVE; El Niño 2020 tiene 13 extracciones de 3 cifras registradas (deberían ser 14). Contrastar con las listas oficiales de SELAE.
 - `npm run lint`: 0 errores; quedan 5 avisos `react-hooks/exhaustive-deps` en efectos existentes (revisar uno a uno, añadir dependencias a ciegas puede provocar bucles).
 - El escáner (`vendor-scanner`, 352 KB) se carga al inicio; podría cargarse al abrir la cámara.
 - Opcional: cambiar el secret `VAPID_SUBJECT` de `send-push` a una dirección de `misdecimos.es`.
