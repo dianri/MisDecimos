@@ -95,14 +95,14 @@ test('window.__deferredPwaPrompt - global capture and appinstalled reset', () =>
     userChoice: Promise.resolve({ outcome: 'accepted' as const, platform: 'web' }),
   } as unknown as BeforeInstallPromptEvent
 
-  const listeners: Record<string, ((e: any) => void)[]> = {}
+  const listeners: Record<string, ((e: Event) => void)[]> = {}
   const mockWindow = {
     __deferredPwaPrompt: null as BeforeInstallPromptEvent | null,
-    addEventListener: (event: string, handler: (e: any) => void) => {
+    addEventListener: (event: string, handler: (e: Event) => void) => {
       listeners[event] = listeners[event] || []
       listeners[event].push(handler)
     },
-    removeEventListener: (event: string, handler: (e: any) => void) => {
+    removeEventListener: (event: string, handler: (e: Event) => void) => {
       listeners[event] = (listeners[event] || []).filter((h) => h !== handler)
     },
     dispatchEvent: (event: Event) => {
@@ -115,9 +115,9 @@ test('window.__deferredPwaPrompt - global capture and appinstalled reset', () =>
   }
 
   // Simulate main.tsx registration
-  mockWindow.addEventListener('beforeinstallprompt', (e: any) => {
+  mockWindow.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault()
-    mockWindow.__deferredPwaPrompt = e
+    mockWindow.__deferredPwaPrompt = e as BeforeInstallPromptEvent
     mockWindow.dispatchEvent(new CustomEvent('pwa-deferred-prompt-ready'))
   })
 

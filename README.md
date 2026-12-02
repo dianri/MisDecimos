@@ -116,6 +116,9 @@ npm test
 # Verificación de tipos TypeScript
 npm run typecheck
 
+# Análisis estático (ESLint 9: TypeScript + React Hooks)
+npm run lint
+
 # Compilar para producción (incluye PWA)
 npm run build
 
