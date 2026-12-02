@@ -850,23 +850,51 @@ export type Database = {
         }
         Returns: string
       }
+      get_send_push_webhook_secret: { Args: never; Returns: string }
       is_ticket_owner: { Args: { p_ticket_id: string }; Returns: boolean }
-      mark_all_notifications_read: { Args: never; Returns: number }
-      record_ticket_prize_check: {
-        Args: {
-          p_check_source: string
-          p_list_status?: string
-          p_prize_amount_cents: number
-          p_ticket_id: string
-        }
-        Returns: Json
+      is_user_related_to_ticket: {
+        Args: { p_ticket_id: string; p_user_id: string }
+        Returns: boolean
       }
+      mark_all_notifications_read: { Args: never; Returns: number }
+      notify_custody_signed: {
+        Args: {
+          p_method: string
+          p_ticket_id: string
+          p_verification_code: string
+        }
+        Returns: number
+      }
+      record_ticket_prize_check:
+        | {
+            Args: {
+              p_check_source: string
+              p_list_status?: string
+              p_prize_amount_cents: number
+              p_ticket_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_check_source: string
+              p_checked_by: string
+              p_list_status: string
+              p_prize_amount_cents: number
+              p_ticket_id: string
+            }
+            Returns: Json
+          }
       reject_pending_invite: {
         Args: { p_code_or_token: string }
         Returns: boolean
       }
       renounce_own_participation: {
         Args: { p_share_id: string }
+        Returns: boolean
+      }
+      request_custody_signature: {
+        Args: { p_ticket_id: string }
         Returns: boolean
       }
       request_payout_confirmation_reminder: {

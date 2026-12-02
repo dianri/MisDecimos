@@ -12,7 +12,6 @@ import {
   resolveLockedCertificateIdentity,
   resolveEffectiveSignerIdentity,
 } from '../../lib/handwrittenCustody'
-import { buildCustodySignedNotifications } from '../../lib/custodyNotifications'
 import {
   AlertTriangle,
   ShieldCheck,
@@ -46,7 +45,6 @@ export interface HandwrittenSignatureTabProps {
 
 export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = ({
   ticket,
-  shares,
   isOwner,
   userShare,
   certification,
@@ -235,16 +233,12 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
       // Notificar de forma no bloqueante a todos los partícipes activos si firma el depositario
       if (isOwner) {
         try {
-          const notifPayloads = buildCustodySignedNotifications({
-            ticket,
-            shares,
-            signerUserId: user.id,
-            method: 'handwritten',
-            verificationCode: code,
+          const { error: notifRpcErr } = await supabase.rpc('notify_custody_signed', {
+            p_ticket_id: ticket.id,
+            p_method: 'handwritten',
+            p_verification_code: code,
           })
-          if (notifPayloads.length > 0) {
-            await supabase.from('notifications').insert(notifPayloads)
-          }
+          if (notifRpcErr) throw notifRpcErr
         } catch (notifErr) {
           console.warn('No se pudieron enviar las notificaciones de firma manuscrita:', notifErr)
         }
