@@ -4,6 +4,8 @@
  * que los emojis se codifiquen adecuadamente en UTF-8 en todas las plataformas.
  */
 
+import { APP_PUBLIC_ORIGIN } from './appDomain.ts'
+
 export interface WhatsAppShareParams {
   percentage: number
   ticketNumber?: string | null
@@ -16,7 +18,7 @@ export function buildInviteShareUrl(inviteToken: string, origin?: string): strin
   const resolvedOrigin =
     origin && origin.trim().length > 0
       ? origin.trim().replace(/\/+$/, '')
-      : 'https://misdecimos.dianrie.com'
+      : APP_PUBLIC_ORIGIN
   return `${resolvedOrigin}/invite/${encodeURIComponent(inviteToken.trim())}`
 }
 
@@ -61,7 +63,7 @@ export interface AppSharePayload {
  */
 export function buildAppSharePayload(): AppSharePayload {
   const title = 'MisDécimos'
-  const url = 'https://misdecimos.dianrie.com'
+  const url = APP_PUBLIC_ORIGIN
   const ticketEmoji = '\u{1F3AB}'
   const text = `${ticketEmoji} Gestiona y comparte tus décimos de Lotería Nacional con custodia legal y firma digital en MisDécimos.`
   const clipboardText = `${text}\n${url}`

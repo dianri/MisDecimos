@@ -28,7 +28,7 @@ test('extractTicketIdFromNotification - extrae de metadata.ticket_id si ticket_i
 
 test('extractTicketIdFromNotification - extrae de action_url con patrones /billete/, /billetes/, /decimo/ o /tickets/', () => {
   assert.equal(
-    extractTicketIdFromNotification({ action_url: 'https://misdecimos.dianrie.com/billete/uuid-111' }),
+    extractTicketIdFromNotification({ action_url: 'https://www.misdecimos.es/billete/uuid-111' }),
     'uuid-111'
   )
   assert.equal(

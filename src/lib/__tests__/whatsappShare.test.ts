@@ -12,7 +12,7 @@ test('buildWhatsAppShareMessage - genera mensaje completo con porcentaje, décim
     ticketNumber: '87671',
     drawName: 'Sorteo Extraordinario de Navidad',
     shortCode: '481920',
-    shareUrl: 'https://misdecimos.dianrie.com/invite/8f5a6b7c-1234-5678-90ab-cdef12345678',
+    shareUrl: 'https://www.misdecimos.es/invite/8f5a6b7c-1234-5678-90ab-cdef12345678',
   })
 
   // Validar contenidos esenciales
@@ -21,7 +21,7 @@ test('buildWhatsAppShareMessage - genera mensaje completo con porcentaje, décim
   assert.ok(message.includes('Sorteo Extraordinario de Navidad'), 'Debe incluir el nombre del sorteo')
   assert.ok(message.includes('481920'), 'Debe incluir el código de 6 dígitos')
   assert.ok(
-    message.includes('https://misdecimos.dianrie.com/invite/8f5a6b7c-1234-5678-90ab-cdef12345678'),
+    message.includes('https://www.misdecimos.es/invite/8f5a6b7c-1234-5678-90ab-cdef12345678'),
     'Debe incluir la URL completa de invitación'
   )
 
@@ -41,7 +41,7 @@ test('buildWhatsAppShareMessage - maneja valores opcionales o nulos de forma lim
     ticketNumber: null,
     drawName: null,
     shortCode: '123456',
-    shareUrl: 'https://misdecimos.dianrie.com/invite/token-abc',
+    shareUrl: 'https://www.misdecimos.es/invite/token-abc',
   })
 
   assert.ok(!message.includes('null'), 'No debe renderizar "null"')
@@ -49,7 +49,7 @@ test('buildWhatsAppShareMessage - maneja valores opcionales o nulos de forma lim
   assert.ok(message.includes('50%'))
   assert.ok(message.includes('Lotería'))
   assert.ok(message.includes('123456'))
-  assert.ok(message.includes('https://misdecimos.dianrie.com/invite/token-abc'))
+  assert.ok(message.includes('https://www.misdecimos.es/invite/token-abc'))
   assert.equal(message.includes('\uFFFD'), false)
   assert.ok(message.includes('\u{1F3AB}'))
   assert.ok(message.includes('\u{1F511}'))
@@ -62,7 +62,7 @@ test('buildWhatsAppShareUrl - codifica limpiamente y permite decodificación exa
     ticketNumber: '04930',
     drawName: 'El Niño',
     shortCode: '992014',
-    shareUrl: 'https://misdecimos.dianrie.com/invite/test-token',
+    shareUrl: 'https://www.misdecimos.es/invite/test-token',
   })
 
   const url = buildWhatsAppShareUrl(originalMessage)
@@ -84,10 +84,10 @@ test('buildAppSharePayload - devuelve URL canonica, sin caracter corrupto y clip
   const payload = buildAppSharePayload()
 
   assert.equal(payload.title, 'MisDécimos')
-  assert.equal(payload.url, 'https://misdecimos.dianrie.com')
+  assert.equal(payload.url, 'https://www.misdecimos.es')
   assert.equal(payload.text.includes('\uFFFD'), false)
   assert.equal(payload.clipboardText.includes('\uFFFD'), false)
   assert.ok(payload.text.length > 10)
   assert.ok(payload.clipboardText.includes(payload.text))
-  assert.ok(payload.clipboardText.includes('https://misdecimos.dianrie.com'))
+  assert.ok(payload.clipboardText.includes('https://www.misdecimos.es'))
 })

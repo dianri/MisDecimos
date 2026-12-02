@@ -20,7 +20,7 @@ if (NativeMessageChannel) {
 
 // Configurar entorno DOM global antes de cargar @testing-library/react
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {
-  url: 'https://misdecimos.dianrie.com/billetes/ticket-1',
+  url: 'https://www.misdecimos.es/billetes/ticket-1',
 })
 
 const prevWindow = (globalThis as Record<string, unknown>).window

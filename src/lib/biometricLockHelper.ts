@@ -1,3 +1,4 @@
+import { resolveWebAuthnRpId } from './appDomain.ts'
 export const BIOMETRIC_LOCK_STORAGE_PREFIX = 'misdecimos_biometric_lock_'
 export const BIOMETRIC_LOCK_DEFAULT_GRACE_MS = 60_000
 // 60 s: Bitwarden puede pedir desbloquear la caja fuerte antes de guardar o usar la llave
@@ -93,10 +94,9 @@ export function hasBiometricCredential(config: BiometricLockConfig | null | unde
   return Boolean(config?.enabled && config.credentialId)
 }
 
-/** rp.id explícito salvo en localhost (desarrollo). */
+/** rp.id: dominio registrable en producción (misdecimos.es) y ninguno en localhost. */
 function resolveRpId(hostname?: string): string | undefined {
-  const resolvedHost = hostname?.trim()
-  return resolvedHost && resolvedHost !== 'localhost' ? resolvedHost : undefined
+  return resolveWebAuthnRpId(hostname)
 }
 
 /**
