@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
+import { safeImageUrl } from '../../lib/sanitize'
 import type { Database } from '../../types/database.types'
 import { CreateParticipationSheet } from './CreateParticipationSheet'
 import { ShareInviteModal } from './ShareInviteModal'
@@ -535,9 +536,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
             <div className="flex items-center gap-3 pl-2">
               <div className="w-10 h-10 rounded-full bg-[#3A5245] text-white flex items-center justify-center font-bold text-xs shadow-inner">
-                {ownerShare.profiles?.avatar_url ? (
+                {safeImageUrl(ownerShare.profiles?.avatar_url) ? (
                   <img
-                    src={ownerShare.profiles.avatar_url}
+                    src={safeImageUrl(ownerShare.profiles?.avatar_url)}
+                    referrerPolicy="no-referrer"
                     alt="Avatar"
                     className="w-full h-full rounded-full object-cover"
                   />
@@ -634,9 +636,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] flex items-center justify-center font-bold text-xs">
-                    {share.profiles?.avatar_url ? (
+                    {safeImageUrl(share.profiles?.avatar_url) ? (
                       <img
-                        src={share.profiles.avatar_url}
+                        src={safeImageUrl(share.profiles?.avatar_url)}
+                        referrerPolicy="no-referrer"
                         alt="Avatar"
                         className="w-full h-full rounded-full object-cover"
                       />
@@ -882,9 +885,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#1D1D1F]/10 dark:bg-[#F5F5F7]/10 text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 flex items-center justify-center font-bold text-xs">
-                    {share.profiles?.avatar_url ? (
+                    {safeImageUrl(share.profiles?.avatar_url) ? (
                       <img
-                        src={share.profiles.avatar_url}
+                        src={safeImageUrl(share.profiles?.avatar_url)}
+                        referrerPolicy="no-referrer"
                         alt="Avatar"
                         className="w-full h-full rounded-full object-cover grayscale"
                       />

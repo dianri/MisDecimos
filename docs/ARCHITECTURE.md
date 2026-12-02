@@ -476,3 +476,13 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - **`src/lib/legalPdfGenerator.ts` (`pdf-lib`):**
   - Genera el Documento Legal PDF A4 unificado con fuentes estándar WinAnsi (sanitización ASCII sin caracteres `?`), contención proporcional de la fotografía del anverso (`scaleToFit`), tabla unificada de participaciones (`ACTIVA`, `SIN RECLAMAR`, `RENUNCIADA`) con prioridad de identidad del Certificado Digital, y Anexo Cronológico Inmutable paginado automáticamente con las imágenes PNG de las firmas manuscritas incrustadas inline (`embedPng`).
 
+
+
+## Acceso con Google (v1.17.0)
+
+- **Flujo:** `LoginPage` → `supabase.auth.signInWithOAuth({ provider: 'google' })` con `redirectTo` = misma ruta (`buildOAuthRedirectTo` en `src/lib/oauthHelper.ts`). Se mantiene el **flujo implícito** del cliente (`detectSessionInUrl: true`): con PKCE, el enlace del correo dejaría de funcionar si se abre en otro navegador (habitual con el navegador interno de Gmail).
+- **Usuarios nuevos:** el trigger `handle_new_user` crea el perfil con `full_name`/`name` y `avatar_url` de los metadatos de Google; no requiere cambios en la base de datos. Supabase vincula automáticamente la identidad de Google a una cuenta existente con el mismo correo verificado. El bloqueo con huella/código es local y no depende del método de acceso.
+- **Errores de vuelta:** `parseOAuthReturnError` traduce `error`/`error_description` (query o fragmento) y `stripOAuthErrorParams` limpia la URL.
+- **iOS instalado:** `shouldShowGoogleSignIn` oculta el botón en modo *standalone* de iPhone/iPad.
+- **Páginas legales:** `App.tsx` muestra `LegalPage` para `/privacidad` y `/terminos` antes de comprobar la sesión (`getLegalPageFromPath`).
+- **Configuración externa:** cliente OAuth web en Google Cloud (redirect URI `https://xmdghpyfrblmtjtevtru.supabase.co/auth/v1/callback`) y proveedor Google activo en Supabase Auth.

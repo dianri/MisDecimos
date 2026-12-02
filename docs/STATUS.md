@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.16.0` (Producción estable)  
+**Versión actual:** `1.17.0` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.16.0`)  
+**Rama de producción:** `main` (tag `v1.17.0`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -32,6 +32,7 @@
 - [x] **Fase 10 (v1.14) — Bloqueo fiable en Android:** código de 4 dígitos de respaldo con límite de intentos, modo solo código y huella compatible con Bitwarden (llaves descubribles, sin `allowCredentials`).
 - [x] **Fase 11 (v1.14.3) — Integridad de datos:** escrituras directas protegidas en décimos, participaciones e invitaciones; cobro del depositario auditado; reparto en céntimos exacto.
 - [x] **Fase 12 (v1.15) — Dominio propio:** migración a `www.misdecimos.es` (DNS en Cloudflare, correo con Resend), huella ligada a `misdecimos.es` y cabeceras de seguridad.
+- [x] **Fase 15 (v1.17) — Acceso con Google y páginas legales:** «Continuar con Google» (oculto en la app instalada de iPhone), `/privacidad` y `/terminos` públicas y métodos de acceso en Perfil.
 - [x] **Fase 14 (v1.16) — Fuente de respaldo e histórico corregido:** respaldo automático con el listado de RTVE (NumerosLoteriaNavidad), comprobación externa si fallan ambas fuentes y reglas de acumulación del histórico validadas con listados reales.
 - [x] **Fase 13 (v1.15.1 – v1.15.2) — Sorteo y seguridad:** comprobación en directo robusta frente a fallos de la API de El País y anexo legal validado por el servidor.
 
@@ -56,6 +57,11 @@
 **Verificado en dispositivo real (v1.14.2):**
 - Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.
 - Pendiente: las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano.
+
+**Acceso con Google (v1.17.0):**
+- Configurado en Google Cloud y Supabase (proveedor activo, comprobado el 02-12-2026). La pantalla de Google muestra el dominio del proyecto de Supabase (`xmdghpyfrblmtjtevtru.supabase.co`) salvo que se contrate un dominio propio para Supabase Auth.
+- Pendiente: prueba real en Android y en iPhone (Safari) y la vinculación con una cuenta existente del mismo correo. Las Redirect URLs de Supabase deben admitir `https://www.misdecimos.es/**` para volver a rutas como `/invite/…`.
+- El correo de contacto legal `privacidad@misdecimos.es` necesita recibir correo (p. ej. Email Routing de Cloudflare hacia el buzón del titular). Los textos legales son genéricos: conviene revisarlos.
 
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
