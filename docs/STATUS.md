@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.15.1` (Producción estable)  
+**Versión actual:** `1.15.2` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.15.1`)  
+**Rama de producción:** `main` (tag `v1.15.2`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -32,6 +32,7 @@
 - [x] **Fase 10 (v1.14) — Bloqueo fiable en Android:** código de 4 dígitos de respaldo con límite de intentos, modo solo código y huella compatible con Bitwarden (llaves descubribles, sin `allowCredentials`).
 - [x] **Fase 11 (v1.14.3) — Integridad de datos:** escrituras directas protegidas en décimos, participaciones e invitaciones; cobro del depositario auditado; reparto en céntimos exacto.
 - [x] **Fase 12 (v1.15) — Dominio propio:** migración a `www.misdecimos.es` (DNS en Cloudflare, correo con Resend), huella ligada a `misdecimos.es` y cabeceras de seguridad.
+- [x] **Fase 13 (v1.15.1 – v1.15.2) — Sorteo y seguridad:** comprobación en directo robusta frente a fallos de la API de El País y anexo legal validado por el servidor.
 
 ---
 
@@ -47,10 +48,8 @@
 ## 📋 Pendientes
 
 **Seguridad:**
-- Retirar en una próxima release los permisos transitorios para apps sin actualizar: inserción de avisos de firma (`notifications_insert`) y cambio de estado `VALIDADO` ↔ `LIQUIDADO` en `tickets` (`guard_client_ticket_update`).
-- Revisar las políticas de inserción de las tablas legales (`ticket_legal_events`, `ticket_certifications`, `ticket_handwritten_signatures`), que se escriben directamente desde la app, y pasar esas escrituras a RPC.
-- La política de borrado de `ticket_certifications` compara `os.ticket_id = os.ticket_id` (siempre cierto): bloquea borrar una certificación si existe *cualquier* partícipe aceptado en cualquier décimo. Es más restrictiva de lo debido, no un hueco de seguridad.
-- Revocar `EXECUTE` a `anon` en el resto de RPC que no deban ser públicas (fallan sin sesión, pero conviene cerrarlo).
+- Hecho en v1.15.2: guardas de servidor en el anexo legal, certificaciones y firmas inmutables, `EXECUTE` retirado a `anon`, permisos transitorios eliminados y `search_path` fijado. Quedan en el análisis de Supabase avisos informativos esperados: RPC ejecutables por `authenticated` (las usa la app), `pg_net` en el esquema `public`, `autofirma_sessions` sin políticas (solo la usa el servidor) y protección de contraseñas filtradas (la app no usa contraseñas).
+- Opcional: la certificación digital del depositario (`ticket_certifications`) sigue insertándose desde la app (solo el depositario y una vez por décimo); la verificación criptográfica de la firma se hace en el cliente.
 - La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
 
 **Verificado en dispositivo real (v1.14.2):**
