@@ -119,7 +119,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 - Las comprobaciones de premios se ejecutan primariamente contra los endpoints oficiales de alta disponibilidad de El País / SELAE:
   - Lotería de Navidad: `https://api.elpais.com/ws/LoteriaNavidadPremiados?n=XXXXX`
   - Sorteo de El Niño: `https://api.elpais.com/ws/LoteriaNinoPremiados?n=XXXXX`
-- Como respaldo ante cualquier contingencia, se utiliza el servicio `loteriasapi.com` ejecutado a través de Supabase Edge Functions con la API Key protegida en Supabase Secrets.
+- Para sorteos ya celebrados de años anteriores se usa el histórico oficial embebido en la Edge Function `check-prizes` (`historicalDraws.ts`). No existe proveedor de respaldo: si la API de El País no responde, la comprobación devuelve error y puede reintentarse.
 - **Bloqueo de Comprobación Previa al Sorteo (Anti-Falsos Negativos):**
   - Ningún décimo puede comprobarse antes de la fecha y hora oficial de inicio del sorteo en hora peninsular española (`Europe/Madrid` CET):
     - **Lotería de Navidad (`NAVIDAD`):** 22 de diciembre a las 09:00 CET.
