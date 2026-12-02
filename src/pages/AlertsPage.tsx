@@ -18,6 +18,8 @@ import {
 import {
   extractTicketIdFromNotification,
   isNotificationTicketRenounced,
+  isNotificationTicketUnavailable,
+  isWaiverRequestActionable,
 } from '../lib/renouncedAlerts'
 import {
   extractSupabaseErrorMessage,
@@ -54,6 +56,9 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
     (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
   >(null)
   const [isConfirmLoading, setIsConfirmLoading] = useState(false)
+  // null = aún sin cargar (no se oculta nada hasta saberlo)
+  const [accessibleTicketIds, setAccessibleTicketIds] = useState<Set<string> | null>(null)
+  const [pendingWaiverShareIds, setPendingWaiverShareIds] = useState<Set<string> | null>(null)
 
   const loadNotifications = async () => {
     if (!user?.id) return
@@ -68,11 +73,23 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
       if (error) throw error
       setNotifications(data || [])
 
-      // 2. Cargar participaciones del usuario para identificar décimos renunciados
-      const { data: sharesData } = await supabase
-        .from('ownership_shares')
-        .select('ticket_id, status, role')
-        .eq('user_id', user.id)
+      // 2. Cargar participaciones del usuario (renuncias y solicitudes pendientes)
+      //    y los décimos a los que aún tiene acceso (para detectar décimos eliminados)
+      const [{ data: sharesData }, { data: ticketsData }] = await Promise.all([
+        supabase
+          .from('ownership_shares')
+          .select('id, ticket_id, status, role, waiver_requested')
+          .eq('user_id', user.id),
+        supabase.from('tickets').select('id'),
+      ])
+      setAccessibleTicketIds(new Set((ticketsData || []).map((t) => t.id)))
+      setPendingWaiverShareIds(
+        new Set(
+          (sharesData || [])
+            .filter((s) => s.role !== 'PROPIETARIO' && s.status === 'ACEPTADA' && s.waiver_requested)
+            .map((s) => s.id)
+        )
+      )
 
       const renounced = new Set(
         (sharesData || [])
@@ -146,6 +163,14 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
 
     const targetTicketId = extractTicketIdFromNotification(notif)
     const isRenounced = isNotificationTicketRenounced(notif, renouncedTicketIds)
+
+    if (!isRenounced && isNotificationTicketUnavailable(notif, accessibleTicketIds)) {
+      setActionMsg({
+        type: 'info',
+        text: 'Este décimo ya no existe o ya no tienes acceso a él.',
+      })
+      return
+    }
 
     if (isRenounced) {
       setActionMsg({
@@ -381,7 +406,10 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
             const iconConfig = getNotificationIcon(item.type)
             const Icon = iconConfig.icon
             const isRenounced = isNotificationTicketRenounced(item, renouncedTicketIds)
-            const isWaiverRequest = item.type === 'WAIVER_REQUEST'
+            const isUnavailable =
+              !isRenounced && isNotificationTicketUnavailable(item, accessibleTicketIds)
+            const isWaiverRequest =
+              !isUnavailable && isWaiverRequestActionable(item, pendingWaiverShareIds)
 
             return (
               <div
@@ -445,6 +473,16 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
                           <X className="h-3 w-3" />
                           <span>Rechazar</span>
                         </button>
+                      </div>
+                    )}
+
+                    {/* Décimo eliminado o sin acceso */}
+                    {isUnavailable && (
+                      <div className="pt-1.5 flex items-center">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F5F5F7] dark:bg-white/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 text-[10px] font-medium cursor-default select-none">
+                          <Ban className="h-3 w-3" />
+                          <span>Décimo eliminado · Sin acceso</span>
+                        </span>
                       </div>
                     )}
 

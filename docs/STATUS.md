@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.14.2` (Producción estable)  
+**Versión actual:** `1.14.3` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.14.2`)  
+**Rama de producción:** `main` (tag `v1.14.3`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -29,14 +29,17 @@
   - Bloqueo biométrico opcional con WebAuthn (v1.12).
 - [x] **Fase 9 (v1.13) — Seguridad de notificaciones y avisos de comprobación:** `send-push` protegida con secreto, importe de premio fijado solo por el servidor, política de notificaciones cerrada y avisos de comprobación con y sin premio solo cuando cambia el resultado.
 - [x] **Fase 10 (v1.14) — Bloqueo fiable en Android:** código de 4 dígitos de respaldo con límite de intentos, modo solo código y huella compatible con Bitwarden (llaves descubribles, sin `allowCredentials`).
+- [x] **Fase 11 (v1.14.3) — Integridad de datos:** escrituras directas protegidas en décimos, participaciones e invitaciones; cobro del depositario auditado; reparto en céntimos exacto.
 
 ---
 
 ## 📋 Pendientes
 
 **Seguridad:**
-- Retirar en una próxima release el permiso transitorio de `notifications_insert` para `CUSTODY_CERTIFIED` / `CUSTODY_SIGN_REQUEST` (apps antiguas), dejando solo `user_id = auth.uid()`.
-- Revocar `EXECUTE` a `anon` en el resto de RPC que no deban ser públicas (hoy todas las antiguas lo tienen; fallan sin sesión, pero conviene cerrarlo).
+- Retirar en una próxima release los permisos transitorios para apps sin actualizar: inserción de avisos de firma (`notifications_insert`) y cambio de estado `VALIDADO` ↔ `LIQUIDADO` en `tickets` (`guard_client_ticket_update`).
+- Revisar las políticas de inserción de las tablas legales (`ticket_legal_events`, `ticket_certifications`, `ticket_handwritten_signatures`), que se escriben directamente desde la app, y pasar esas escrituras a RPC.
+- La política de borrado de `ticket_certifications` compara `os.ticket_id = os.ticket_id` (siempre cierto): bloquea borrar una certificación si existe *cualquier* partícipe aceptado en cualquier décimo. Es más restrictiva de lo debido, no un hueco de seguridad.
+- Revocar `EXECUTE` a `anon` en el resto de RPC que no deban ser públicas (fallan sin sesión, pero conviene cerrarlo).
 - La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
 
 **Verificado en dispositivo real (v1.14.2):**
@@ -45,6 +48,5 @@
 
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
-- Los importes de los avisos usan formato `20.00 €` (configuración numérica de la base de datos); valorar formato español `20,00 €`.
 - Bundle principal de 1,2 MB: cargar bajo demanda `pdf-lib` y `node-forge`.
 - Comprobar de extremo a extremo la consulta a la API de El País antes del sorteo del 22-12-2026.

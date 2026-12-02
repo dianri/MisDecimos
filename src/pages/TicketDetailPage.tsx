@@ -824,6 +824,13 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
                 shares={shares}
                 isOwner={isOwner}
                 hideCheckButton={true}
+                pendingInvitePercentages={
+                  isOwner
+                    ? pendingInvites
+                        .filter((inv) => inv.status === 'PENDIENTE')
+                        .map((inv) => Number(inv.percentage) || 0)
+                    : []
+                }
                 onRefresh={loadTicketDetails}
               />
             )}

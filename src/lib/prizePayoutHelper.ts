@@ -1,3 +1,4 @@
+import { participantShareCents } from './shareAmountAllocation.ts'
 export interface CotitularCardActionMenuState {
   showMenu: boolean
   canRequestWaiver: boolean
@@ -51,8 +52,10 @@ export function resolveCotitularCardActions(params: {
     isAccepted &&
     !params.prizePaidConfirmed
 
+  // Tarjeta de un cotitular (partícipe): su parte se redondea a la baja y el
+  // depositario absorbe el resto (shareAmountAllocation.ts)
   const proportionalPrizeCents = hasPrize
-    ? Math.round((params.prizeAmountCents * params.percentage) / 100)
+    ? participantShareCents(params.prizeAmountCents, params.percentage)
     : 0
 
   const proportionalPrizeFormatted = (proportionalPrizeCents / 100).toLocaleString('es-ES', {

@@ -338,7 +338,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                         <strong className="text-lottery-800">{ownerPart}%</strong>
                       </p>
                       <p>
-                        • {partsCount - 1} Invitación{partsCount - 1 > 1 ? 'es' : ''} de:{' '}
+                        • {partsCount - 1} {partsCount - 1 > 1 ? 'Invitaciones' : 'Invitación'} de:{' '}
                         <strong className="text-gray-900">{basePart}%</strong> cada una
                       </p>
                     </>
