@@ -2,6 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+  WEBAUTHN_RETRY_SETTLE_MS,
+  abortActiveWebAuthnRequest,
+  describeWebAuthnError,
+  hasPendingWebAuthnRequest,
+  prepareWebAuthnAbortSignal,
+  settleWebAuthnRequest,
+  shouldWaitBeforeWebAuthn,
   base64UrlToBuffer,
   bufferToBase64Url,
   buildRegisterCredentialOptions,
@@ -184,7 +191,7 @@ test('buildVerifyCredentialOptions - no restringe la llave (sin allowCredentials
   assert.equal(JSON.stringify(publicKey).includes('internal'), false)
   assert.equal(publicKey.userVerification, 'required')
   assert.equal(publicKey.rpId, 'misdecimos.dianrie.com')
-  assert.equal(publicKey.timeout, 20_000)
+  assert.equal(publicKey.timeout, 60_000)
   assert.ok(publicKey.challenge instanceof Uint8Array && publicKey.challenge.length === 32)
 })
 
@@ -248,3 +255,45 @@ test('mapWebAuthnErrorMessage e isWebAuthnNotAllowedError - traducen errores nat
   assert.ok(mapWebAuthnErrorMessage(new Error('other')).includes('No se pudo completar'))
 })
 
+
+test('mapWebAuthnErrorMessage - traduce los errores habituales de Android / Bitwarden', () => {
+  const err = (name: string) => Object.assign(new Error(name), { name })
+  assert.ok(mapWebAuthnErrorMessage(err('InvalidStateError')).includes('en curso'))
+  assert.ok(mapWebAuthnErrorMessage(err('UnknownError')).includes('Bitwarden'))
+  assert.ok(mapWebAuthnErrorMessage(err('ConstraintError')).includes('no admite'))
+  assert.ok(mapWebAuthnErrorMessage(err('NoCredentialError')).includes('ninguna llave'))
+})
+
+test('describeWebAuthnError - devuelve «Nombre: mensaje» acotado para diagnóstico', () => {
+  const e = Object.assign(new Error('A request is already pending.'), { name: 'InvalidStateError' })
+  assert.equal(describeWebAuthnError(e), 'InvalidStateError: A request is already pending.')
+  assert.equal(describeWebAuthnError(null), '')
+  assert.equal(describeWebAuthnError('texto'), 'texto')
+  const long = Object.assign(new Error('x'.repeat(400)), { name: 'UnknownError' })
+  assert.ok(describeWebAuthnError(long).length <= 160)
+})
+
+test('prepare/settle/abort WebAuthn - indica cuándo esperar antes de una nueva petición', () => {
+  prepareWebAuthnAbortSignal()
+  abortActiveWebAuthnRequest()
+  assert.equal(hasPendingWebAuthnRequest(), false)
+  // Tras cancelar una petición, hay que esperar el margen de asentamiento
+  assert.equal(shouldWaitBeforeWebAuthn(), true)
+  assert.equal(shouldWaitBeforeWebAuthn(Date.now() + WEBAUTHN_RETRY_SETTLE_MS + 1), false)
+
+  const first = prepareWebAuthnAbortSignal()
+  assert.equal(hasPendingWebAuthnRequest(), true)
+  assert.equal(shouldWaitBeforeWebAuthn(Date.now() + 10_000), true)
+
+  const second = prepareWebAuthnAbortSignal()
+  assert.equal(first.aborted, true)
+  assert.equal(second.aborted, false)
+
+  // Liberar con una señal antigua no afecta a la petición activa
+  settleWebAuthnRequest(first)
+  assert.equal(hasPendingWebAuthnRequest(), true)
+
+  settleWebAuthnRequest(second)
+  assert.equal(hasPendingWebAuthnRequest(), false)
+  assert.equal(shouldWaitBeforeWebAuthn(Date.now() + WEBAUTHN_RETRY_SETTLE_MS + 1), false)
+})

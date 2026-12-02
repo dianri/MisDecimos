@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.14.0` (Producción estable)  
+**Versión actual:** `1.14.1` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.14.0`)  
+**Rama de producción:** `main` (tag `v1.14.1`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -40,7 +40,7 @@
 - La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
 
 **Pendiente de verificar en dispositivo real (v1.14):**
-- Android + Bitwarden: desbloqueo con huella al abrir una pestaña nueva y desde la app instalada.
+- Android + Bitwarden: registro de la huella (fallos intermitentes en v1.14.0; v1.14.1 añade el *Detalle técnico* del error para diagnosticarlos), desbloqueo al abrir una pestaña nueva y desde la app instalada.
 - Las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano en Bitwarden / Google.
 
 **Mantenimiento:**
