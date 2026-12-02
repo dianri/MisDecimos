@@ -239,7 +239,7 @@ export const AppShell: React.FC = () => {
             >
               <div className="w-9 h-9 rounded-full border border-[#C5A880]/55 overflow-hidden bg-white dark:bg-[#1D1D1F] flex items-center justify-center shadow-xs">
                 {userAvatar ? (
-                  <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
+                  <img src={userAvatar} alt="Avatar" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 ) : (
                   <UserIcon className="w-4.5 h-4.5 text-[#1D1D1F] dark:text-[#F5F5F7]" />
                 )}

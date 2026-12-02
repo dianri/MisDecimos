@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { describeSignInMethods } from '../lib/oauthHelper'
 import { supabase } from '../lib/supabase'
 import { invokeEdgeFunction } from '../lib/invokeEdgeFunction'
 import { sanitizeText, safeImageUrl } from '../lib/sanitize'
@@ -78,6 +79,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onSelectTicket,
 }) => {
   const { user, profile, signOut, refreshProfile } = useAuth()
+  const signInMethods = describeSignInMethods(user?.identities, user?.app_metadata?.provider)
   const { themeMode, setThemeMode } = useTheme()
 
   // Formulario
@@ -667,6 +669,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {avatarDisplay ? (
                 <img
                   src={avatarDisplay}
+                  referrerPolicy="no-referrer"
                   alt={profile?.display_name || 'Avatar'}
                   className="w-full h-full object-cover"
                 />
@@ -755,6 +758,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               />
             </div>
             <p className="text-[10px] text-gray-400">El correo está vinculado a tu cuenta y no puede cambiarse.</p>
+            {signInMethods.length > 0 && (
+              <p className="text-[10px] text-gray-500">
+                Métodos de acceso: <span className="font-semibold">{signInMethods.join(' · ')}</span>
+              </p>
+            )}
           </div>
 
           {/* Campo Teléfono */}

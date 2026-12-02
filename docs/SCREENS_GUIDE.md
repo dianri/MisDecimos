@@ -20,7 +20,8 @@ Este documento proporciona una guía detallada y exhaustiva sobre el funcionamie
 
 - **Componente Principal:** [`src/pages/LoginPage.tsx`](../src/pages/LoginPage.tsx)
 - **Contexto de Estado:** [`src/context/AuthContext.tsx`](../src/context/AuthContext.tsx)
-- **Librería de Backend:** Supabase Auth (`auth.signInWithOtp`, `auth.verifyOtp`)
+- **Librería de Backend:** Supabase Auth (`auth.signInWithOtp`, `auth.verifyOtp`, `auth.signInWithOAuth` con Google)
+- **Páginas legales públicas:** [`src/pages/LegalPage.tsx`](../src/pages/LegalPage.tsx) en `/privacidad` y `/terminos`
 
 ```mermaid
 flowchart TD
@@ -51,7 +52,14 @@ flowchart TD
 4. **Botón de Instalación PWA (`Instalar aplicación`) en Login:**
    - Cuando la app se abre desde un navegador (`!isStandalone`), `LoginPage.tsx` muestra el botón **`Instalar aplicación`** sobre el pie informativo. Si `beforeinstallprompt` ya está capturado, lanza el diálogo nativo en un toque; si aún no está disponible (iOS Safari, navegador integrado de WhatsApp/Telegram o Android antes del Service Worker), abre `<PwaInstallBanner />` con la guía adaptada al dispositivo (y se actualiza a instalación en 1 toque si llega `misdecimos:pwa-prompt-ready`).
    - Tras iniciar sesión, `AppShell` encadena automáticamente el instalador PWA **500 ms** después de cerrarse `PushPermissionModal` sin quemar la marca de sesión mientras el aviso de notificaciones está abierto.
-5. **Pie de Página Dinámico:**
+5. **Continuar con Google:**
+   - Bajo el botón **`Enviar código`**, un divisor **«o continúa con»** y el botón blanco **`Continuar con Google`** con el logotipo oficial multicolor. Exige el mismo *checkbox* de Términos que el código por correo.
+   - Al pulsarlo muestra **«Redirigiendo a Google...»** y llama a `signInWithOAuth({ provider: 'google', options: { redirectTo: <misma ruta>, queryParams: { prompt: 'select_account' } } })`. Se vuelve a la misma URL (p. ej. `/invite/:token`), donde el cliente de Supabase recoge la sesión (`detectSessionInUrl`, flujo implícito, el mismo que el enlace del correo).
+   - Si se cancela o falla, la URL trae `error`/`error_description`: se muestra un mensaje en español en el recuadro rojo (*«Has cancelado el acceso con Google…»*, *«No se ha podido iniciar sesión con Google…»*) y se limpia la URL.
+   - **Oculto en la app instalada en iPhone/iPad** (modo *standalone* de iOS): allí el acceso con Google se abriría en Safari y la sesión no volvería a la app. En Safari normal y en Android sí aparece.
+   - Si el correo de Google ya tenía cuenta, Supabase vincula ambas identidades al mismo usuario. En **Perfil**, bajo el correo, se muestran los **Métodos de acceso** vinculados (*Código por correo · Google*).
+6. **Enlaces legales:** bajo el pie, enlaces **`Privacidad`** y **`Términos`** a las páginas públicas `/privacidad` y `/terminos` (tarjeta con el estilo de la app, botón **`Volver a Mis Décimos`** y enlace cruzado entre ambas). Se muestran con o sin sesión iniciada; los Términos son exactamente los que se aceptan al entrar.
+7. **Pie de Página Dinámico:**
    - Muestra la versión real en ejecución `MisDecimos v${__APP_VERSION__}` enlazada a la constante de compilación.
 
 ---

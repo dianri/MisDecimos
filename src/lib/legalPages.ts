@@ -1,0 +1,102 @@
+/**
+ * Páginas legales públicas: /privacidad y /terminos (accesibles con y sin sesión).
+ * Los términos reutilizan el mismo texto que se acepta al entrar (termsAndConditions.ts).
+ */
+import {
+  CURRENT_TERMS_VERSION,
+  TERMS_AND_CONDITIONS_SECTIONS,
+  TERMS_AND_CONDITIONS_TITLE,
+  type TermsSection,
+} from './termsAndConditions.ts'
+
+export type LegalPageKind = 'privacidad' | 'terminos'
+
+export const LEGAL_CONTACT_EMAIL = 'privacidad@misdecimos.es'
+export const PRIVACY_POLICY_VERSION = '2026-12-v1'
+export const LEGAL_LAST_UPDATED = '2 de diciembre de 2026'
+
+export const LEGAL_PATHS: Record<LegalPageKind, string> = {
+  privacidad: '/privacidad',
+  terminos: '/terminos',
+}
+
+/** Página legal que corresponde a una ruta, o null si no es una página legal. */
+export function getLegalPageFromPath(pathname: string | null | undefined): LegalPageKind | null {
+  const clean = String(pathname ?? '').toLowerCase().replace(/\/+$/, '') || '/'
+  if (clean === '/privacidad' || clean === '/politica-de-privacidad') return 'privacidad'
+  if (clean === '/terminos' || clean === '/terminos-y-condiciones') return 'terminos'
+  return null
+}
+
+export const PRIVACY_POLICY_TITLE = 'Política de Privacidad'
+
+export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
+  {
+    id: 'responsable',
+    title: '1. Responsable del tratamiento',
+    body: `El responsable de los datos tratados en MisDécimos (https://www.misdecimos.es) es el titular del servicio. Para cualquier consulta sobre privacidad o para ejercer tus derechos puedes escribir a ${LEGAL_CONTACT_EMAIL}.`,
+  },
+  {
+    id: 'datos',
+    title: '2. Qué datos tratamos',
+    body: 'Datos de cuenta: correo electrónico y, si entras con Google, el nombre, el correo y la foto de perfil que Google comparte con tu autorización. Datos que tú añades: nombre visible, foto de perfil, décimos (número, sorteo, fotografía del anverso), participaciones, notas privadas y, si decides firmar, la firma manuscrita, el DNI/NIE o los datos del certificado digital. Datos técnicos: registros de actividad necesarios para la trazabilidad de las participaciones y, si activas las notificaciones, el identificador de suscripción de tu dispositivo.',
+  },
+  {
+    id: 'finalidades',
+    title: '3. Para qué los usamos',
+    body: 'Para identificarte e iniciar sesión, gestionar tus décimos y las participaciones que compartes o recibes, comprobar los premios, enviarte avisos sobre tus décimos, generar los documentos de custodia que solicites y mantener un registro de auditoría que proteja a todas las partes. No vendemos tus datos ni los usamos para elaborar perfiles comerciales.',
+  },
+  {
+    id: 'base-legal',
+    title: '4. Base legal',
+    body: 'La ejecución del servicio que solicitas al registrarte y aceptar los Términos y Condiciones (art. 6.1.b RGPD), tu consentimiento para funciones opcionales como las notificaciones o el inicio de sesión con Google (art. 6.1.a RGPD) y el interés legítimo en mantener la seguridad y la trazabilidad del servicio (art. 6.1.f RGPD).',
+  },
+  {
+    id: 'compartir',
+    title: '5. Con quién se comparten',
+    body: 'Las personas con las que compartes un décimo ven tu nombre visible, tu foto y tu participación en ese décimo. Para prestar el servicio usamos proveedores que tratan los datos por nuestra cuenta: Supabase (base de datos, autenticación y almacenamiento), Vercel (alojamiento web), Resend (envío de correos de acceso), Google (solo si eliges entrar con Google) y los servicios de notificaciones push de tu navegador. Algunos pueden tratar datos fuera del Espacio Económico Europeo con las garantías adecuadas (cláusulas contractuales tipo de la Comisión Europea). Las fuentes de resultados de lotería no reciben datos personales.',
+  },
+  {
+    id: 'conservacion',
+    title: '6. Cuánto tiempo los conservamos',
+    body: 'Mientras mantengas tu cuenta. Si la eliminas, borraremos tus datos salvo los que deban conservarse por obligación legal o para la defensa de derechos de las partes de una participación (por ejemplo, el registro de auditoría de un décimo compartido), que se conservarán bloqueados durante los plazos legales.',
+  },
+  {
+    id: 'derechos',
+    title: '7. Tus derechos',
+    body: `Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad escribiendo a ${LEGAL_CONTACT_EMAIL}, y retirar en cualquier momento los consentimientos que hayas dado. Si consideras que no hemos atendido tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`,
+  },
+  {
+    id: 'almacenamiento-local',
+    title: '8. Almacenamiento en tu dispositivo',
+    body: 'La aplicación guarda en tu navegador lo imprescindible para funcionar: la sesión iniciada, tus preferencias (tema, aceptación de los términos) y, si lo activas, la configuración del bloqueo con huella o código de 4 dígitos, que nunca sale de tu dispositivo. No usamos cookies publicitarias ni de seguimiento. Si en el futuro se incorpora publicidad, esta política se actualizará y se pedirá tu consentimiento cuando sea necesario.',
+  },
+  {
+    id: 'seguridad',
+    title: '9. Seguridad y menores',
+    body: 'Aplicamos medidas técnicas y organizativas para proteger tus datos (conexiones cifradas, control de acceso por usuario y registros inmutables). El servicio está reservado a mayores de 18 años; no tratamos conscientemente datos de menores.',
+  },
+  {
+    id: 'cambios',
+    title: '10. Cambios en esta política',
+    body: 'Podemos actualizar esta política por motivos legales o funcionales. Publicaremos la nueva versión en esta página indicando la fecha de actualización y, si el cambio es relevante, te lo comunicaremos en la aplicación.',
+  },
+]
+
+export interface LegalPageContent {
+  kind: LegalPageKind
+  title: string
+  version: string
+  sections: TermsSection[]
+}
+
+export function getLegalPageContent(kind: LegalPageKind): LegalPageContent {
+  return kind === 'privacidad'
+    ? { kind, title: PRIVACY_POLICY_TITLE, version: PRIVACY_POLICY_VERSION, sections: PRIVACY_POLICY_SECTIONS }
+    : {
+        kind,
+        title: TERMS_AND_CONDITIONS_TITLE,
+        version: CURRENT_TERMS_VERSION,
+        sections: TERMS_AND_CONDITIONS_SECTIONS,
+      }
+}
