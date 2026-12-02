@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { evaluateHistoricalDraw } from "./historicalDraws.ts"
+import { buildElPaisUrl, ELPAIS_FETCH_TIMEOUT_MS, parseElPaisFeed } from "./elpaisFeed.ts"
 
 // Encabezados CORS
 const corsHeaders = {
@@ -335,139 +336,127 @@ Deno.serve(async (req: Request) => {
       )
     }
 
-    // Comprobar caché si no se fuerza refresco
-    const cached = cache.get(cacheKey)
-    if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          success: true,
-          prizeAmountCents: cached.prizeAmountCents,
-          formattedPrize: (cached.prizeAmountCents / 100).toLocaleString('es-ES', {
+    const jsonResponse = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+
+    // Registra el resultado en ESTE décimo (avisos incluidos) y responde. Se llama también
+    // cuando el resultado sale de la caché: la caché solo evita repetir la consulta externa,
+    // nunca el registro (otro usuario puede tener un décimo con el mismo número).
+    const recordAndRespond = async (
+      prizeAmountCents: number,
+      checkSource: string,
+      listStatus: string
+    ) => {
+      const { data: recordData, error: rpcError } = await supabaseAdmin.rpc(
+        'record_ticket_prize_check',
+        {
+          p_ticket_id: ticketId,
+          p_prize_amount_cents: prizeAmountCents,
+          p_check_source: checkSource,
+          p_list_status: listStatus,
+          p_checked_by: user.id,
+        }
+      )
+      if (rpcError) {
+        console.error('[check-prizes] Error registrando comprobación en RPC:', rpcError)
+        return jsonResponse({ error: rpcError.message || 'Error registrando comprobación en BD' }, 500)
+      }
+      return jsonResponse({
+        ok: true,
+        success: true,
+        prizeAmountCents,
+        formattedPrize:
+          (prizeAmountCents / 100).toLocaleString('es-ES', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           }) + ' €',
-          checkSource: cached.checkSource,
-          listStatus: cached.listStatus,
-          checkedAt: new Date().toISOString(),
-          drawDate: effectiveDrawDate,
-        }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Consulta en vivo (para sorteos 2026+ en día de sorteo o celebrados)
-    if (drawYear >= 2026) {
-      const numInt = parseInt(cleanNumber, 10)
-      const endpointUrl =
-        effectiveDrawType === 'EL_NINO' || effectiveDrawDate.includes('-01-06')
-          ? `https://api.elpais.com/ws/LoteriaNinoPremiados?n=${numInt}`
-          : `https://api.elpais.com/ws/LoteriaNavidadPremiados?n=${numInt}`
-
-      try {
-        const res = await fetch(endpointUrl, {
-          headers: { 'User-Agent': 'MisDecimos/1.0.55' },
-        })
-
-        if (res.ok) {
-          const rawText = await res.text()
-          const jsonText = rawText.replace(/^busqueda=/, '').replace(/;$/, '').trim()
-          const data = JSON.parse(jsonText)
-
-          if (data.error === 1 || data.status === 0 || data.status === '0') {
-            if (effectiveDrawDate === todayStr) {
-              return new Response(
-                JSON.stringify({
-                  ok: false,
-                  code: 'DRAW_IN_PROGRESS',
-                  message: 'El sorteo está en curso o aún no hay resultados oficiales publicados.',
-                  drawDate: effectiveDrawDate,
-                }),
-                { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              )
-            } else {
-              return new Response(
-                JSON.stringify({
-                  ok: false,
-                  code: 'RESULTS_UNAVAILABLE',
-                  message: `No hay resultados disponibles en el proveedor oficial para el sorteo del ${formattedDrawDate}.`,
-                  drawDate: effectiveDrawDate,
-                }),
-                { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              )
-            }
-          }
-
-          const premioEuros = Number(data.premio || 0)
-          const prizeAmountCents = Math.round(premioEuros * 100)
-          const checkSource = 'elpais'
-          const listStatus = data.status === 4 || data.status === '4' ? 'final' : 'provisional'
-
-          const { data: recordData, error: rpcError } = await supabaseAdmin.rpc(
-            'record_ticket_prize_check',
-            {
-              p_ticket_id: ticketId,
-              p_prize_amount_cents: prizeAmountCents,
-              p_check_source: checkSource,
-              p_list_status: listStatus,
-              p_checked_by: user.id,
-            }
-          )
-
-          if (rpcError) {
-            console.error('[check-prizes] Error registrando comprobación en RPC:', rpcError)
-            return new Response(
-              JSON.stringify({ error: rpcError.message || 'Error registrando comprobación en BD' }),
-              { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            )
-          }
-
-          const formattedPrize = (prizeAmountCents / 100).toLocaleString('es-ES', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          }) + ' €'
-
-          const ttl = listStatus === 'final' ? 24 * 60 * 60 * 1000 : 5 * 60 * 1000
-          cache.set(cacheKey, {
-            prizeAmountCents,
-            checkSource,
-            listStatus,
-            expiresAt: Date.now() + ttl,
-          })
-
-          return new Response(
-            JSON.stringify({
-              ok: true,
-              success: true,
-              prizeAmountCents,
-              formattedPrize,
-              checkSource,
-              listStatus,
-              checkedAt: new Date().toISOString(),
-              drawDate: effectiveDrawDate,
-              recordData,
-            }),
-            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          )
-        }
-      } catch (err) {
-        console.error('[check-prizes] Error consultando feed en vivo:', err)
-      }
-    }
-
-    // Fallback para sorteos no cubiertos
-    const isPastDraw = effectiveDrawDate < todayStr
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        code: isPastDraw ? 'HISTORICAL_UNAVAILABLE' : 'DRAW_IN_PROGRESS',
-        message: isPastDraw
-          ? `No hay resultados históricos disponibles en el proveedor oficial para el sorteo del ${formattedDrawDate}.`
-          : 'El sorteo está en curso o aún no hay resultados oficiales publicados.',
+        checkSource,
+        listStatus,
+        checkedAt: new Date().toISOString(),
         drawDate: effectiveDrawDate,
-      }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+        recordData,
+      })
+    }
+
+    const providerUnavailable = () =>
+      jsonResponse({
+        ok: false,
+        code: 'PROVIDER_UNAVAILABLE',
+        message:
+          'El servicio de resultados no responde en este momento. Inténtalo de nuevo en unos minutos.',
+        drawDate: effectiveDrawDate,
+      })
+
+    // Caché de la consulta externa (por sorteo y número)
+    const cached = cache.get(cacheKey)
+    if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+      return await recordAndRespond(cached.prizeAmountCents, cached.checkSource, cached.listStatus)
+    }
+
+    // Consulta en vivo (sorteos 2026+ ya iniciados)
+    if (drawYear >= 2026) {
+      let feed: ReturnType<typeof parseElPaisFeed>
+      try {
+        const res = await fetch(buildElPaisUrl(cleanNumber, effectiveDrawType, effectiveDrawDate), {
+          headers: { 'User-Agent': 'MisDecimos (+https://www.misdecimos.es)' },
+          signal: AbortSignal.timeout(ELPAIS_FETCH_TIMEOUT_MS),
+        })
+        if (!res.ok) {
+          console.error('[check-prizes] API de El País respondió HTTP', res.status)
+          return providerUnavailable()
+        }
+        feed = parseElPaisFeed(await res.text(), cleanNumber)
+      } catch (err) {
+        console.error('[check-prizes] Error consultando la API de El País:', err)
+        return providerUnavailable()
+      }
+
+      if (feed.kind === 'invalid') {
+        console.error('[check-prizes] Respuesta no válida de El País:', feed.reason)
+        return providerUnavailable()
+      }
+
+      if (feed.kind === 'no_results' || feed.kind === 'in_progress') {
+        const isToday = effectiveDrawDate === todayStr
+        if (feed.kind === 'in_progress' || isToday) {
+          return jsonResponse({
+            ok: false,
+            code: 'DRAW_IN_PROGRESS',
+            message:
+              feed.kind === 'in_progress' && feed.partialPrizeCents > 0
+                ? `El sorteo está en curso. De momento este número lleva ${(feed.partialPrizeCents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € por décimo; el resultado se registrará al terminar el sorteo.`
+                : 'El sorteo está en curso o aún no hay resultados oficiales publicados.',
+            drawDate: effectiveDrawDate,
+          })
+        }
+        return jsonResponse({
+          ok: false,
+          code: 'RESULTS_UNAVAILABLE',
+          message: `No hay resultados disponibles en el proveedor oficial para el sorteo del ${formattedDrawDate}.`,
+          drawDate: effectiveDrawDate,
+        })
+      }
+
+      const ttl = feed.listStatus === 'final' ? 24 * 60 * 60 * 1000 : 5 * 60 * 1000
+      cache.set(cacheKey, {
+        prizeAmountCents: feed.prizeAmountCents,
+        checkSource: 'elpais',
+        listStatus: feed.listStatus,
+        expiresAt: Date.now() + ttl,
+      })
+      return await recordAndRespond(feed.prizeAmountCents, 'elpais', feed.listStatus)
+    }
+
+    // Sorteos anteriores a 2026 que no están en el histórico embebido
+    return jsonResponse({
+      ok: false,
+      code: 'HISTORICAL_UNAVAILABLE',
+      message: `No hay resultados históricos disponibles en el proveedor oficial para el sorteo del ${formattedDrawDate}.`,
+      drawDate: effectiveDrawDate,
+    })
   } catch (err: unknown) {
     console.error('Error inesperado en check-prizes:', err)
     return new Response(

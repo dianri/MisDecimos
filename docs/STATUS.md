@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.15.0` (Producción estable)  
+**Versión actual:** `1.15.1` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.15.0`)  
+**Rama de producción:** `main` (tag `v1.15.1`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -39,7 +39,7 @@
 
 - **Dominio:** `misdecimos.es`, registrado en **DonDominio** (dondominio.com) con **renovación automática activada**. La gestión DNS está delegada en **Cloudflare** (plan Free, registros en modo «DNS only», sin proxy).
 - **Web:** Vercel (equipo DIANRIE, proyecto `misdecimos`). Dominio principal `www.misdecimos.es`; `misdecimos.es` redirige con 308 a `www`. El dominio anterior `misdecimos.dianrie.com` se redirige al nuevo (los usuarios previos eran de pruebas).
-- **Correo:** Resend (región eu-west-1) con el dominio `misdecimos.es` verificado (DKIM y SPF). Supabase Auth envía por SMTP desde `noreply@misdecimos.es`; la Site URL y las Redirect URLs apuntan al nuevo dominio.
+- **Correo:** Resend (región eu-west-1) con el dominio `misdecimos.es` verificado (DKIM, SPF y DMARC `p=none`). Supabase Auth envía por SMTP desde `noreply@misdecimos.es`; la Site URL y las Redirect URLs apuntan al nuevo dominio.
 - **Llaves de acceso (WebAuthn):** `rpId = misdecimos.es`, válido en el apex y en `www`.
 
 ---
@@ -60,7 +60,6 @@
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
 - Bundle principal de 1,2 MB: cargar bajo demanda `pdf-lib` y `node-forge`.
-- Comprobar de extremo a extremo la consulta a la API de El País antes del sorteo del 22-12-2026.
+- API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). La lectura de la respuesta está cubierta por tests con los formatos de cada estado; queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
 - `npm run lint` no funciona: ESLint 10 no encuentra configuración (`eslint.config.js`). Crear la configuración o retirar el script.
-- Añadir un registro DMARC (`_dmarc.misdecimos.es`) en Cloudflare para mejorar la entrega de correos.
 - Opcional: cambiar el secret `VAPID_SUBJECT` de `send-push` a una dirección de `misdecimos.es`.
