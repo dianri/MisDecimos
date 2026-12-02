@@ -456,6 +456,8 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 
 ## 7. Certificación Legal, Relay AutoFirma y Generación de PDF
 
+- **Carga bajo demanda:** `TicketDetailPage` importa `LegalCertificationTab` con `React.lazy` + `Suspense`, de modo que `pdf-lib`, `node-forge`, `CertificateSignModal` y `legalPdfGenerator` forman un chunk aparte (`LegalCertificationTab-*.js`) que solo se descarga al abrir la pestaña *Certificación*; Workbox lo precachea igualmente para uso sin conexión.
+
 ### Edge Function `autofirma-relay` (`supabase/functions/autofirma-relay/index.ts`)
 - **Despliegue sin JWT (`--no-verify-jwt`):** Necesario porque el cliente nativo Java/Android de AutoFirma (`UrlHttpManagerImpl`) envía el resultado directamente sin cabecera `Authorization: Bearer`. Incluye cabeceras CORS `Access-Control-Allow-Origin: *`.
 - **Protocolo `@firma` (`stservlet`):**

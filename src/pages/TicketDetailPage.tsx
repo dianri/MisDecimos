@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { useSearchParams } from '../hooks/useSearchParams'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -26,10 +26,9 @@ import {
 } from '../lib/legalAuditHelper'
 import { PrizeCheckCard } from '../components/tickets/PrizeCheckCard'
 import { TicketNotesCard } from '../components/tickets/TicketNotesCard'
-import {
-  LegalCertificationTab,
-  type TicketCertificationRow,
-  type TicketLegalEventRow,
+import type {
+  TicketCertificationRow,
+  TicketLegalEventRow,
 } from '../components/tickets/LegalCertificationTab'
 import type { TicketHandwrittenSignatureRow } from '../components/tickets/HandwrittenSignatureTab'
 import {
@@ -56,6 +55,14 @@ import {
 } from 'lucide-react'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
+
+// Pestaña de certificación cargada bajo demanda: incluye pdf-lib y node-forge,
+// que solo se necesitan al certificar, firmar o descargar el documento legal.
+const LegalCertificationTab = lazy(() =>
+  import('../components/tickets/LegalCertificationTab').then((m) => ({
+    default: m.LegalCertificationTab,
+  }))
+)
 
 export interface TicketDetailPageProps {
   ticketId: string
@@ -937,6 +944,13 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
             />
           </div>
         ) : activeTab === 'certificacion' ? (
+          <Suspense
+            fallback={
+              <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                Cargando certificación…
+              </div>
+            }
+          >
           <LegalCertificationTab
             ticket={ticket}
             shares={shares}
@@ -951,6 +965,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
             onRefresh={loadTicketDetails}
             onRenounced={handleShareRenounced}
           />
+          </Suspense>
         ) : (
           <TicketAuditTimeline
             events={mergedTimelineEvents}
