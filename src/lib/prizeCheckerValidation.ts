@@ -15,7 +15,13 @@ export interface DrawDateStatus {
 
 export interface PrizeCheckEvaluation {
   ok: boolean
-  code: 'DRAW_NOT_HELD_YET' | 'DRAW_IN_PROGRESS' | 'HISTORICAL_UNAVAILABLE' | 'SUCCESS'
+  code:
+    | 'DRAW_NOT_HELD_YET'
+    | 'DRAW_IN_PROGRESS'
+    | 'HISTORICAL_UNAVAILABLE'
+    | 'RESULTS_UNAVAILABLE'
+    | 'PROVIDER_UNAVAILABLE'
+    | 'SUCCESS'
   message: string
   prizeAmountCents: number
   formattedPrize: string

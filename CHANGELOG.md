@@ -9,6 +9,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-02
+
+### Fixed
+- **Comprobación de décimos con el mismo número:** si dos usuarios comprobaban décimos del mismo número en poco tiempo, el segundo veía el premio pero no se guardaba en su décimo ni se enviaban los avisos. Ahora cada comprobación se registra siempre.
+- **Durante el sorteo no se registra «sin premio»:** mientras la API indica sorteo en curso, la app avisa de que el sorteo sigue (con el importe provisional si ya lo hay) y no guarda ningún resultado hasta que termina.
+- **Si el servicio de resultados falla o tarda,** la comprobación responde en 10 s como máximo con «El servicio de resultados no responde…» en lugar de quedarse esperando o mostrar «sin resultados históricos».
+
 ## [1.15.0] - 2026-12-02
 
 ### Changed
@@ -21,15 +28,3 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 - `robots.txt` y enlace canónico.
-
-## [1.14.3] - 2026-12-02
-
-### Security
-- **Datos críticos protegidos frente a escrituras directas:** ya no es posible, saltándose la app, cambiar el importe del premio, el estado o los datos del sorteo de un décimo, subirse el porcentaje (ni depositario ni partícipe), añadirse a un décimo ajeno o crear invitaciones que desborden el 100 %. Solo las acciones de la app, a través del servidor, modifican esos datos.
-- **Cobro del depositario por el servidor:** «Marcar cobrado» pasa por una función del servidor que valida permisos y deja registro en la auditoría.
-
-### Fixed
-- **Importes que cuadran al céntimo:** al repartir en partes iguales ya no aparecen 20,01 € sobre un décimo de 20 €; los partícipes redondean a la baja y el depositario absorbe el resto, igual en listado, detalle, Premios y avisos (que ahora muestran importes en formato español).
-- **«Marcar cobrado» pide confirmación** antes de aplicarse.
-- **Alertas de décimos eliminados:** se marcan como «Décimo eliminado · Sin acceso» y las solicitudes de renuncia ya resueltas dejan de mostrar «Aceptar / Rechazar».
-- **Erratas:** «2 Invitaciónes» y «cancelar todas las 1 invitaciones pendientes».

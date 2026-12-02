@@ -147,7 +147,9 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   - La ausencia de resultados en la API antes de la fecha oficial **jamás** se interpreta como *"Sin premio (0,00 €)"* ni modifica el estado del billete a `VALIDADO`.
   - Los décimos permanecen en estado `PENDIENTE` con todas las acciones de gestión, reparto y cancelación de cuotas activas.
   - La Edge Function `check-prizes` valida en servidor la hora oficial y rechaza cualquier consulta prematura con el código `DRAW_NOT_HELD_YET` sin persistir mutaciones en base de datos.
-  - Si la API indica que el sorteo se encuentra en curso (`error: 1` o `status: 0`), se responde con `DRAW_IN_PROGRESS` sin registrar el décimo como no premiado.
+  - Si la API indica que el sorteo aún no tiene resultados (`error: 1` o `status: 0`) o que está en curso (`status: 1`), se responde con `DRAW_IN_PROGRESS` sin registrar el décimo como no premiado. Durante el sorteo se informa del importe provisional si el número ya tiene premio, pero no se guarda hasta que termina (faltan pedrea, terminaciones y reintegros).
+  - Con el sorteo terminado se registra el resultado como `provisional` (listas 2 y 3) o `final` (lista oficial, 4).
+  - Si el servicio de resultados falla o no responde en 10 s, se indica que se reintente más tarde (`PROVIDER_UNAVAILABLE`) y no se registra nada.
 
 ---
 
