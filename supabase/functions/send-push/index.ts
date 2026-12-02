@@ -8,6 +8,33 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+// Secreto compartido con el trigger de notificaciones (cacheado por instancia)
+let cachedWebhookSecret: string | null = null
+
+// deno-lint-ignore no-explicit-any
+async function getWebhookSecret(supabase: any): Promise<string | null> {
+  if (cachedWebhookSecret) return cachedWebhookSecret
+  const { data, error } = await supabase.rpc('get_send_push_webhook_secret')
+  if (error) {
+    console.error('No se pudo leer el secreto de send-push:', error.message)
+    return null
+  }
+  if (typeof data === 'string' && data.length > 0) {
+    cachedWebhookSecret = data
+  }
+  return cachedWebhookSecret
+}
+
+// Comparación en tiempo constante
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  }
+  return diff === 0
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -129,6 +156,29 @@ Deno.serve(async (req: Request) => {
 
       if (testNotif?.id) {
         notificationId = testNotif.id
+      }
+    } else {
+      // Modo A: envío desde el trigger de notificaciones. Solo se acepta con el
+      // secreto compartido (Supabase Vault) o con la clave service_role.
+      const providedSecret = (req.headers.get('x-push-secret') || '').trim()
+      const bearerToken = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
+      const expectedSecret = await getWebhookSecret(supabase)
+
+      const hasValidSecret =
+        !!expectedSecret && !!providedSecret && safeEqual(providedSecret, expectedSecret)
+      const hasServiceRole =
+        !!supabaseServiceKey && !!bearerToken && safeEqual(bearerToken, supabaseServiceKey)
+
+      if (!hasValidSecret && !hasServiceRole) {
+        return new Response(
+          JSON.stringify({
+            error: 'No autorizado',
+            sent: 0,
+            failed: 1,
+            errors: ['Llamada no autorizada a send-push'],
+          }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
       }
     }
 
