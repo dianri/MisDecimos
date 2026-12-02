@@ -262,6 +262,8 @@ test('mapWebAuthnErrorMessage - traduce los errores habituales de Android / Bitw
   assert.ok(mapWebAuthnErrorMessage(err('UnknownError')).includes('Bitwarden'))
   assert.ok(mapWebAuthnErrorMessage(err('ConstraintError')).includes('no admite'))
   assert.ok(mapWebAuthnErrorMessage(err('NoCredentialError')).includes('ninguna llave'))
+  const notReadable = mapWebAuthnErrorMessage(err('NotReadableError'))
+  assert.ok(notReadable.includes('servicio preferido') && notReadable.includes('autocompletado'))
 })
 
 test('describeWebAuthnError - devuelve «Nombre: mensaje» acotado para diagnóstico', () => {

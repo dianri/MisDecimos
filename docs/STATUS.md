@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.14.1` (Producción estable)  
+**Versión actual:** `1.14.2` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.14.1`)  
+**Rama de producción:** `main` (tag `v1.14.2`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -39,9 +39,9 @@
 - Revocar `EXECUTE` a `anon` en el resto de RPC que no deban ser públicas (hoy todas las antiguas lo tienen; fallan sin sesión, pero conviene cerrarlo).
 - La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
 
-**Pendiente de verificar en dispositivo real (v1.14):**
-- Android + Bitwarden: registro de la huella (fallos intermitentes en v1.14.0; v1.14.1 añade el *Detalle técnico* del error para diagnosticarlos), desbloqueo al abrir una pestaña nueva y desde la app instalada.
-- Las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano en Bitwarden / Google.
+**Verificado en dispositivo real (v1.14.2):**
+- Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.
+- Pendiente: las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano.
 
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.

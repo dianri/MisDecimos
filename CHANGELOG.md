@@ -9,18 +9,13 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-02
+
+### Fixed
+- **Mensaje para Android sin servicio de llaves activo (`NotReadableError`):** en lugar del error genérico, explica cómo solucionarlo: en Ajustes, buscar «autocompletado» o «servicio preferido» y elegir Google o el gestor instalado (por ejemplo, Bitwarden con el autocompletado activado). Ocurre, por ejemplo, tras desinstalar un gestor o migrar apps desde otro móvil.
+
 ## [1.14.1] - 2026-12-02
 
 ### Fixed
 - **Registro y uso de la huella más fiables en Android:** el tiempo máximo vuelve a 60 s (Bitwarden puede pedir desbloquear la caja fuerte) y, al reintentar, la app espera medio segundo a que se cierre la petición anterior en lugar de lanzar otra solapada, que Android rechaza.
 - **Mensajes de error:** traducidos los errores habituales del gestor de llaves (petición en curso, error del gestor, tipo de llave no admitido, sin llave devuelta) y añadido un *Detalle técnico* bajo el mensaje para diagnosticar los fallos que persistan.
-
-## [1.14.0] - 2026-12-02
-
-### Added
-- **Código de 4 dígitos de respaldo** para el bloqueo al abrir: se elige al activar el bloqueo, se puede cambiar desde Perfil y está siempre disponible en la pantalla de bloqueo. Tras 5 intentos fallidos se cierra la sesión. Si la huella no funciona en el dispositivo, el bloqueo puede usarse solo con código.
-- **Activación guiada** del bloqueo (código + huella) sin configuraciones a medias, y desactivación verificando con huella o código.
-
-### Fixed
-- **Huella en Android con Bitwarden:** el desbloqueo ya no pide una llave concreta, de modo que Chrome consulta a todos los gestores de llaves (antes respondía el de Google con «No hay llaves de acceso disponibles» al abrir una pestaña nueva o la app instalada). Las llaves nuevas se crean como descubribles.
-- **Botón de huella bloqueado en «Verificando...»:** ahora siempre se puede pulsar para reintentar, y el botón de activar en Perfil ya no se queda sin responder.
