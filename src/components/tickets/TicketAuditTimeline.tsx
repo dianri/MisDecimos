@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import type { Database } from '../../types/database.types'
 import type { TimelineAuditLikeEvent } from '../../lib/legalAuditHelper'
 import { DecimoIcon } from '../icons/DecimoIcon'
+import { formatPrizeCheckSource } from '../../lib/prizeCheckSources'
 import {
   RefreshCw,
   Clock,
@@ -248,10 +249,8 @@ function formatFallbackActionTitle(action: string): string {
 function formatCheckSource(source: unknown): string {
   const raw = String(source || '').trim()
   if (!raw) return ''
-  if (raw.toUpperCase() === 'SIMULACION' || raw.toUpperCase() === 'SIMULACIÓN') {
-    return 'Simulación'
-  }
-  return raw
+  if (raw.toUpperCase() === 'SIMULACIÓN') return 'Simulación'
+  return formatPrizeCheckSource(raw, '')
 }
 
 export const TicketAuditTimeline: React.FC<TicketAuditTimelineProps> = ({
