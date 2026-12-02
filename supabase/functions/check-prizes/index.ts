@@ -88,6 +88,12 @@ Deno.serve(async (req: Request) => {
       )
     }
 
+    // Cliente con service_role SOLO para registrar el resultado: la RPC
+    // record_ticket_prize_check(..., p_checked_by) no es ejecutable por usuarios,
+    // así que el importe del premio únicamente puede fijarlo esta función.
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
+
     // 1. Obtener la verdad canónica del décimo en PostgreSQL
     const { data: ticketRow, error: ticketFetchErr } = await supabase
       .from('tickets')
@@ -180,13 +186,14 @@ Deno.serve(async (req: Request) => {
         )
       }
 
-      const { data: recordData, error: rpcError } = await supabase.rpc(
+      const { data: recordData, error: rpcError } = await supabaseAdmin.rpc(
         'record_ticket_prize_check',
         {
           p_ticket_id: ticketId,
           p_prize_amount_cents: prizeAmountCents,
           p_check_source: 'simulacion',
           p_list_status: 'final',
+          p_checked_by: user.id,
         }
       )
 
@@ -236,13 +243,14 @@ Deno.serve(async (req: Request) => {
       const listStatus = 'final'
 
       // Registrar resultado oficial en BD vía record_ticket_prize_check
-      const { data: recordData, error: rpcError } = await supabase.rpc(
+      const { data: recordData, error: rpcError } = await supabaseAdmin.rpc(
         'record_ticket_prize_check',
         {
           p_ticket_id: ticketId,
           p_prize_amount_cents: prizeAmountCents,
           p_check_source: checkSource,
           p_list_status: listStatus,
+          p_checked_by: user.id,
         }
       )
 
@@ -395,13 +403,14 @@ Deno.serve(async (req: Request) => {
           const checkSource = 'elpais'
           const listStatus = data.status === 4 || data.status === '4' ? 'final' : 'provisional'
 
-          const { data: recordData, error: rpcError } = await supabase.rpc(
+          const { data: recordData, error: rpcError } = await supabaseAdmin.rpc(
             'record_ticket_prize_check',
             {
               p_ticket_id: ticketId,
               p_prize_amount_cents: prizeAmountCents,
               p_check_source: checkSource,
               p_list_status: listStatus,
+              p_checked_by: user.id,
             }
           )
 

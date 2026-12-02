@@ -119,6 +119,12 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 - Las comprobaciones de premios se ejecutan primariamente contra los endpoints oficiales de alta disponibilidad de El País / SELAE:
   - Lotería de Navidad: `https://api.elpais.com/ws/LoteriaNavidadPremiados?n=XXXXX`
   - Sorteo de El Niño: `https://api.elpais.com/ws/LoteriaNinoPremiados?n=XXXXX`
+- **Avisos al comprobar un décimo:**
+  - Reciben el aviso, una sola vez cada uno: los partícipes con participación aceptada, el depositario (aunque no tenga participación propia) y quien realiza la comprobación.
+  - Se avisa en la primera comprobación y, después, solo cuando cambia el resultado (importe distinto al anterior). Repetir la comprobación con el mismo resultado no genera avisos.
+  - Con premio: *«¡Décimo premiado!»* con el importe y, para quien tiene participación, su parte. Si había otro importe antes, el texto lo indica como resultado actualizado.
+  - Sin premio: *«Décimo sin premio»*; si antes figuraba con premio: *«Corrección: décimo sin premio»* indicando el importe anulado.
+  - El importe solo lo registra el servidor (`check-prizes`); ningún usuario puede fijarlo directamente.
 - Para sorteos ya celebrados de años anteriores se usa el histórico oficial embebido en la Edge Function `check-prizes` (`historicalDraws.ts`). No existe proveedor de respaldo: si la API de El País no responde, la comprobación devuelve error y puede reintentarse.
 - **Bloqueo de Comprobación Previa al Sorteo (Anti-Falsos Negativos):**
   - Ningún décimo puede comprobarse antes de la fecha y hora oficial de inicio del sorteo en hora peninsular española (`Europe/Madrid` CET):
@@ -156,7 +162,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
    - Se exporta desde un único botón **`Descargar Documento Legal (PDF)`**, válido tanto si existe Certificado Digital como si únicamente existen Firmas Manuscritas.
    - Incluye: **Sección 1** (datos del décimo, fotografía del anverso y `SHA-256`), **Sección 2** (certificación digital del depositario o aviso de acuerdo privado manuscrito), **Sección 3** (cuadro con participaciones `ACTIVA`, invitaciones `SIN RECLAMAR` y `RENUNCIADA` a 0%, priorizando la identidad del certificado digital) y **Sección 4** (anexo cronológico inmutable en español con `PARTICIPATION_ACCEPTED`, firmas y renuncias, huellas `SHA-256` e imágenes PNG de las firmas manuscritas incrustadas inline en orden temporal).
 6. **Notificación Automática de Custodia a Partícipes (`CUSTODY_CERTIFIED`):**
-   - Cada vez que el depositario registra la firma de custodia del décimo (ya sea mediante **Certificado Digital** o mediante **Firma Manuscrita**), el sistema notifica de forma automática y no bloqueante (`public.notifications`, tanto in-app como Web Push) a todos los partícipes activos (`ACEPTADA`, excluyendo al propio depositario y las participaciones `RENUNCIADA`/`CANCELADA`/`RECHAZADA`) con enlace directo a `?tab=certification`.
+   - Cada vez que el depositario registra la firma de custodia del décimo (ya sea mediante **Certificado Digital** o mediante **Firma Manuscrita**), el servidor (`notify_custody_signed`, tras comprobar que la firma existe) notifica de forma automática y no bloqueante (`public.notifications`, tanto in-app como Web Push) a todos los partícipes activos (`ACEPTADA`, excluyendo al propio depositario y las participaciones `RENUNCIADA`/`CANCELADA`/`RECHAZADA`) con enlace directo a `?tab=certification`.
 7. **Precarga y Reemplazo de la Prueba Gráfica del Anverso:**
    - Si el décimo fue dado de alta mediante el escáner GS1-128, la fotografía capturada automáticamente del visor se precarga en `Certificación Legal` (con su `SHA-256`) y puede sustituirse libremente por el depositario mientras no haya firmado con Certificado Digital (`canReplaceCertificationPhoto`).
 8. **Aceptación Obligatoria de Términos y Condiciones (`CURRENT_TERMS_VERSION`):**

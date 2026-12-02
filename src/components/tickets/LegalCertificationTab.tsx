@@ -29,7 +29,6 @@ import {
   evaluateHandwrittenAccordionState,
   resolveEffectiveSignerIdentity,
 } from '../../lib/handwrittenCustody'
-import { buildCustodySignedNotifications } from '../../lib/custodyNotifications'
 import {
   canReplaceCertificationPhoto,
   computeBlobSha256Hex,
@@ -433,18 +432,14 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       metadata: { verification_code: verificationCode, photo_sha256: photoSha256 },
     })
 
-    // Notificar de forma no bloqueante a todos los partícipes activos
+    // Notificar de forma no bloqueante a todos los partícipes activos (RPC en servidor)
     try {
-      const notifPayloads = buildCustodySignedNotifications({
-        ticket,
-        shares,
-        signerUserId: user.id,
-        method: 'digital',
-        verificationCode,
+      const { error: notifRpcErr } = await supabase.rpc('notify_custody_signed', {
+        p_ticket_id: ticket.id,
+        p_method: 'digital',
+        p_verification_code: verificationCode,
       })
-      if (notifPayloads.length > 0) {
-        await supabase.from('notifications').insert(notifPayloads)
-      }
+      if (notifRpcErr) throw notifRpcErr
     } catch (notifErr) {
       console.warn('No se pudieron enviar las notificaciones de certificación digital:', notifErr)
     }
@@ -568,16 +563,9 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
     setIsRequestingOwnerSign(true)
     setFeedback(null)
     try {
-      const requesterName =
-        profile?.display_name || user.email?.split('@')[0] || 'Un partícipe'
-      const { error } = await supabase.from('notifications').insert({
-        user_id: ticket.owner_id,
-        ticket_id: ticket.id,
-        type: 'CUSTODY_SIGN_REQUEST',
-        title: `Solicitud de firma legal · Décimo #${ticket.number}`,
-        body: `${requesterName} solicita que certifiques legalmente la custodia del décimo #${ticket.number}.`,
-        action_url: `/billetes/${ticket.id}?tab=certification`,
-        metadata: { ticket_id: ticket.id, tab: 'certification' },
+      // El servidor valida la participación, construye el texto y evita duplicados
+      const { error } = await supabase.rpc('request_custody_signature', {
+        p_ticket_id: ticket.id,
       })
       if (error) throw error
       setOwnerSignRequestSent(true)
