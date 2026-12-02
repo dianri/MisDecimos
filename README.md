@@ -93,9 +93,11 @@ La aplicación está completamente optimizada para desplegarse en **Vercel** com
    - `VITE_SUPABASE_URL` = `https://xmdghpyfrblmtjtevtru.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhtZGdocHlmcmJsbXRqdGV2dHJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3NjU2NzIsImV4cCI6MjExMDM0MTY3Mn0.W8VjcQB4nV8IPZGCKsAiZEF-xIza_CZMRdw8LY3f-QM`
    - `VITE_VAPID_PUBLIC_KEY` = `BJEnxKuSifaT3qA_Go4HgQ-TUhDy2_f_BowWw6e-SpMLfRNan7ly83swkhQYQ8bnetdwWC8a6RbMSB8lUoh_4b8`
-3. **Mecanismo Anti-Caché y SPA:**
+3. **Dominio:** producción en `https://www.misdecimos.es` (`misdecimos.es` redirige a `www`). Dominio registrado en DonDominio con renovación automática y DNS gestionado en Cloudflare (registros «DNS only»). La URL pública de la app está centralizada en `src/lib/appDomain.ts`. Al cambiar de dominio hay que actualizar también la *Site URL* y las *Redirect URLs* de Supabase Auth y el remitente SMTP (Resend).
+4. **Mecanismo Anti-Caché y SPA:**
    - El archivo `vercel.json` garantiza que todas las rutas profundas (`/invite/:token`, `/billetes/:id`, etc.) se sirvan limpiamente sin errores 404.
    - Las cabeceras HTTP `Cache-Control: public, max-age=0, must-revalidate` sobre `sw.js`, `push-sw.js` y `manifest.webmanifest` aseguran que las actualizaciones se sirvan de inmediato a los clientes móviles sin retención en CDN ni navegadores.
+   - Todas las rutas envían cabeceras de seguridad (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`).
 
 ---
 

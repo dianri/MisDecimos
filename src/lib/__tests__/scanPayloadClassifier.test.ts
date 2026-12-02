@@ -5,7 +5,7 @@ import { classifyScannedPayload } from '../scanPayloadClassifier.ts'
 test('classifyScannedPayload - detecta URLs completas de invitación con token o PIN', () => {
   // 1. URL estándar con ruta /invite/<token>
   const token = '4f7e2a44-8d48-43f1-b844-cbdfc525f05b'
-  const url1 = `https://misdecimos.dianrie.com/invite/${token}`
+  const url1 = `https://www.misdecimos.es/invite/${token}`
   const res1 = classifyScannedPayload(url1)
   assert.equal(res1.kind, 'INVITE')
   if (res1.kind === 'INVITE') {
@@ -14,7 +14,7 @@ test('classifyScannedPayload - detecta URLs completas de invitación con token o
   }
 
   // 2. URL con código de 6 dígitos en ruta
-  const url2 = 'https://misdecimos.dianrie.com/invite/847392'
+  const url2 = 'https://misdecimos.es/invite/847392'
   const res2 = classifyScannedPayload(url2)
   assert.equal(res2.kind, 'INVITE')
   if (res2.kind === 'INVITE') {
@@ -22,14 +22,14 @@ test('classifyScannedPayload - detecta URLs completas de invitación con token o
   }
 
   // 3. URL con query param ?token=
-  const url3 = 'https://misdecimos.dianrie.com/?token=ABC123'
+  const url3 = 'https://www.misdecimos.es/?token=ABC123'
   const res3 = classifyScannedPayload(url3)
   assert.equal(res3.kind, 'INVITE')
   if (res3.kind === 'INVITE') {
     assert.equal(res3.inviteCodeOrToken, 'ABC123')
   }
 
-  // 4. Ruta alternativa /claim/<token>
+  // 4. Ruta alternativa /claim/<token> en un enlace antiguo (dominio anterior)
   const url4 = `https://misdecimos.dianrie.com/claim/${token}`
   const res4 = classifyScannedPayload(url4)
   assert.equal(res4.kind, 'INVITE')

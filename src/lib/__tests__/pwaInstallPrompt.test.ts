@@ -214,7 +214,7 @@ test('checkGetInstalledRelatedApps - detects installed apps via navigator API', 
 
   // Case 3: API supported and returns related app
   const appNav = {
-    getInstalledRelatedApps: async () => [{ platform: 'webapp', url: 'https://misdecimos.dianrie.com/manifest.webmanifest' }],
+    getInstalledRelatedApps: async () => [{ platform: 'webapp', url: 'https://www.misdecimos.es/manifest.webmanifest' }],
   }
   assert.equal(await checkGetInstalledRelatedApps(appNav), true)
   assert.equal(mockLocalStorage.getItem(PWA_INSTALLED_KEY), 'true')

@@ -80,7 +80,7 @@ export default defineConfig({
         related_applications: [
           {
             platform: 'webapp',
-            url: 'https://misdecimos.dianrie.com/manifest.webmanifest'
+            url: 'https://www.misdecimos.es/manifest.webmanifest'
           }
         ],
         icons: [

@@ -71,7 +71,8 @@ export function classifyScannedPayload(rawText: string): ClassifiedScanPayload {
     }
   }
 
-  // 2. Detección de URL de Invitación (ej. https://misdecimos.dianrie.com/invite/<token>)
+  // 2. Detección de URL de Invitación (ej. https://www.misdecimos.es/invite/<token>,
+  // también enlaces antiguos de misdecimos.dianrie.com)
   // o variantes de ruta (/invitacion/, /claim/, /reclamar/)
   const urlRouteMatch = trimmed.match(
     /(?:invite|invitacion|invitaciones|claim|reclamar)\/([a-zA-Z0-9_-]+)/i
