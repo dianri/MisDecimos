@@ -8,6 +8,7 @@ import {
   buildVerifyCredentialOptions,
   clearBiometricLockConfig,
   getBiometricLockStorageKey,
+  hasBiometricCredential,
   isWebAuthnNotAllowedError,
   mapWebAuthnErrorMessage,
   readBiometricLockConfig,
@@ -174,15 +175,51 @@ test('read/write/clearBiometricLockConfig - gestiona preferencias por usuario en
   assert.equal(readBiometricLockConfig(userId, storage), null)
 })
 
-test('buildVerifyCredentialOptions - omite transports: ["internal"] para compatibilidad con Bitwarden y Credential Manager', () => {
-  const credentialId = bufferToBase64Url(new Uint8Array([10, 20, 30, 40]))
-  const options = buildVerifyCredentialOptions(credentialId)
-  const allow = options.publicKey?.allowCredentials
+test('buildVerifyCredentialOptions - no restringe la llave (sin allowCredentials ni transports internal) para que Android consulte a Bitwarden', () => {
+  const options = buildVerifyCredentialOptions(undefined, 'misdecimos.dianrie.com')
+  const publicKey = options.publicKey
 
-  assert.ok(Array.isArray(allow) && allow.length === 1)
-  assert.equal(allow[0].type, 'public-key')
-  assert.equal('transports' in allow[0], false)
-  assert.equal(options.publicKey?.userVerification, 'required')
+  assert.ok(publicKey)
+  assert.equal('allowCredentials' in publicKey, false)
+  assert.equal(JSON.stringify(publicKey).includes('internal'), false)
+  assert.equal(publicKey.userVerification, 'required')
+  assert.equal(publicKey.rpId, 'misdecimos.dianrie.com')
+  assert.equal(publicKey.timeout, 20_000)
+  assert.ok(publicKey.challenge instanceof Uint8Array && publicKey.challenge.length === 32)
+})
+
+test('buildVerifyCredentialOptions - omite rpId en localhost y propaga la señal de cancelación', () => {
+  const controller = new AbortController()
+  const options = buildVerifyCredentialOptions(controller.signal, 'localhost')
+  assert.equal(options.publicKey && 'rpId' in options.publicKey, false)
+  assert.equal(options.signal, controller.signal)
+})
+
+test('buildRegisterCredentialOptions - exige llave descubrible (residentKey required)', () => {
+  const opts = buildRegisterCredentialOptions('u1', 'Dian', 'misdecimos.dianrie.com')
+  assert.equal(opts.publicKey?.authenticatorSelection?.residentKey, 'required')
+  assert.equal(opts.publicKey?.authenticatorSelection?.requireResidentKey, true)
+})
+
+test('readBiometricLockConfig y hasBiometricCredential - admiten bloqueo solo con código (credentialId vacío)', () => {
+  const mem = new Map<string, string>()
+  const storage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      mem.set(k, v)
+    },
+  }
+  writeBiometricLockConfig(
+    'u-pin',
+    { enabled: true, credentialId: '', timeoutMs: 60_000, updatedAt: '2026-12-02T10:00:00.000Z' },
+    storage
+  )
+  const cfg = readBiometricLockConfig('u-pin', storage)
+  assert.ok(cfg)
+  assert.equal(cfg.enabled, true)
+  assert.equal(hasBiometricCredential(cfg), false)
+  assert.equal(hasBiometricCredential({ ...cfg, credentialId: 'abc' }), true)
+  assert.equal(hasBiometricCredential(null), false)
 })
 
 test('buildRegisterCredentialOptions - omite rp.id en localhost y lo incluye en producción', () => {
@@ -204,7 +241,7 @@ test('mapWebAuthnErrorMessage e isWebAuthnNotAllowedError - traducen errores nat
   assert.equal(isWebAuthnNotAllowedError(notAllowed), true)
   assert.equal(isWebAuthnNotAllowedError(aborted), false)
 
-  assert.ok(mapWebAuthnErrorMessage(notAllowed).includes('cancelada'))
+  assert.ok(mapWebAuthnErrorMessage(notAllowed).includes('código de 4 dígitos'))
   assert.ok(mapWebAuthnErrorMessage(aborted).includes('interrumpida'))
   assert.ok(mapWebAuthnErrorMessage(notSupported).includes('no soporta'))
   assert.ok(mapWebAuthnErrorMessage(security).includes('HTTPS'))

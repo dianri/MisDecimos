@@ -29,13 +29,16 @@ import {
   type ConfirmDialogConfig,
 } from '../lib/confirmDialogs'
 import {
-  clearBiometricLockConfig,
+  BIOMETRIC_LOCK_CHANGED_EVENT,
+  hasBiometricCredential,
   isPlatformBiometricSupported,
-  mapWebAuthnErrorMessage,
   readBiometricLockConfig,
-  registerDeviceBiometric,
-  verifyDeviceBiometric,
 } from '../lib/biometricLockHelper'
+import { hasUserPin } from '../lib/pinFallbackHelper'
+import {
+  SecurityLockSetupModal,
+  type SecurityLockSetupMode,
+} from '../components/auth/SecurityLockSetupModal'
 import {
   Camera,
   User,
@@ -215,26 +218,40 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   // Notificaciones Push
   const [pushEnabled, setPushEnabled] = useState(profile?.push_enabled || false)
 
-  // Bloqueo biométrico WebAuthn
+  // Bloqueo al abrir (huella WebAuthn y/o código de 4 dígitos)
+  const canUseBiometric =
+    typeof window !== 'undefined' && typeof window.PublicKeyCredential !== 'undefined'
   const [biometricSupported, setBiometricSupported] = useState(false)
-  const [biometricEnabled, setBiometricEnabled] = useState(false)
-  const [isTogglingBiometric, setIsTogglingBiometric] = useState(false)
+  const [lockEnabled, setLockEnabled] = useState(false)
+  const [lockHasBiometric, setLockHasBiometric] = useState(false)
+  const [lockHasPin, setLockHasPin] = useState(false)
+  const [securityModalMode, setSecurityModalMode] = useState<SecurityLockSetupMode | null>(null)
+
+  const refreshLockState = useCallback(() => {
+    if (!user?.id) {
+      setLockEnabled(false)
+      setLockHasBiometric(false)
+      setLockHasPin(false)
+      return
+    }
+    const cfg = readBiometricLockConfig(user.id)
+    setLockEnabled(Boolean(cfg?.enabled))
+    setLockHasBiometric(hasBiometricCredential(cfg))
+    setLockHasPin(hasUserPin(user.id))
+  }, [user?.id])
 
   useEffect(() => {
     let active = true
     isPlatformBiometricSupported().then((supported) => {
       if (active) setBiometricSupported(supported)
     })
-    if (user?.id) {
-      const cfg = readBiometricLockConfig(user.id)
-      setBiometricEnabled(Boolean(cfg?.enabled && cfg?.credentialId))
-    } else {
-      setBiometricEnabled(false)
-    }
+    refreshLockState()
+    window.addEventListener(BIOMETRIC_LOCK_CHANGED_EVENT, refreshLockState)
     return () => {
       active = false
+      window.removeEventListener(BIOMETRIC_LOCK_CHANGED_EVENT, refreshLockState)
     }
-  }, [user?.id])
+  }, [refreshLockState])
   const [isTogglingPush, setIsTogglingPush] = useState(false)
   const [isSendingTestPush, setIsSendingTestPush] = useState(false)
   const [permissionState, setPermissionState] = useState<NotificationPermission>('default')
@@ -429,44 +446,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     }
   }
 
-  const handleToggleBiometric = async () => {
-    if (!user?.id || !biometricSupported || isTogglingBiometric) return
-    setIsTogglingBiometric(true)
+  const handleToggleLock = () => {
+    if (!user?.id) return
     setStatusMsg(null)
-    try {
-      if (!biometricEnabled) {
-        await registerDeviceBiometric(
-          user.id,
-          profile?.display_name || user.email || 'Usuario Mis Décimos'
-        )
-        setBiometricEnabled(true)
-        setStatusMsg({
-          type: 'success',
-          text: 'Bloqueo con huella activado en este dispositivo',
-        })
-      } else {
-        const cfg = readBiometricLockConfig(user.id)
-        if (cfg?.credentialId) {
-          const verified = await verifyDeviceBiometric(cfg.credentialId)
-          if (!verified) {
-            throw new Error('No se pudo verificar tu huella.')
-          }
-        }
-        clearBiometricLockConfig(user.id)
-        setBiometricEnabled(false)
-        setStatusMsg({
-          type: 'success',
-          text: 'Bloqueo con huella desactivado en este dispositivo.',
-        })
-      }
-    } catch (err) {
-      setStatusMsg({
-        type: 'error',
-        text: mapWebAuthnErrorMessage(err),
-      })
-    } finally {
-      setIsTogglingBiometric(false)
-    }
+    setSecurityModalMode(lockEnabled ? 'disable' : 'enable')
   }
 
   // 3. Conmutar suscripción a Notificaciones Push
@@ -839,7 +822,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <div className="flex items-center gap-2">
               <Fingerprint
                 className={`h-4 w-4 ${
-                  biometricEnabled
+                  lockEnabled
                     ? 'text-[#3A5245] dark:text-[#C5A880]'
                     : 'text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40'
                 }`}
@@ -849,37 +832,70 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </h4>
             </div>
             <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
-              {biometricSupported
-                ? 'Solicita huella o biometría del dispositivo al abrir la app o tras más de 1 minuto en segundo plano.'
-                : 'No disponible en este navegador o dispositivo'}
+              {lockEnabled
+                ? lockHasBiometric
+                  ? `Activo con huella${lockHasPin ? ' y código de 4 dígitos de respaldo' : ''}. Se pide al abrir la app o tras más de 1 minuto en segundo plano.`
+                  : 'Activo solo con código de 4 dígitos. Se pide al abrir la app o tras más de 1 minuto en segundo plano.'
+                : canUseBiometric
+                ? `Pide huella o un código de 4 dígitos de respaldo al abrir la app.${biometricSupported ? '' : ' Si la huella no funciona en este dispositivo, podrás usar solo el código.'}`
+                : 'Este navegador no admite huella: podrás activar el bloqueo solo con un código de 4 dígitos.'}
             </p>
           </div>
 
           <button
             type="button"
             role="switch"
-            aria-checked={biometricEnabled}
+            aria-checked={lockEnabled}
             aria-label="Bloqueo con huella al abrir"
-            disabled={!biometricSupported || isTogglingBiometric}
-            onClick={handleToggleBiometric}
-            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lottery focus:ring-offset-2 ${
-              biometricEnabled ? 'bg-lottery' : 'bg-gray-300 dark:bg-white/20'
-            } ${
-              !biometricSupported
-                ? 'opacity-40 cursor-not-allowed'
-                : isTogglingBiometric
-                ? 'opacity-50 cursor-wait'
-                : 'cursor-pointer'
+            onClick={handleToggleLock}
+            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lottery focus:ring-offset-2 cursor-pointer ${
+              lockEnabled ? 'bg-lottery' : 'bg-gray-300 dark:bg-white/20'
             }`}
           >
             <span
               className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                biometricEnabled ? 'translate-x-5' : 'translate-x-0'
+                lockEnabled ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
         </div>
+
+        {lockEnabled && (
+          <button
+            type="button"
+            onClick={() => {
+              setStatusMsg(null)
+              setSecurityModalMode('changePin')
+            }}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-[#3A5245]/30 text-[#3A5245] dark:text-[#C5A880] text-xs font-bold transition active:scale-98 cursor-pointer"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            <span>{lockHasPin ? 'Cambiar código de 4 dígitos' : 'Configurar código de 4 dígitos de respaldo'}</span>
+          </button>
+        )}
       </div>
+
+      {user?.id && (
+        <SecurityLockSetupModal
+          isOpen={securityModalMode !== null}
+          mode={securityModalMode ?? 'enable'}
+          userId={user.id}
+          userLabel={profile?.display_name || user.email || 'Usuario Mis Décimos'}
+          canUseBiometric={canUseBiometric}
+          hasBiometric={lockHasBiometric}
+          hasPin={lockHasPin}
+          onClose={() => setSecurityModalMode(null)}
+          onDone={(message) => {
+            setSecurityModalMode(null)
+            refreshLockState()
+            setStatusMsg({ type: 'success', text: message })
+          }}
+          onForcedSignOut={async () => {
+            setSecurityModalMode(null)
+            await signOut()
+          }}
+        />
+      )}
 
       {/* Sección Dispositivo y Notificaciones */}
       <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-5">

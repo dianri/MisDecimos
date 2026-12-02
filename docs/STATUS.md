@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.13.0` (Producción estable)  
+**Versión actual:** `1.14.0` (Producción estable)  
 **Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.13.0`)  
+**Rama de producción:** `main` (tag `v1.14.0`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`
 
@@ -28,6 +28,7 @@
   - Actualización automática de la PWA y deep-links en Vercel (v1.11).
   - Bloqueo biométrico opcional con WebAuthn (v1.12).
 - [x] **Fase 9 (v1.13) — Seguridad de notificaciones y avisos de comprobación:** `send-push` protegida con secreto, importe de premio fijado solo por el servidor, política de notificaciones cerrada y avisos de comprobación con y sin premio solo cuando cambia el resultado.
+- [x] **Fase 10 (v1.14) — Bloqueo fiable en Android:** código de 4 dígitos de respaldo con límite de intentos, modo solo código y huella compatible con Bitwarden (llaves descubribles, sin `allowCredentials`).
 
 ---
 
@@ -37,6 +38,10 @@
 - Retirar en una próxima release el permiso transitorio de `notifications_insert` para `CUSTODY_CERTIFIED` / `CUSTODY_SIGN_REQUEST` (apps antiguas), dejando solo `user_id = auth.uid()`.
 - Revocar `EXECUTE` a `anon` en el resto de RPC que no deban ser públicas (hoy todas las antiguas lo tienen; fallan sin sesión, pero conviene cerrarlo).
 - La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
+
+**Pendiente de verificar en dispositivo real (v1.14):**
+- Android + Bitwarden: desbloqueo con huella al abrir una pestaña nueva y desde la app instalada.
+- Las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano en Bitwarden / Google.
 
 **Mantenimiento:**
 - El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
