@@ -1,4 +1,4 @@
-import { NAVIDAD_PEDREA } from "./navidadPedrea.ts"
+import { NAVIDAD_PEDREA, decodeNavidadPedrea } from "./navidadPedrea.ts"
 
 /**
  * Base de datos oficial y motor de escrutinio para sorteos históricos.
@@ -139,12 +139,14 @@ export const EL_NINO_DRAWS: Record<string, HistoricalElNinoDraw> = {
     reintegros: ['0', '4', '7'],
   },
   '2020-01-06': {
+    // La terminación 967 salió dos veces en las extracciones de 3 cifras: cobra dos veces
+    // (200 € por décimo), como confirmó Loterías y Apuestas del Estado.
     first: '57342',
     second: '21816',
     third: '26706',
     fourDigits: ['1867', '5343'],
     threeDigits: [
-      '967', '980', '158', '702', '851', '660', '618', '002', '141', '934', '992', '918', '888',
+      '967', '980', '158', '702', '851', '660', '618', '002', '967', '141', '934', '992', '918', '888',
     ],
     twoDigits: ['03', '40', '71', '69', '25'],
     reintegros: ['2', '0', '7'],
@@ -166,8 +168,9 @@ export interface HistoricalEvaluationResult {
   prizePerDecimoCents: number
   prizeCategory?: string
   /**
-   * Navidad: false si para ese año no tenemos la lista de la pedrea (2020–2022); el
-   * resultado puede no incluir un premio de 100 € por décimo. El Niño no tiene pedrea.
+   * Navidad: false si para ese año no tenemos la lista de la pedrea (hoy está en todos los
+   * años del histórico, 2020–2025); el resultado podría no incluir un premio de 100 € por
+   * décimo. El Niño no tiene pedrea.
    */
   pedreaIncluded?: boolean
 }
@@ -180,7 +183,7 @@ export function getNavidadPedrea(drawDate: string): Set<string> | null {
   if (!raw) return null
   let set = pedreaCache.get(drawDate)
   if (!set) {
-    set = new Set(raw.split(/\s+/).filter(Boolean))
+    set = new Set(decodeNavidadPedrea(raw))
     pedreaCache.set(drawDate, set)
   }
   return set

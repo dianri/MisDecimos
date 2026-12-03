@@ -9,6 +9,7 @@ import {
   getNavidadPedrea,
   NAVIDAD_DRAWS,
 } from '../historicalDraws.ts'
+import { decodeNavidadPedrea } from '../../../supabase/functions/check-prizes/navidadPedrea.ts'
 import { EL_NINO_2026_SAMPLES, NAVIDAD_2025_SAMPLES } from '../__fixtures__/realDrawSamples.ts'
 import { HISTORICAL_TICKETS_FIXTURES } from '../__fixtures__/historicalTickets.ts'
 
@@ -224,20 +225,12 @@ test('Conformidad con listados reales - Navidad 2025 (RTVE) y El Niño 2026 (ver
   }
 })
 
-test('Pedrea - incluida en Navidad 2023–2025 y avisada como no incluida en 2020–2022', () => {
-  assert.equal(getNavidadPedrea('2025-12-22')?.size, 1791)
-  assert.equal(getNavidadPedrea('2024-12-22')?.size, 1791)
-  assert.equal(getNavidadPedrea('2023-12-22')?.size, 1794)
-  for (const year of [2023, 2024, 2025]) {
-    assert.equal(evaluateHistoricalDraw(`${year}-12-22`, 'NAVIDAD', '12345').pedreaIncluded, true, `Navidad ${year}`)
-  }
-  for (const year of [2020, 2021, 2022]) {
-    const res = evaluateHistoricalDraw(`${year}-12-22`, 'NAVIDAD', '12345')
-    assert.equal(res.found, true)
-    assert.equal(res.pedreaIncluded, false, `Navidad ${year}`)
-  }
-  // Ningún número de la pedrea coincide con un premio mayor del mismo sorteo
-  for (const date of ['2023-12-22', '2024-12-22', '2025-12-22']) {
+test('Pedrea - completa en Navidad 2020–2025', () => {
+  for (const year of [2020, 2021, 2022, 2023, 2024, 2025]) {
+    const date = `${year}-12-22`
+    assert.equal(getNavidadPedrea(date)?.size, 1794, `Navidad ${year}`)
+    assert.equal(evaluateHistoricalDraw(date, 'NAVIDAD', '12345').pedreaIncluded, true, `Navidad ${year}`)
+    // Ningún número de la pedrea coincide con un premio mayor del mismo sorteo
     const pedrea = getNavidadPedrea(date)!
     const draw = NAVIDAD_DRAWS[date]
     const majors = [draw.first, draw.second, draw.third, ...draw.fourths, ...draw.fifths]
@@ -245,6 +238,32 @@ test('Pedrea - incluida en Navidad 2023–2025 y avisada como no incluida en 202
   }
   // El Niño no tiene pedrea
   assert.equal(evaluateHistoricalDraw('2026-01-06', 'EL_NINO', '12345').pedreaIncluded, true)
+})
+
+test('Pedrea - formato compacto (diferencias en base 36)', () => {
+  assert.deepEqual(decodeNavidadPedrea('0x0l'), ['00033', '00054'])
+  assert.deepEqual(decodeNavidadPedrea(''), [])
+})
+
+test('Pedrea - números de la lista oficial de SELAE que RTVE transcribió mal', () => {
+  // [fecha, número de la lista oficial, número erróneo del listado de RTVE]
+  const cases: Array<[string, string, string]> = [
+    ['2025-12-22', '05101', '05105'],
+    ['2025-12-22', '99267', '99263'],
+    ['2024-12-22', '00889', '00869'],
+    ['2024-12-22', '12332', '12333'],
+  ]
+  for (const [date, official, wrong] of cases) {
+    assert.equal(evaluateHistoricalDraw(date, 'NAVIDAD', official).prizePerDecimoCents, 10_000, `${date} ${official}`)
+    assert.equal(evaluateHistoricalDraw(date, 'NAVIDAD', wrong).prizePerDecimoCents, 0, `${date} ${wrong}`)
+  }
+})
+
+test('El Niño 2020 - la terminación 967 salió dos veces y cobra dos veces', () => {
+  // 2 × 100 € (terminación 967 repetida) + 20 € de reintegro (7)
+  const res = evaluateHistoricalDraw('2020-01-06', 'EL_NINO', '00967')
+  assert.equal(res.prizePerDecimoCents, 22_000)
+  assert.equal(res.prizeCategory, 'Terminación 3 cifras + Terminación 3 cifras + Reintegro')
 })
 
 test('Navidad 2023 - quintos premios oficiales y pedrea', () => {

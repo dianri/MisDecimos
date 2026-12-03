@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.18.5` (Producción estable)  
+**Versión actual:** `1.18.6` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.18.5`)  
+**Rama de producción:** `main` (tag `v1.18.6`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -80,9 +80,9 @@
 - Historial de migraciones de Supabase reparado el 03-12-2026: las 40 migraciones del repositorio figuran registradas con el nombre de su archivo.
 - API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). Queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
 - Fuente de respaldo (v1.16.0): JSON de NumerosLoteriaNavidad (https://github.com/pclemente/NumerosLoteriaNavidad, a partir de RTVE). Proyecto de un particular, activo (preparado para Navidad 2026 y El Niño 2027 el 30-11-2026), sin licencia ni compromiso de servicio. Conviene avisar a su autor de que lo usamos. Retraso esperado el día del sorteo: 5–20 min.
-- Histórico (revisado en la v1.18.5 con el historial del repositorio de NumerosLoteriaNavidad y la prensa): corregidos dos quintos premios de Navidad 2023 (45353 y 92023); añadida la pedrea de 2023 (1.794 números, completa) y de 2024 (1.791). Quintos de 2020–2022 confirmados. El Niño 2025 coincide al 100 % con RTVE y 2026 también (al listado de RTVE le falta el primer premio).
-- Pendiente con las listas oficiales de SELAE (PDF de loteriasyapuestas.es, que no deja descargas automáticas): pedrea de Navidad 2020–2022 (se avisa en la app), 3 números de la pedrea de 2024 y otros 3 de 2025, la 14.ª extracción de 3 cifras de El Niño 2020, y si en El Niño el 2.º premio cobra también el reintegro (RTVE se lo paga al 89634 de 2024, 20 € más; el histórico no).
+- Histórico (v1.18.6): la pedrea de Navidad 2020, 2021, 2022, 2024 y 2025 sale de las listas oficiales de SELAE (PDF `SM_LISTAOFICIAL.A<año>.S102`). Con ellas el motor reproduce la lista oficial completa sin ninguna diferencia en los 100.000 números de cada año (14.000.000 € por serie). El listado de RTVE usado antes para 2024 y 2025 tenía decenas de números mal transcritos. Quintos de 2023 corregidos en la v1.18.5. En El Niño 2020 la terminación 967 salió dos veces y cobra dos veces.
+- Pendiente: contrastar la pedrea de Navidad 2023 (sacada del listado de RTVE; cuadra con los 14.000.000 € por serie) con la lista oficial `SM_LISTAOFICIAL.A2023.S102`. El 2.º premio de El Niño no cobra el reintegro: la lista oficial verificada de 2026 tampoco se lo paga al 1.º, y RTVE se lo pagaba por error al 89634 de 2024.
 - `npm run lint`: 0 errores y 0 avisos desde la v1.18.3 (las funciones que usan los efectos se leen de una referencia con su última versión, sin cambiar cuándo se ejecutan).
 - Escáner bajo demanda (v1.18.3): `vendor-scanner` (335 KB) ya no está en la carga inicial; se precarga en reposo y Workbox lo guarda para uso sin conexión. Probado con cámara simulada (décimo ITF grande y pequeño ≤ 0,7 s, QR 0,4 s, reapertura y fallo de descarga con reintento). Pendiente de confirmar en el móvil real.
-- `VAPID_SUBJECT` de `send-push`: el valor por defecto del código ya es `https://www.misdecimos.es` (v1.18.5). Falta cambiar el secret en el panel de Supabase (Edge Functions → Secrets), que todavía vale `mailto:soporte@dianrie.com`.
+- `VAPID_SUBJECT` de `send-push`: el secret de Supabase y el valor por defecto del código son `https://www.misdecimos.es` desde el 03-12-2026. Los tags `v1.12.2`–`v1.18.5` se subieron a GitHub el mismo día.
 - Revisado el 03-12-2026: el proyecto antiguo de Vercel `lotoshare-web` ya no existe y Resend envía sin problema desde `noreply@misdecimos.es`.
