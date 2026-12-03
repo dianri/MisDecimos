@@ -345,7 +345,7 @@ export const CertificateSignModal: React.FC<CertificateSignModalProps> = ({
               </div>
 
               <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-relaxed">
-                Tu certificado y contraseña se procesan exclusivamente en la memoria de tu navegador; nunca se envían al servidor.
+                Tu clave privada y tu contraseña se usan solo en la memoria de tu navegador y nunca se envían. Al servidor solo llegan la firma y la parte pública del certificado, para verificarla.
               </p>
 
               <button
