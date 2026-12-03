@@ -240,10 +240,31 @@ function toBase64UrlSafe(text: string): string {
   return stdB64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
 }
 
-function fromBase64UrlSafeToStandard(b64: string): string {
-  const cleaned = b64.trim().replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/')
-  const padLen = (4 - (cleaned.length % 4)) % 4
-  return cleaned + '='.repeat(padLen)
+/** Deshace escapes de URL (%2B, %2F, %3D) que algunas versiones de AutoFirma añaden. */
+export function decodeUrlEscapes(text: string): string {
+  if (!/%[0-9a-f]{2}/i.test(text)) return text
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
+
+/**
+ * Decodifica un segmento de AutoFirma de forma tolerante (escapes de URL, base64 URL-safe,
+ * saltos de línea y varios bloques concatenados, cada uno con su relleno «=») a bytes binarios.
+ */
+export function decodeAutoFirmaSegment(segment: string): string {
+  const clean = decodeUrlEscapes(String(segment || '').trim())
+    .replace(/ /g, '+')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/[^A-Za-z0-9+/=]/g, '')
+  return clean
+    .split(/=+/)
+    .filter(Boolean)
+    .map((block) => forge.util.decode64(block + '='.repeat((4 - (block.length % 4)) % 4)))
+    .join('')
 }
 
 /**
@@ -738,10 +759,9 @@ export async function parseAutoFirmaSignature(
   const diagnostics: string[] = []
 
   for (const segment of segments) {
-    const stdB64 = fromBase64UrlSafeToStandard(segment)
     let derBytes = ''
     try {
-      derBytes = forge.util.decode64(stdB64)
+      derBytes = decodeAutoFirmaSegment(segment)
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : String(err)
       diagnostics.push(`len=${segment.length} base64_err=${detail}`)
@@ -749,6 +769,9 @@ export async function parseAutoFirmaSignature(
     }
 
     diagnostics.push(`len=${derBytes.length} hex=${toHexPreview(derBytes)}`)
+    // Base64 estándar y limpio a partir de los bytes leídos: AutoFirma en Android puede
+    // devolver caracteres que forge tolera pero el servidor (atob) no.
+    const stdB64 = forge.util.encode64(derBytes)
     const derUint8 = binaryStringToUint8Array(derBytes)
 
     // 1. Intentar parsear como certificado X.509 (modo no estricto para tolerar cadenas DER concatenadas en Android)
@@ -816,7 +839,7 @@ export async function parseAutoFirmaSignature(
   }
 
   if (!signatureB64) {
-    signatureB64 = fromBase64UrlSafeToStandard(segments[segments.length - 1])
+    signatureB64 = forge.util.encode64(decodeAutoFirmaSegment(segments[segments.length - 1]))
   }
 
   const payloadSha256 = await computeSha256Hex(canonicalPayload)

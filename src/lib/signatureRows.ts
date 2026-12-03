@@ -1,0 +1,179 @@
+import { getShareBadgeState, getShareDisplayName, type ShareDisplayCandidate } from './shareDisplayHelper.ts'
+
+/**
+ * Lista unificada «Firmas» de la pestaña Certificación (v1.21.0): propietario, partícipes e
+ * invitaciones pendientes, con sus firmas manuscritas y con certificado digital.
+ * Módulo puro para poder probarlo sin DOM.
+ */
+
+export interface SignatureRowShare extends ShareDisplayCandidate {
+  id: string
+  role?: string | null
+  user_id?: string | null
+  percentage: number | string
+  status?: string | null
+}
+
+export interface SignatureRowHandwritten {
+  id: string
+  signer_role: string
+  participation_id?: string | null
+  full_name: string
+  nif: string
+  signature_image_b64: string
+}
+
+export interface SignatureRowCertification {
+  custodian_name: string
+  custodian_nif: string
+}
+
+export interface SignatureRowDigitalEvent {
+  actor_name?: string | null
+  actor_nif?: string | null
+}
+
+export type SignatureRowTone = 'signed' | 'neutral' | 'pending' | 'sent' | 'renounced'
+
+export interface SignatureRow {
+  key: string
+  kind: 'owner' | 'participant' | 'invite'
+  /** Primera línea: «Propietario · Ana» o el nombre de la participación. */
+  title: string
+  percentage: number
+  /** Segunda línea: identidad firmante o estado. */
+  detail: string
+  badgeLabel: string
+  badgeTone: SignatureRowTone
+  hasHandwritten: boolean
+  hasDigital: boolean
+  /** Trazo de la firma manuscrita (data URL) para la miniatura. */
+  handwrittenImage: string | null
+}
+
+export interface BuildSignatureRowsInput {
+  ownerShare?: SignatureRowShare | null
+  ownerFallbackName?: string | null
+  participantShares: SignatureRowShare[]
+  pendingInvites: SignatureRowShare[]
+  certification: SignatureRowCertification | null
+  handwrittenSignatures: SignatureRowHandwritten[]
+  digitalByShareId: Map<string, SignatureRowDigitalEvent>
+}
+
+function identity(name?: string | null, nif?: string | null): string {
+  return [String(name || '').trim(), String(nif || '').trim()].filter(Boolean).join(' · ')
+}
+
+export function buildSignatureRows(input: BuildSignatureRowsInput): SignatureRow[] {
+  const rows: SignatureRow[] = []
+
+  // 1. Propietario (primera fila)
+  const ownerHw = input.handwrittenSignatures.find((h) => h.signer_role === 'custodian') || null
+  const ownerHasDigital = Boolean(input.certification)
+  const ownerName =
+    input.ownerShare?.profiles?.display_name ||
+    input.ownerShare?.profiles?.email?.split('@')[0] ||
+    input.ownerFallbackName ||
+    input.certification?.custodian_name ||
+    ''
+  const ownerSigned = ownerHasDigital || Boolean(ownerHw)
+  rows.push({
+    key: `owner-${input.ownerShare?.id ?? 'owner'}`,
+    kind: 'owner',
+    title: ownerName ? `Propietario · ${ownerName}` : 'Propietario',
+    percentage: Number(input.ownerShare?.percentage ?? 100),
+    // El certificado digital tiene precedencia sobre la identidad escrita a mano
+    detail: ownerHasDigital
+      ? identity(input.certification?.custodian_name, input.certification?.custodian_nif)
+      : ownerHw
+      ? identity(ownerHw.full_name, ownerHw.nif)
+      : 'Sin firmar',
+    badgeLabel: ownerSigned ? 'Firmado' : 'Sin firmar',
+    badgeTone: ownerSigned ? 'signed' : 'neutral',
+    hasHandwritten: Boolean(ownerHw),
+    hasDigital: ownerHasDigital,
+    handwrittenImage: ownerHw?.signature_image_b64 || null,
+  })
+
+  // 2. Participaciones (aceptadas, renunciadas o pendientes de aceptar)
+  input.participantShares.forEach((s, idx) => {
+    const name = getShareDisplayName(s, idx)
+    const pct = Number(s.percentage)
+    const status = String(s.status || '').trim().toUpperCase()
+
+    if (status === 'RENUNCIADA') {
+      rows.push({
+        key: s.id,
+        kind: 'participant',
+        title: name,
+        percentage: pct,
+        detail: 'Participación renunciada',
+        badgeLabel: 'Renunciada',
+        badgeTone: 'renounced',
+        hasHandwritten: false,
+        hasDigital: false,
+        handwrittenImage: null,
+      })
+      return
+    }
+
+    const digital = input.digitalByShareId.get(s.id) || null
+    const hw =
+      input.handwrittenSignatures.find(
+        (h) => h.signer_role === 'participant' && h.participation_id === s.id
+      ) || null
+    const signed = Boolean(digital || hw)
+    const accepted = status === 'ACEPTADA'
+
+    rows.push({
+      key: s.id,
+      kind: 'participant',
+      title: name,
+      percentage: pct,
+      detail: digital
+        ? identity(digital.actor_name, digital.actor_nif)
+        : hw
+        ? identity(hw.full_name, hw.nif)
+        : accepted
+        ? 'Aceptada · sin firmar'
+        : 'Pendiente de aceptar',
+      badgeLabel: signed ? 'Firmada' : accepted ? 'Aceptada' : 'Pendiente',
+      badgeTone: signed ? 'signed' : accepted ? 'neutral' : 'pending',
+      hasHandwritten: Boolean(hw),
+      hasDigital: Boolean(digital),
+      handwrittenImage: hw?.signature_image_b64 || null,
+    })
+  })
+
+  // 3. Invitaciones pendientes
+  input.pendingInvites.forEach((inv, idx) => {
+    const sent = getShareBadgeState(inv) === 'ENVIADA'
+    rows.push({
+      key: `invite-${inv.id}`,
+      kind: 'invite',
+      title: getShareDisplayName(inv, input.participantShares.length + idx),
+      percentage: Number(inv.percentage),
+      detail: sent ? 'Invitación enviada · Pendiente de aceptar' : 'Pendiente de aceptar',
+      badgeLabel: sent ? 'Enviada' : 'Pendiente',
+      badgeTone: sent ? 'sent' : 'pending',
+      hasHandwritten: false,
+      hasDigital: false,
+      handwrittenImage: null,
+    })
+  })
+
+  return rows
+}
+
+/**
+ * ¿Hay foto del anverso para la firma manuscrita? Vale la foto recién hecha, la de una
+ * certificación o firma anterior y la guardada al escanear el décimo.
+ */
+export function hasHandwrittenPhoto(input: {
+  photoFile?: File | Blob | null
+  reusablePhotoPath?: string | null
+  sharedPhotoPath?: string | null
+}): boolean {
+  return Boolean(input.photoFile || input.reusablePhotoPath || input.sharedPhotoPath)
+}
