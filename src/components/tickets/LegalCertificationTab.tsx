@@ -34,7 +34,16 @@ import {
   computeBlobSha256Hex,
   extractSha256FromScannedPhotoName,
 } from '../../lib/scannedPhotoHelper'
-import { getShareBadgeState, getShareDisplayName } from '../../lib/shareDisplayHelper'
+import { getShareDisplayName } from '../../lib/shareDisplayHelper'
+import { buildSignatureRows, type SignatureRowTone } from '../../lib/signatureRows'
+
+const SIGNATURE_BADGE_CLASSES: Record<SignatureRowTone, string> = {
+  signed: 'bg-[#3A5245] text-white',
+  neutral: 'bg-black/10 dark:bg-white/10 text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70',
+  pending: 'bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]',
+  sent: 'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+  renounced: 'bg-black/10 dark:bg-white/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60',
+}
 import {
   CERTIFY_MODAL_TITLE,
   CERTIFY_SECTION_TITLE,
@@ -109,6 +118,13 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
     (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
   >(null)
   const [isConfirmLoading, setIsConfirmLoading] = useState(false)
+
+  const [zoomedSignature, setZoomedSignature] = useState<{ src: string; title: string } | null>(null)
+  useModalBackHandler({
+    isOpen: Boolean(zoomedSignature),
+    onClose: () => setZoomedSignature(null),
+    modalKey: 'handwritten_signature_zoom',
+  })
 
   useModalBackHandler({
     isOpen: isPhotoFullscreenOpen,
@@ -345,6 +361,29 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
   const activePendingInvites = useMemo(
     () => pendingInvites.filter((inv) => inv.status === 'PENDIENTE'),
     [pendingInvites]
+  )
+
+  const signatureRows = useMemo(
+    () =>
+      buildSignatureRows({
+        ownerShare: shares.find((s) => s.role === 'PROPIETARIO') || null,
+        ownerFallbackName: isOwner ? profile?.display_name || null : null,
+        participantShares,
+        pendingInvites: activePendingInvites,
+        certification,
+        handwrittenSignatures,
+        digitalByShareId: participantSignatureByShareId,
+      }),
+    [
+      shares,
+      isOwner,
+      profile?.display_name,
+      participantShares,
+      activePendingInvites,
+      certification,
+      handwrittenSignatures,
+      participantSignatureByShareId,
+    ]
   )
 
   const canonicalPayload = useMemo(() => {
@@ -1071,8 +1110,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           </div>
         )}
 
-        {/* Formulario de firma manuscrita y firmas manuscritas registradas */}
-        {(isHandwrittenOpen || handwrittenSignatures.length > 0) && (
+        {/* Formulario de firma manuscrita */}
+        {isHandwrittenOpen && (
           <HandwrittenSignatureTab
             ticket={ticket}
             shares={shares}
@@ -1092,6 +1131,105 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           />
         )}
 
+        {/* Firmas: propietario, partícipes e invitaciones con sus firmas (v1.21.0) */}
+        <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-5 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#C5A880]" />
+              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Firmas ({signatureRows.length})
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={handleManualRefresh}
+              disabled={isRefreshing}
+              className="p-1.5 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition active:scale-95 cursor-pointer"
+              title="Actualizar firmas"
+              aria-label="Actualizar firmas"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#C5A880]' : ''}`} />
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {signatureRows.map((row) => (
+              <div
+                key={row.key}
+                className="p-3 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 space-y-1">
+                  <p className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                    {row.title} ({row.percentage}%)
+                  </p>
+                  <p className="text-[11px] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65 break-words">
+                    {row.detail}
+                  </p>
+                  {(row.hasHandwritten || row.hasDigital) && (
+                    <div className="flex flex-wrap gap-1">
+                      {row.hasHandwritten && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]">
+                          <PenLine className="w-3 h-3 shrink-0" />
+                          Manuscrita
+                        </span>
+                      )}
+                      {row.hasDigital && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#3A5245]/15 text-[#2B3F34] dark:bg-[#3A5245]/35 dark:text-[#A8CEB9]">
+                          <ShieldCheck className="w-3 h-3 shrink-0" />
+                          Certificado
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${SIGNATURE_BADGE_CLASSES[row.badgeTone]}`}
+                  >
+                    {row.badgeLabel}
+                  </span>
+                  {row.handwrittenImage && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomedSignature({ src: row.handwrittenImage!, title: row.title })
+                      }
+                      aria-label={`Ver la firma manuscrita de ${row.title}`}
+                      className="cursor-pointer"
+                    >
+                      <img
+                        src={row.handwrittenImage}
+                        alt={`Firma de ${row.title}`}
+                        className="h-10 w-24 object-contain rounded-lg bg-white border border-black/10"
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Renuncia del partícipe (aparte de «Certificar»): con certificado si firmó digitalmente */}
+          {!isOwner && userShare && userShare.status === 'ACEPTADA' && (
+            <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+              <button
+                type="button"
+                onClick={handleRenounceClick}
+                disabled={isProcessing}
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#D04848]/10 hover:bg-[#D04848]/20 text-[#D04848] border border-[#D04848]/25 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+              >
+                {isProcessing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <LogOut className="w-4 h-4" />
+                )}
+                <span>{hasCurrentUserSigned ? 'Renunciar con certificado digital' : 'Renunciar a participación'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
         {(certification || handwrittenSignatures.length > 0) && (
           <button
             type="button"
@@ -1108,122 +1246,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               {isDownloadingPdf ? 'Generando PDF legal...' : 'Descargar Documento Legal (PDF)'}
             </span>
           </button>
-        )}
-      </div>
-
-      {/* Partícipes y Firmas (aceptados, renunciados e invitaciones pendientes) */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-5 space-y-3 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-[#C5A880]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-              Partícipes y Firmas ({participantShares.length + activePendingInvites.length})
-            </h4>
-          </div>
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            className="p-1.5 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition active:scale-95 cursor-pointer"
-            title="Actualizar partícipes y firmas"
-            aria-label="Actualizar partícipes y firmas"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#C5A880]' : ''}`} />
-          </button>
-        </div>
-
-        {participantShares.length + activePendingInvites.length === 0 ? (
-          <p className="text-xs text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-            Aún no hay participaciones registradas en este décimo.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {participantShares.map((s, idx) => {
-              const sig = participantSignatureByShareId.get(s.id)
-              const name = getShareDisplayName(s, idx)
-              return (
-                <div
-                  key={s.id}
-                  className="p-3 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                      {sig ? `${sig.actor_name} (${name})` : name} ({s.percentage}%)
-                    </p>
-                    <p className="text-[11px] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                      {s.status === 'RENUNCIADA'
-                        ? 'Participación renunciada'
-                        : sig
-                        ? `Firmada con certificado · ${sig.actor_nif || ''}`
-                        : s.status === 'ACEPTADA'
-                        ? 'Aceptación estándar'
-                        : 'Pendiente de aceptar'}
-                    </p>
-                  </div>
-
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
-                      s.status === 'RENUNCIADA'
-                        ? 'bg-black/10 dark:bg-white/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60'
-                        : sig
-                        ? 'bg-[#3A5245] text-white'
-                        : 'bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]'
-                    }`}
-                  >
-                    {s.status === 'RENUNCIADA' ? 'Renunciada' : sig ? 'Firmada' : s.status}
-                  </span>
-                </div>
-              )
-            })}
-
-            {activePendingInvites.map((inv, idx) => {
-              const inviteName = getShareDisplayName(inv, participantShares.length + idx)
-              const badgeState = getShareBadgeState(inv)
-              return (
-              <div
-                key={inv.id}
-                className="p-3 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                    {inviteName} ({inv.percentage}%)
-                  </p>
-                  <p className="text-[11px] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                    {badgeState === 'ENVIADA' ? 'Invitación enviada · Pendiente de aceptar' : 'Pendiente de aceptar'}
-                  </p>
-                </div>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
-                    badgeState === 'ENVIADA'
-                      ? 'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
-                      : 'bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]'
-                  }`}
-                >
-                  {badgeState === 'ENVIADA' ? 'Enviada' : 'Pendiente'}
-                </span>
-              </div>
-              )
-            })}
-          </div>
-        )}
-
-        {/* Renuncia del partícipe (aparte de «Certificar»): con certificado si firmó digitalmente */}
-        {!isOwner && userShare && userShare.status === 'ACEPTADA' && (
-          <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-            <button
-              type="button"
-              onClick={handleRenounceClick}
-              disabled={isProcessing}
-              className="w-full py-2.5 px-4 rounded-2xl bg-[#D04848]/10 hover:bg-[#D04848]/20 text-[#D04848] border border-[#D04848]/25 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
-            >
-              {isProcessing ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <LogOut className="w-4 h-4" />
-              )}
-              <span>{hasCurrentUserSigned ? 'Renunciar con certificado digital' : 'Renunciar a participación'}</span>
-            </button>
-          </div>
         )}
       </div>
 
@@ -1258,6 +1280,37 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             onClick={(e) => e.stopPropagation()}
             className="max-w-full max-h-full object-contain rounded-lg"
           />
+        </div>
+      )}
+
+      {/* Firma manuscrita ampliada */}
+      {zoomedSignature && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Firma manuscrita de ${zoomedSignature.title}`}
+          onClick={() => setZoomedSignature(null)}
+          className="fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomedSignature(null)}
+            aria-label="Cerrar firma"
+            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-2xl p-4 space-y-2"
+          >
+            <p className="text-xs font-semibold text-[#1D1D1F]">{zoomedSignature.title}</p>
+            <img
+              src={zoomedSignature.src}
+              alt={`Firma de ${zoomedSignature.title}`}
+              className="w-full h-48 object-contain"
+            />
+          </div>
         </div>
       )}
 

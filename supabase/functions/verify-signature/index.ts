@@ -9,7 +9,7 @@
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
-import { base64ToBytes, pemToDer, SignatureVerificationError, verifyCmsSignature } from "./verifyCms.ts"
+import { decodeExtraCertificates, pemToDer, SignatureVerificationError, verifyCmsSignature } from "./verifyCms.ts"
 import {
   checkCanonicalPayload,
   generateVerificationCode,
@@ -172,7 +172,7 @@ Deno.serve(async (req: Request) => {
       signatureB64,
       payload,
       trustedRootsDer,
-      extraCertificatesDer: extraCerts.map((c) => base64ToBytes(String(c))),
+      extraCertificatesDer: decodeExtraCertificates(extraCerts),
       fetchIssuer,
     })
   } catch (err) {

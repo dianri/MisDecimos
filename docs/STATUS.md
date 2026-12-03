@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.20.0` (Producción estable)  
+**Versión actual:** `1.21.0` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.20.0`)  
+**Rama de producción:** `main` (tag `v1.21.0`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -64,6 +64,10 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Firmas y AutoFirma en Android (v1.21.0):**
+- Lista única «Firmas» en Certificación (propietario, partícipes e invitaciones, con etiquetas Manuscrita/Certificado y miniatura del trazo). La firma manuscrita acepta la foto del escáner.
+- AutoFirma en Android fallaba en `verify-signature` («Failed to decode base64» en los certificados adjuntos, visto en los registros del 03-12-2026). La app envía ahora base64 limpio y el servidor (versión 3) decodifica de forma tolerante e ignora certificados adjuntos ilegibles. Pendiente de confirmar en el Android del propietario.
 
 **Varios décimos del mismo número (v1.20.0):**
 - Columna `tickets.decimo_count` (1–10, fija tras el alta); `ticket_price` y `prize_amount_cents` son totales. `create_ticket` recibe `p_decimo_count` y multiplica el precio; `check-prizes` (v14) multiplica el premio por décimo por la cantidad. Migración `20261203230000_ticket_decimo_count`, probada en transacción revertida (cantidades 0 y 11 rechazadas, alta de 1 y 3 décimos y premio × 3 correctos).
