@@ -1,8 +1,11 @@
 {
   "name": "misdecimos",
   "private": true,
-  "version": "1.18.4",
+  "version": "1.18.5",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

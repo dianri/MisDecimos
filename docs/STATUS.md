@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.18.4` (Producción estable)  
+**Versión actual:** `1.18.5` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.18.4`)  
+**Rama de producción:** `main` (tag `v1.18.5`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -41,7 +41,7 @@
 ## 🌐 Dominio e infraestructura
 
 - **Dominio:** `misdecimos.es`, registrado en **DonDominio** (dondominio.com) con **renovación automática activada**. La gestión DNS está delegada en **Cloudflare** (plan Free, registros en modo «DNS only», sin proxy).
-- **Web:** Vercel (equipo DIANRIE, proyecto `misdecimos`). Dominio principal `www.misdecimos.es`; `misdecimos.es` redirige con 308 a `www`. El dominio anterior `misdecimos.dianrie.com` se redirige al nuevo (los usuarios previos eran de pruebas).
+- **Web:** Vercel (equipo DIANRIE, proyecto `misdecimos`, preset Vite y Node 22.x, fijado también con `engines` en `package.json` desde la v1.18.5; Node 22 tiene soporte hasta abril de 2027). Dominio principal `www.misdecimos.es`; `misdecimos.es` redirige con 308 a `www`. El dominio anterior `misdecimos.dianrie.com` se redirige al nuevo (los usuarios previos eran de pruebas).
 - **Correo:** Resend (región eu-west-1) con el dominio `misdecimos.es` verificado (DKIM, SPF y DMARC `p=none`). Supabase Auth envía por SMTP desde `noreply@misdecimos.es`; la Site URL y las Redirect URLs apuntan al nuevo dominio.
 - **Llaves de acceso (WebAuthn):** `rpId = misdecimos.es`, válido en el apex y en `www`.
 
@@ -80,7 +80,9 @@
 - Historial de migraciones de Supabase reparado el 03-12-2026: las 40 migraciones del repositorio figuran registradas con el nombre de su archivo.
 - API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). Queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
 - Fuente de respaldo (v1.16.0): JSON de NumerosLoteriaNavidad (https://github.com/pclemente/NumerosLoteriaNavidad, a partir de RTVE). Proyecto de un particular, activo (preparado para Navidad 2026 y El Niño 2027 el 30-11-2026), sin licencia ni compromiso de servicio. Conviene avisar a su autor de que lo usamos. Retraso esperado el día del sorteo: 5–20 min.
-- Histórico: faltan la pedrea de Navidad 2020–2024 (se avisa en la app) y 3 números de la pedrea de 2025 que tampoco están en el listado de RTVE; El Niño 2020 tiene 13 extracciones de 3 cifras registradas (deberían ser 14). Contrastar con las listas oficiales de SELAE.
+- Histórico (revisado en la v1.18.5 con el historial del repositorio de NumerosLoteriaNavidad y la prensa): corregidos dos quintos premios de Navidad 2023 (45353 y 92023); añadida la pedrea de 2023 (1.794 números, completa) y de 2024 (1.791). Quintos de 2020–2022 confirmados. El Niño 2025 coincide al 100 % con RTVE y 2026 también (al listado de RTVE le falta el primer premio).
+- Pendiente con las listas oficiales de SELAE (PDF de loteriasyapuestas.es, que no deja descargas automáticas): pedrea de Navidad 2020–2022 (se avisa en la app), 3 números de la pedrea de 2024 y otros 3 de 2025, la 14.ª extracción de 3 cifras de El Niño 2020, y si en El Niño el 2.º premio cobra también el reintegro (RTVE se lo paga al 89634 de 2024, 20 € más; el histórico no).
 - `npm run lint`: 0 errores y 0 avisos desde la v1.18.3 (las funciones que usan los efectos se leen de una referencia con su última versión, sin cambiar cuándo se ejecutan).
 - Escáner bajo demanda (v1.18.3): `vendor-scanner` (335 KB) ya no está en la carga inicial; se precarga en reposo y Workbox lo guarda para uso sin conexión. Probado con cámara simulada (décimo ITF grande y pequeño ≤ 0,7 s, QR 0,4 s, reapertura y fallo de descarga con reintento). Pendiente de confirmar en el móvil real.
-- Opcional: cambiar el secret `VAPID_SUBJECT` de `send-push` a una dirección de `misdecimos.es`.
+- `VAPID_SUBJECT` de `send-push`: el valor por defecto del código ya es `https://www.misdecimos.es` (v1.18.5). Falta cambiar el secret en el panel de Supabase (Edge Functions → Secrets), que todavía vale `mailto:soporte@dianrie.com`.
+- Revisado el 03-12-2026: el proyecto antiguo de Vercel `lotoshare-web` ya no existe y Resend envía sin problema desde `noreply@misdecimos.es`.
