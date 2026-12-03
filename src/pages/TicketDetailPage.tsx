@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
+import { computeSignedParties } from '../lib/signatureRows'
 import { useSearchParams } from '../hooks/useSearchParams'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -694,6 +695,11 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
 
   const activeRepartoCount = countActiveRepartoItems(shares, pendingInvites)
   const mergedTimelineEvents = mergeAuditAndLegalEvents(auditEvents, legalEvents)
+  const signedParties = computeSignedParties({
+    hasCertification: Boolean(certification),
+    legalEvents,
+    handwrittenSignatures,
+  })
   const hasCurrentUserDigitalSignature = hasActiveDigitalParticipationSignature(
     legalEvents,
     user?.id,
@@ -830,6 +836,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
               }}
               onOwnerCardTap={isOwner ? handleNumberBoxClick : undefined}
               onMarkShareAsSent={handleMarkShareAsSent}
+              ownerSigned={signedParties.ownerSigned}
+              signedShareIds={signedParties.signedShareIds}
             />
 
             {/* Tarjeta de Premio Oficial (solo si el décimo ya está premiado) */}

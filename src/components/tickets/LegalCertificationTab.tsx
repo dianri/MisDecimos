@@ -883,11 +883,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               </p>
             </div>
           </div>
-          {hasCapturedPhoto && sharedPhotoSha256 && (
-            <span className="text-[10px] font-mono text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 shrink-0">
-              SHA-256: {sharedPhotoSha256.slice(0, 12)}...
-            </span>
-          )}
         </div>
 
         {hasCapturedPhoto && sharedPhotoUrl ? (

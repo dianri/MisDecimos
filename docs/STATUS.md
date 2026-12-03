@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.21.0` (Producción estable)  
+**Versión actual:** `1.21.1` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.21.0`)  
+**Rama de producción:** `main` (tag `v1.21.1`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -64,6 +64,10 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**AutoFirma Android, escudos y renuncia firmada (v1.21.1):**
+- Tras v1.21.0, AutoFirma en Android llegaba al servidor pero fallaba con «Message digest doesn't match»: firmaba otros bytes que el UTF-8 del documento. `verify-signature` (versión 4) prueba codificaciones deterministas del mismo documento (UTF-8, base64/base64url del `dat`, decodificación estándar del base64url, Latin-1, CRLF). Con firma implícita exige que el contenido embebido sea el documento y verifica en modo separado; antes pkijs daba prioridad al contenido embebido y habría aceptado la firma de otro documento. Si no coincide, registra en los logs de la función el digest firmado y los hashes de cada candidato (sin datos personales). Pendiente de confirmar en el Android del propietario; si vuelve a fallar, mirar la línea `verify-signature digest:` en los logs.
+- Reparto: escudo solo para quien ha firmado (`computeSignedParties`). «Aceptar y devolver» sobre participación firmada con certificado abre la renuncia firmada. Sin SHA en la cabecera de la foto.
 
 **Firmas y AutoFirma en Android (v1.21.0):**
 - Lista única «Firmas» en Certificación (propietario, partícipes e invitaciones, con etiquetas Manuscrita/Certificado y miniatura del trazo). La firma manuscrita acepta la foto del escáner.

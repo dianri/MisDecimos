@@ -15,6 +15,7 @@ import {
   buildConfirmPrizePayoutConfirmConfig,
   buildRequestWaiverConfirmConfig,
   buildWaiverResponseConfirmConfig,
+  buildSignedWaiverConfirmConfig,
   type ConfirmDialogConfig,
 } from '../../lib/confirmDialogs'
 import {
@@ -83,6 +84,10 @@ interface OwnershipBreakdownCardProps {
   onRequireDigitalRenounce?: () => void
   onOwnerCardTap?: () => void
   onMarkShareAsSent?: (inviteId: string, sharedAt: string) => void
+  /** El propietario ha firmado (custodia certificada o firma manuscrita). */
+  ownerSigned?: boolean
+  /** Participaciones con firma vigente (manuscrita o certificado digital). */
+  signedShareIds?: ReadonlySet<string>
 }
 
 import {
@@ -120,6 +125,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   onRequireDigitalRenounce,
   onOwnerCardTap,
   onMarkShareAsSent,
+  ownerSigned = false,
+  signedShareIds,
 }) => {
   const { user } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -315,6 +322,18 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
   // Responder a solicitud de renuncia (Participante acepta o rechaza devolver)
   const handleRespondWaiver = async (shareId: string, accept: boolean) => {
+    // Participación firmada con certificado: la devolución exige renuncia firmada
+    if (accept && hasDigitalSignatureForCurrentUser && onRequireDigitalRenounce) {
+      setConfirmState({
+        ...buildSignedWaiverConfirmConfig(),
+        onConfirm: async () => {
+          setConfirmState(null)
+          onRequireDigitalRenounce()
+        },
+      })
+      return
+    }
+
     setConfirmState({
       ...buildWaiverResponseConfirmConfig(accept, true),
       onConfirm: async () => {
@@ -341,10 +360,16 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
           await onRefresh()
         } catch (err: unknown) {
           console.error('Error respondiendo a la renuncia:', err)
-          setActionMsg({
-            type: 'error',
-            text: err instanceof Error ? err.message : 'Error al responder a la solicitud de renuncia.',
-          })
+          const rawMsg = extractSupabaseErrorMessage(err, 'Error al responder a la solicitud de renuncia.')
+          if (accept && /firma electr[oó]nica/i.test(rawMsg) && onRequireDigitalRenounce) {
+            setActionMsg({
+              type: 'error',
+              text: 'Esta participación está firmada con certificado digital: firma la renuncia para devolverla.',
+            })
+            onRequireDigitalRenounce()
+            return
+          }
+          setActionMsg({ type: 'error', text: rawMsg })
         } finally {
           setActionLoadingId(null)
         }
@@ -572,7 +597,9 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px] text-[#3A5245] dark:text-[#C5A880] font-medium mt-0.5">
-                  <ShieldCheck className="h-3 w-3" />
+                  {ownerSigned && (
+                    <ShieldCheck className="h-3 w-3" aria-label="Firmada" />
+                  )}
                   <span>ACEPTADA</span>
                 </div>
               </div>
@@ -716,7 +743,9 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                       </span>
                     </div>
                     <div className="flex items-center gap-1 text-[11px] text-[#3A5245] dark:text-[#7AA38D] font-medium mt-0.5">
-                      <ShieldCheck className="h-3 w-3" />
+                      {signedShareIds?.has(share.id) && (
+                        <ShieldCheck className="h-3 w-3" aria-label="Firmada" />
+                      )}
                       <span>ACEPTADA · Participante</span>
                     </div>
                   </div>
