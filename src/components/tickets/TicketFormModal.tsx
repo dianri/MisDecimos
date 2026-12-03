@@ -33,7 +33,10 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  Minus,
+  Plus,
 } from 'lucide-react'
+import { MAX_DECIMOS_PER_TICKET, normalizeDecimoCount } from '../../lib/decimoCount'
 
 type DrawTemplate = Database['public']['Tables']['draw_templates']['Row']
 
@@ -151,6 +154,12 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
 
   const [isLoading, setIsLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  // Varios décimos del mismo número (1-10): fijo tras guardar
+  const [decimoCount, setDecimoCount] = useState(1)
+  useEffect(() => {
+    if (isOpen) setDecimoCount(1)
+  }, [isOpen])
 
   // Cargar plantillas de draw_templates
   useEffect(() => {
@@ -287,6 +296,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
         p_barcode_raw: barcodeRaw || undefined,
         p_template_id: selectedTemplateId || undefined,
         p_origin: origin,
+        p_decimo_count: normalizeDecimoCount(decimoCount),
       })
 
       if (error) throw error
@@ -360,9 +370,6 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                 <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Registrar Décimo
                 </h3>
-                <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                  Añade tu décimo para compartir cuotas
-                </p>
               </div>
             </div>
             <button
@@ -560,6 +567,46 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                 </p>
               </div>
             </div>
+            {/* Décimos del mismo número (1-10) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <label id="decimo-count-label" className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">
+                  Décimos de este número
+                </label>
+                <div
+                  role="group"
+                  aria-labelledby="decimo-count-label"
+                  className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] p-1"
+                >
+                  <button
+                    type="button"
+                    aria-label="Un décimo menos"
+                    disabled={decimoCount <= 1 || isLoading}
+                    onClick={() => setDecimoCount((n) => normalizeDecimoCount(n - 1))}
+                    className="p-1.5 rounded-lg text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {decimoCount}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Un décimo más"
+                    disabled={decimoCount >= MAX_DECIMOS_PER_TICKET || isLoading}
+                    onClick={() => setDecimoCount((n) => normalizeDecimoCount(n + 1))}
+                    className="p-1.5 rounded-lg text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                {decimoCount > 1
+                  ? `Se guardan juntos: importe total ${(FIXED_TICKET_PRICE_EUROS * decimoCount).toLocaleString('es-ES', { minimumFractionDigits: 2 })} € y premio por ${decimoCount}. No se puede cambiar después.`
+                  : 'Si tienes varios décimos del mismo número, indícalo aquí (hasta 10).'}
+              </p>
+            </div>
           </div>
 
           {/* Botón de acción fijo abajo (shrink-0) */}
@@ -575,7 +622,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                     <span>Registrando décimo...</span>
                   </>
                 ) : (
-                  <span>Guardar y Custodiar Décimo</span>
+                  <span>Guardar</span>
                 )}
               </button>
             </div>

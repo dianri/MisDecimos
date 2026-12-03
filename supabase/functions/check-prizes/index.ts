@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { evaluateHistoricalDraw } from "./historicalDraws.ts"
+import { normalizeDecimoCount, totalPrizeCents } from "./decimoCount.ts"
 import { buildElPaisUrl, ELPAIS_FETCH_TIMEOUT_MS, parseElPaisFeed } from "./elpaisFeed.ts"
 import {
   FALLBACK_BASE_URL,
@@ -110,7 +111,7 @@ Deno.serve(async (req: Request) => {
     // 1. Obtener la verdad canónica del décimo en PostgreSQL
     const { data: ticketRow, error: ticketFetchErr } = await supabase
       .from('tickets')
-      .select('id, number, draw_date, draw_type, status, owner_id')
+      .select('id, number, draw_date, draw_type, status, owner_id, decimo_count')
       .eq('id', ticketId)
       .single()
 
@@ -126,6 +127,9 @@ Deno.serve(async (req: Request) => {
     const ticketNumber = ticketRow.number || number
     const cleanNumber = String(ticketNumber || '00000').trim().padStart(5, '0')
     const cacheKey = `${effectiveDrawDate}:${effectiveDrawType}:${cleanNumber}`
+    // Varios décimos del mismo número (v1.20.0): las fuentes dan el premio por décimo
+    // y se registra el total. La caché guarda siempre el importe por décimo.
+    const decimoCount = normalizeDecimoCount(ticketRow.decimo_count)
 
     // -------------------------------------------------------------------------
     // NIVEL 1 — Simulación controlada (prioridad máxima)
@@ -188,9 +192,10 @@ Deno.serve(async (req: Request) => {
         )
       }
 
-      const prizeAmountCents = hasSimulatedCents
+      const simulatedPerDecimoCents = hasSimulatedCents
         ? Math.round(simulatedPrizeCents)
         : Math.round(Number(simulatedPrizePerDecimo || 0) * 100)
+      const prizeAmountCents = totalPrizeCents(simulatedPerDecimoCents, decimoCount)
 
       if (!Number.isFinite(prizeAmountCents) || prizeAmountCents <= 0) {
         return new Response(
@@ -251,7 +256,8 @@ Deno.serve(async (req: Request) => {
     // -------------------------------------------------------------------------
     const histResult = evaluateHistoricalDraw(effectiveDrawDate, effectiveDrawType, cleanNumber)
     if (histResult.found) {
-      const prizeAmountCents = histResult.prizePerDecimoCents
+      const prizePerDecimoCents = histResult.prizePerDecimoCents
+      const prizeAmountCents = totalPrizeCents(prizePerDecimoCents, decimoCount)
       const checkSource = 'historico_oficial'
       const listStatus = 'final'
 
@@ -281,7 +287,7 @@ Deno.serve(async (req: Request) => {
       }) + ' €'
 
       cache.set(cacheKey, {
-        prizeAmountCents,
+        prizeAmountCents: prizePerDecimoCents,
         checkSource,
         listStatus,
         expiresAt: Date.now() + 24 * 60 * 60 * 1000,
@@ -358,10 +364,11 @@ Deno.serve(async (req: Request) => {
     // cuando el resultado sale de la caché: la caché solo evita repetir la consulta externa,
     // nunca el registro (otro usuario puede tener un décimo con el mismo número).
     const recordAndRespond = async (
-      prizeAmountCents: number,
+      prizePerDecimoCents: number,
       checkSource: string,
       listStatus: string
     ) => {
+      const prizeAmountCents = totalPrizeCents(prizePerDecimoCents, decimoCount)
       const { data: recordData, error: rpcError } = await supabaseAdmin.rpc(
         'record_ticket_prize_check',
         {

@@ -17,6 +17,15 @@ export interface DeclarationTicket {
   number: string
   draw_name?: string | null
   draw_date?: string | null
+  /** Décimos del mismo número registrados juntos (1-10). */
+  decimo_count?: number | null
+}
+
+function ticketSubject(ticket: DeclarationTicket): string {
+  const count = Math.min(10, Math.max(1, Math.floor(Number(ticket.decimo_count) || 1)))
+  return count > 1
+    ? `los ${count} décimos del nº ${ticket.number}`
+    : `el décimo nº ${ticket.number}`
 }
 
 function drawSuffix(ticket: DeclarationTicket): string {
@@ -27,7 +36,7 @@ function drawSuffix(ticket: DeclarationTicket): string {
 }
 
 export function buildOwnerDeclaration(ticket: DeclarationTicket): string {
-  return `Declaro bajo mi responsabilidad tener en propiedad el décimo nº ${ticket.number}${drawSuffix(ticket)} y haber compartido las participaciones registradas en Mis Décimos.`
+  return `Declaro bajo mi responsabilidad tener en propiedad ${ticketSubject(ticket)}${drawSuffix(ticket)} y haber compartido las participaciones registradas en Mis Décimos.`
 }
 
 export function buildParticipantDeclaration(
@@ -35,7 +44,7 @@ export function buildParticipantDeclaration(
   percentage: number | string | null | undefined
 ): string {
   const pct = Number(percentage ?? 0) || 0
-  return `Confirmo mi participación del ${pct}% sobre el décimo nº ${ticket.number}${drawSuffix(ticket)}, compartida por su propietario en Mis Décimos.`
+  return `Confirmo mi participación del ${pct}% sobre ${ticketSubject(ticket)}${drawSuffix(ticket)}, compartida por su propietario en Mis Décimos.`
 }
 
 export interface CertifyActionsInput {

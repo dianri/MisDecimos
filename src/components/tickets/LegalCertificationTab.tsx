@@ -637,6 +637,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           draw_name: ticket.draw_name,
           draw_date: ticket.draw_date,
           ticket_price: ticket.ticket_price,
+          decimo_count: ticket.decimo_count,
         },
         certification: certification
           ? {
