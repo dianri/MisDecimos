@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import forge from 'node-forge'
 import {
+  base64ToBytes,
   caIssuersUrl,
+  decodeExtraCertificates,
   parseCertificate,
   verifyCmsSignature,
 } from '../../../supabase/functions/verify-signature/verifyCms.ts'
@@ -215,4 +217,44 @@ test('verifyCmsSignature - un certificado de CA no puede firmar como persona', a
     verifyCmsSignature({ signatureB64: sig, payload: PAYLOAD, trustedRootsDer: [der(root)] }),
     (e: Error & { code?: string }) => e.code === 'BAD_CERT'
   )
+})
+
+test('base64ToBytes - tolera el formato de AutoFirma en Android (escapes de URL, URL-safe y bloques concatenados)', () => {
+  const bytes = new Uint8Array([0xfb, 0xff, 0x3e, 0x00, 0x10])
+  const std = Buffer.from(bytes).toString('base64') // «+/8+ABA=»
+  assert.deepEqual(Array.from(base64ToBytes(std)), Array.from(bytes))
+  assert.deepEqual(Array.from(base64ToBytes(encodeURIComponent(std))), Array.from(bytes))
+  assert.deepEqual(Array.from(base64ToBytes(std.replace(/\+/g, '-').replace(/\//g, '_'))), Array.from(bytes))
+  assert.deepEqual(Array.from(base64ToBytes(`${std.slice(0, 4)}\n${std.slice(4)}`)), Array.from(bytes))
+  // Dos bloques con su relleno, uno detrás de otro
+  const a = Buffer.from([1, 2]).toString('base64')
+  const b = Buffer.from([3, 4, 5, 6]).toString('base64')
+  assert.deepEqual(Array.from(base64ToBytes(a + b)), [1, 2, 3, 4, 5, 6])
+})
+
+test('verifyCmsSignature - Android: certificados adjuntos con escapes y uno ilegible se aceptan', async () => {
+  const { root, inter, user } = chain()
+  const p7 = forge.pkcs7.createSignedData()
+  p7.content = forge.util.createBuffer(PAYLOAD, 'utf8')
+  p7.addSigner({
+    key: keys(2).privateKey as forge.pki.rsa.PrivateKey,
+    certificate: user,
+    digestAlgorithm: forge.pki.oids.sha256,
+    authenticatedAttributes: [
+      { type: forge.pki.oids.contentType, value: forge.pki.oids.data },
+      { type: forge.pki.oids.messageDigest },
+    ],
+  })
+  p7.sign({ detached: true })
+  const sig = forge.util.encode64(forge.asn1.toDer(p7.toAsn1()).getBytes())
+  const userB64 = Buffer.from(der(user)).toString('base64')
+  const interB64 = Buffer.from(der(inter)).toString('base64')
+  const r = await verifyCmsSignature({
+    signatureB64: sig,
+    payload: PAYLOAD,
+    trustedRootsDer: [der(root)],
+    // Firmante con escapes de URL e intermedio concatenado tras su relleno; el último no es base64
+    extraCertificatesDer: decodeExtraCertificates([encodeURIComponent(userB64 + interB64), '\u0000']),
+  })
+  assert.equal(r.identity.nif, '12345678Z')
 })

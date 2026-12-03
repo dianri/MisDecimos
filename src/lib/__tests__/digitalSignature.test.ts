@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import forge from 'node-forge'
 import {
+  decodeAutoFirmaSegment,
   extractIdentityFromX509Der,
   extractLeafIdentityFromPkcs7Der,
   parseAutoFirmaSignature,
@@ -162,4 +163,29 @@ test('extractLeafIdentityFromPkcs7Der y parseAutoFirmaSignature - extraen certif
   assert.equal(parsed.identity.fullName, 'MARIA LOPEZ GARCIA')
   assert.equal(parsed.identity.nif, '12345678Z')
   assert.equal(parsed.identity.serialNumber, '4ABC1234')
+})
+
+test('parseAutoFirmaSignature - Android «cert|cms» con escapes de URL: envía base64 estándar y limpio', async () => {
+  const certDer = buildEcdsaCertificateDer()
+  const pkcs7Der = buildPkcs7WithCertDer(certDer)
+  const certB64 = Buffer.from(certDer).toString('base64')
+  const cmsB64 = Buffer.from(pkcs7Der).toString('base64')
+  // Certificado con escapes de URL y saltos de línea; CMS en base64 URL-safe sin relleno
+  const raw = `${encodeURIComponent(certB64).replace(/(.{40})/g, '$1\n')}|${cmsB64
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')}`
+  const parsed = await parseAutoFirmaSignature(raw, '{"ticket":"05234"}')
+  assert.equal(parsed.identity.nif, '12345678Z')
+  assert.equal(parsed.signatureB64, cmsB64)
+  assert.ok(parsed.certificatesB64 && parsed.certificatesB64.length === 1)
+  assert.equal(parsed.certificatesB64[0], certB64)
+  assert.match(parsed.certificatesB64[0], /^[A-Za-z0-9+/]+=*$/)
+})
+
+test('decodeAutoFirmaSegment - bloques concatenados con relleno y saltos de línea', () => {
+  const a = Buffer.from([1, 2]).toString('base64')
+  const b = Buffer.from([3, 4, 5, 6]).toString('base64')
+  const bin = decodeAutoFirmaSegment(`${a}\n${encodeURIComponent(b)}`)
+  assert.deepEqual(Array.from(bin, (c) => c.charCodeAt(0)), [1, 2, 3, 4, 5, 6])
 })

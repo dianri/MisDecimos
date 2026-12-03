@@ -74,15 +74,51 @@ function ensureCryptoEngine(): void {
 }
 
 export function base64ToBytes(b64: string): Uint8Array {
-  const clean = String(b64 || '')
-    .trim()
-    .replace(/\s+/g, '')
+  let text = String(b64 || '').trim()
+  // AutoFirma en Android puede devolver los segmentos con escapes de URL (%2B, %2F, %3D)
+  if (/%[0-9a-f]{2}/i.test(text)) {
+    try {
+      text = decodeURIComponent(text)
+    } catch {
+      // se queda como está
+    }
+  }
+  const clean = text
     .replace(/-/g, '+')
     .replace(/_/g, '/')
-  const padded = clean + '='.repeat((4 - (clean.length % 4)) % 4)
-  const bin = atob(padded)
-  const out = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i)
+    .replace(/[^A-Za-z0-9+/=]/g, '')
+  // Varios bloques base64 concatenados (cada uno con su relleno «=»): se decodifican por separado
+  const blocks = clean.split(/=+/).filter(Boolean)
+  const parts = blocks.map((block) => {
+    const bin = atob(block + '='.repeat((4 - (block.length % 4)) % 4))
+    const out = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i)
+    return out
+  })
+  const total = parts.reduce((n, p) => n + p.length, 0)
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
+/**
+ * Certificados adjuntos (opcionales): uno que no se pueda decodificar se ignora en lugar de
+ * hacer fallar la verificación; el CMS ya lleva normalmente el certificado del firmante.
+ */
+export function decodeExtraCertificates(list: unknown[]): Uint8Array[] {
+  const out: Uint8Array[] = []
+  for (const item of list) {
+    try {
+      const bytes = base64ToBytes(String(item))
+      if (bytes.length > 0) out.push(bytes)
+    } catch {
+      // se ignora
+    }
+  }
   return out
 }
 
