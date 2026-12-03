@@ -1,13 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react'
+import React from 'react'
 import { Archive, ArchiveRestore, Trash2, LogOut } from 'lucide-react'
-import {
-  SWIPE_ACTION_WIDTH,
-  clampSwipeOffset,
-  detectHorizontalSwipeLock,
-  resolveSwipeSnap,
-  resolveCardTapWithSwipe,
-  type SwipeSide,
-} from '../../lib/swipeCardState'
+import { SWIPE_ACTION_WIDTH, resolveCardTapWithSwipe, type SwipeSide } from '../../lib/swipeCardState'
+import { useSwipeGesture } from '../../hooks/useSwipeGesture'
 
 export interface SwipeableTicketCardProps {
   ticketId: string
@@ -37,64 +31,16 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
   children,
 }) => {
   const isOpen = openSwipeTicketId === ticketId
-  const [dragOffset, setDragOffset] = useState<number>(0)
-  const [isDragging, setIsDragging] = useState(false)
-
-  const startXRef = useRef(0)
-  const startYRef = useRef(0)
-  const baseOffsetRef = useRef(0)
-  const lockRef = useRef<'horizontal' | 'vertical' | 'undecided'>('undecided')
-  const openSideRef = useRef<SwipeSide>(null)
-  const didDragRef = useRef(false)
-
-  // Sincronizar con el estado global de una única tarjeta abierta
-  useEffect(() => {
-    if (!isOpen && !isDragging) {
-      setDragOffset(0)
-      openSideRef.current = null
-      baseOffsetRef.current = 0
-    }
-  }, [isOpen, isDragging])
-
-  const handleStart = (clientX: number, clientY: number) => {
-    startXRef.current = clientX
-    startYRef.current = clientY
-    baseOffsetRef.current = dragOffset
-    lockRef.current = 'undecided'
-    didDragRef.current = false
-  }
-
-  const handleMove = (clientX: number, clientY: number) => {
-    const dx = clientX - startXRef.current
-    const dy = clientY - startYRef.current
-
-    if (lockRef.current === 'undecided') {
-      lockRef.current = detectHorizontalSwipeLock(dx, dy)
-    }
-
-    if (lockRef.current !== 'horizontal') {
-      return
-    }
-
-    if (!isDragging) {
-      setIsDragging(true)
-    }
-    didDragRef.current = true
-    setDragOffset(clampSwipeOffset(dx, baseOffsetRef.current, allowDelete))
-  }
-
-  const handleEnd = () => {
-    if (lockRef.current !== 'horizontal') {
-      setIsDragging(false)
-      return
-    }
-
-    const { side, snappedOffset } = resolveSwipeSnap(dragOffset, allowDelete)
-    setIsDragging(false)
-    setDragOffset(snappedOffset)
-    openSideRef.current = side
-    onSwipeOpenChange(side ? ticketId : null, side)
-  }
+  const hasRightAction = allowDelete || rightActionMode === 'renounce'
+  const { offset: dragOffset, setOffset: setDragOffset, isDragging, handlers } = useSwipeGesture({
+    minOffset: hasRightAction ? -SWIPE_ACTION_WIDTH : 0,
+    maxOffset: SWIPE_ACTION_WIDTH,
+    isOpen,
+    onSettle: (settled) => {
+      const side: SwipeSide = settled > 0 ? 'left' : settled < 0 ? 'right' : null
+      onSwipeOpenChange(side ? ticketId : null, side)
+    },
+  })
 
   const handleWrapperClick = (e: React.MouseEvent) => {
     // Si el clic proviene de un botón, enlace o elemento marcado para no navegar, abortar
@@ -103,19 +49,11 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       return
     }
 
-    // Si hubo arrastre horizontal real, evitar clic accidental
-    if (didDragRef.current) {
-      e.stopPropagation()
-      didDragRef.current = false
-      return
-    }
-
     // Si esta tarjeta está abierta en swipe, al pulsarla se cierra sin navegar
     const tap = resolveCardTapWithSwipe(ticketId, openSwipeTicketId)
     if (tap.action === 'close_swipe') {
       e.stopPropagation()
       setDragOffset(0)
-      openSideRef.current = null
       onSwipeOpenChange(null, null)
       return
     }
@@ -156,7 +94,7 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       </div>
 
       {/* Fondo derecho: botón Eliminar (propietario) o Renunciar (participación) */}
-      {(allowDelete || rightActionMode === 'renounce') && (
+      {hasRightAction && (
         <div
           className={`absolute inset-y-0 right-0 flex items-center justify-center transition-opacity ${
             dragOffset < 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -195,34 +133,7 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
 
       {/* Contenido deslizable de la tarjeta */}
       <div
-        onTouchStart={(e) => {
-          if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) return
-          const t = e.touches[0]
-          if (t) handleStart(t.clientX, t.clientY)
-        }}
-        onTouchMove={(e) => {
-          if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) return
-          const t = e.touches[0]
-          if (t) handleMove(t.clientX, t.clientY)
-        }}
-        onTouchEnd={handleEnd}
-        onTouchCancel={handleEnd}
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) return
-          if (e.pointerType === 'mouse' && e.button === 0) {
-            handleStart(e.clientX, e.clientY)
-          }
-        }}
-        onPointerMove={(e) => {
-          if (e.pointerType === 'mouse' && e.buttons === 1) {
-            handleMove(e.clientX, e.clientY)
-          }
-        }}
-        onPointerUp={(e) => {
-          if (e.pointerType === 'mouse') {
-            handleEnd()
-          }
-        }}
+        {...handlers}
         onClick={handleWrapperClick}
         style={{
           transform: `translate3d(${dragOffset}px, 0, 0)`,

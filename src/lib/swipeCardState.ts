@@ -53,7 +53,7 @@ export function resolveSwipeSnap(
 export function detectHorizontalSwipeLock(
   dx: number,
   dy: number,
-  minDistance: number = 10
+  minDistance: number = 8
 ): 'horizontal' | 'vertical' | 'undecided' {
   const absX = Math.abs(dx)
   const absY = Math.abs(dy)
@@ -61,10 +61,37 @@ export function detectHorizontalSwipeLock(
   if (absX < minDistance && absY < minDistance) {
     return 'undecided'
   }
-  if (absX > absY * 1.2) {
+  // Un gesto algo diagonal sigue contando como deslizamiento (antes exigía 1,2 veces más horizontal)
+  if (absX > absY) {
     return 'horizontal'
   }
   return 'vertical'
+}
+
+/** Proyección del movimiento al soltar: un gesto rápido abre o cierra aunque sea corto. */
+export const SWIPE_FLING_PROJECTION_MS = 160
+
+/**
+ * Posición final al soltar el dedo: la más cercana (cerrada, acción izquierda o acción
+ * derecha) a la posición proyectada con la velocidad del gesto (px/ms, positiva a la derecha).
+ * minOffset < 0 si hay acción a la derecha (Eliminar/Renunciar); maxOffset > 0 si la hay a la
+ * izquierda (Archivar).
+ */
+export function resolveSwipeRelease(input: {
+  offset: number
+  velocity: number
+  minOffset: number
+  maxOffset: number
+  /** Posición al empezar el gesto: si ya estaba abierta, solo puede quedar abierta o cerrarse. */
+  baseOffset?: number
+}): number {
+  const v = Number.isFinite(input.velocity) ? Math.max(-3, Math.min(3, input.velocity)) : 0
+  const projected = input.offset + v * SWIPE_FLING_PROJECTION_MS
+  const base = input.baseOffset ?? 0
+  const targets = [0]
+  if (input.minOffset < 0 && base <= 0) targets.push(input.minOffset)
+  if (input.maxOffset > 0 && base >= 0) targets.push(input.maxOffset)
+  return targets.reduce((best, t) => (Math.abs(t - projected) < Math.abs(best - projected) ? t : best), 0)
 }
 
 /**
