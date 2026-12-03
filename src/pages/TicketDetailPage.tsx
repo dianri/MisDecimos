@@ -296,6 +296,10 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     }
   }
 
+  // Navegación más reciente: loadTicketDetails no se recrea (ni recarga) cuando el padre pasa funciones nuevas
+  const navigationRef = useRef({ onBack, onNavigateToRoot })
+  navigationRef.current = { onBack, onNavigateToRoot }
+
   const loadTicketDetails = useCallback(async () => {
     if (!ticketId || !user?.id) return
 
@@ -378,10 +382,11 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
             }
           }
 
-          if (onNavigateToRoot) {
-            onNavigateToRoot('participaciones', { toastMsg })
-          } else if (onBack) {
-            onBack()
+          const nav = navigationRef.current
+          if (nav.onNavigateToRoot) {
+            nav.onNavigateToRoot('participaciones', { toastMsg })
+          } else if (nav.onBack) {
+            nav.onBack()
           } else if (typeof window !== 'undefined') {
             window.location.replace('/?tab=participaciones')
           }

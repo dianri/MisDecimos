@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import type { Database } from '../types/database.types'
@@ -104,8 +104,12 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
     }
   }
 
+  // Versión más reciente de loadNotifications: el efecto y Realtime solo se reinician al cambiar de usuario
+  const loadNotificationsRef = useRef(loadNotifications)
+  loadNotificationsRef.current = loadNotifications
+
   useEffect(() => {
-    loadNotifications()
+    loadNotificationsRef.current()
 
     // Suscripción Realtime a cambios en notifications
     const channel = supabase
@@ -119,7 +123,7 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
           filter: `user_id=eq.${user?.id}`,
         },
         () => {
-          loadNotifications()
+          loadNotificationsRef.current()
         }
       )
       .subscribe()

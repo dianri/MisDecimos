@@ -138,8 +138,13 @@ export default defineConfig({
             if (id.includes('@supabase/supabase-js') || id.includes('@supabase/')) {
               return 'vendor-supabase'
             }
-            if (id.includes('html5-qrcode') || id.includes('qrcode.react')) {
+            // El escáner va aparte y se carga bajo demanda (LazyBarcodeScannerModal);
+            // el QR de invitaciones (qrcode.react) es pequeño y se usa en pantallas normales.
+            if (id.includes('html5-qrcode')) {
               return 'vendor-scanner'
+            }
+            if (id.includes('qrcode.react')) {
+              return 'vendor-qrcode'
             }
             if (
               id.includes('/react/') ||
