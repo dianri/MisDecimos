@@ -15,7 +15,7 @@ import {
 describe('confirmDialogs helpers', () => {
   it('buildDeleteTicketConfirmConfig formats active ticket deletion with number', () => {
     const cfg = buildDeleteTicketConfirmConfig('15257')
-    assert.equal(cfg.title, 'Eliminar décimo #15257')
+    assert.equal(cfg.title, 'Eliminar décimo 15257')
     assert.equal(
       cfg.description,
       'Se eliminará este décimo de tu lista junto con su historial. Esta acción no se puede deshacer.'
@@ -31,7 +31,7 @@ describe('confirmDialogs helpers', () => {
     assert.equal(activeNoNumber.title, 'Eliminar décimo')
 
     const permanent = buildDeleteTicketConfirmConfig('80412', { permanent: true })
-    assert.equal(permanent.title, 'Eliminar décimo #80412')
+    assert.equal(permanent.title, 'Eliminar décimo 80412')
     assert.equal(permanent.confirmLabel, 'Eliminar definitivamente')
     assert.equal(permanent.variant, 'danger')
     assert.equal(permanent.icon, 'trash')
@@ -39,7 +39,7 @@ describe('confirmDialogs helpers', () => {
 
   it('buildRenounceParticipationConfirmConfig distinguishes propietario and depositario', () => {
     const ownerLabel = buildRenounceParticipationConfirmConfig(25, '12345', false)
-    assert.equal(ownerLabel.title, 'Renunciar al décimo #12345')
+    assert.equal(ownerLabel.title, 'Renunciar al décimo 12345')
     assert.match(ownerLabel.description, /25%/)
     assert.match(ownerLabel.description, /propietario/)
     assert.equal(ownerLabel.variant, 'danger')

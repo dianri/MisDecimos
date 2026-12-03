@@ -294,6 +294,7 @@ Todas las operaciones que mutan porcentajes, estados de décimos o invitaciones 
 - **Aviso de Descarte:** Al pulsar *"Ahora no"* o cerrar el modal, se muestra un aviso flotante de 5 segundos con acceso directo para gestionar las alertas en **Perfil**. Al activar manualmente el interruptor en `ProfilePage.tsx`, el contador de descartes se restablece automáticamente a 0.
 
 ### Instalador y Guía PWA Multiplataforma (`src/hooks/usePwaInstallPrompt.ts` y `<PwaInstallBanner />`)
+- **Oferta al entrar (v1.17.1):** `AppShell` ya no lanza el banner tras iniciar sesión. `LoginPage` abre `<InstallAppOfferModal />` al pulsar «Verificar y entrar» si `shouldOfferInstallAtLogin` (`src/lib/pwaPromptDecision.ts`) lo permite: no *standalone*, sin app detectada por `getInstalledRelatedApps` y sin la marca `misdecimos_login_install_offer_never`. Instalar usa `usePwaInstall().installApp()`; sin diálogo nativo, la verificación del código continúa al cerrar la guía.
 - **Detección de Entorno Standalone:** Comprueba de forma combinada `display-mode: standalone`, `(navigator as any).standalone === true`, referrers `android-app://` y la persistencia en `localStorage` (`misdecimos_pwa_installed`). Si la app ya está instalada, anula cualquier aviso automático.
 - **Detección de Plataforma y Adaptación Visual:**
   - `chromium`: Android (Chrome, Edge, Samsung Internet, Brave) y navegadores de escritorio Chromium. Captura a nivel global el evento `beforeinstallprompt` y escucha `appinstalled`. Dispone del botón directo de instalación en un clic (`deferredPrompt.prompt()`).

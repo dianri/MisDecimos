@@ -130,3 +130,36 @@ export function evaluatePwaPromptDecision(
     reason: 'platform_manual_guide',
   }
 }
+
+/** Preferencia «No volver a mostrar» del modal de instalación al entrar. */
+export const LOGIN_INSTALL_OFFER_NEVER_KEY = 'misdecimos_login_install_offer_never'
+
+export function isLoginInstallOfferDisabled(storage?: Pick<Storage, 'getItem'> | null): boolean {
+  try {
+    const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null)
+    return store?.getItem(LOGIN_INSTALL_OFFER_NEVER_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+export function disableLoginInstallOffer(storage?: Pick<Storage, 'setItem'> | null): void {
+  try {
+    const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null)
+    store?.setItem(LOGIN_INSTALL_OFFER_NEVER_KEY, 'true')
+  } catch {
+    // Sin almacenamiento disponible: el modal volverá a ofrecerse la próxima vez
+  }
+}
+
+/**
+ * Modal de instalación al pulsar «Verificar y entrar»: se ofrece siempre que la app se use
+ * desde el navegador, no conste instalada y el usuario no haya marcado «No volver a mostrar».
+ */
+export function shouldOfferInstallAtLogin(params: {
+  isStandalone: boolean
+  isInstalledDetected: boolean
+  isNeverShowChecked: boolean
+}): boolean {
+  return !params.isStandalone && !params.isInstalledDetected && !params.isNeverShowChecked
+}

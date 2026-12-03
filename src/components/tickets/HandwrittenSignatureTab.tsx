@@ -421,10 +421,11 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
                 <button
                   type="button"
                   onClick={() => setIsCameraModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  aria-label="Adjuntar o capturar la foto del anverso del décimo (cara frontal donde se ve el número)"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 active:scale-[0.98] transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
                 >
                   <Camera className="w-4 h-4 text-[#C5A880] shrink-0" />
-                  <span>Adjuntar o capturar foto del anverso (cara frontal donde se ve el número)</span>
+                  <span>Adjuntar o capturar foto</span>
                 </button>
               </div>
             )}
@@ -438,8 +439,8 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
               />
               <span className="leading-relaxed">
                 {isOwner
-                  ? `Declaro bajo mi responsabilidad poseer físicamente el décimo #${ticket.number} y custodiar las participaciones asignadas.`
-                  : `Acepto mi participación del ${userShare?.percentage || 0}% sobre el décimo #${ticket.number} bajo las condiciones del acuerdo privado.`}
+                  ? `Declaro bajo mi responsabilidad poseer físicamente el décimo ${ticket.number} y custodiar las participaciones.`
+                  : `Acepto mi participación del ${userShare?.percentage || 0}% sobre el décimo ${ticket.number} bajo las condiciones del acuerdo privado.`}
               </span>
             </label>
 

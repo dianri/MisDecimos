@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-test('BarcodeScannerModal - botón Añadir manual usa DecimoIcon sin truncado y paleta Carbon Black / Oro Cava / Verde Granito', () => {
+test('BarcodeScannerModal - botón Entrada manual usa DecimoIcon sin truncado y paleta Carbon Black / Oro Cava / Verde Granito', () => {
   const scannerSource = readFileSync(
     resolve(process.cwd(), 'src/components/tickets/BarcodeScannerModal.tsx'),
     'utf8'
@@ -36,15 +36,15 @@ test('BarcodeScannerModal - botón Añadir manual usa DecimoIcon sin truncado y 
     'El botón Tengo un código debe usar el acento Oro Cava'
   )
 
-  // Botón Añadir manual con DecimoIcon y whitespace-nowrap
+  // Botón Entrada manual con DecimoIcon y whitespace-nowrap
   assert.ok(
     scannerSource.includes('<DecimoIcon className="w-4 h-4 text-[#7AA38D] shrink-0" />'),
     'El botón manual debe usar <DecimoIcon />'
   )
   assert.ok(!scannerSource.includes('<Ticket '), 'No debe quedar el icono antiguo <Ticket />')
   assert.ok(
-    scannerSource.includes('<span className="whitespace-nowrap">Añadir manual</span>'),
-    'La etiqueta debe ser "Añadir manual" con whitespace-nowrap sin truncado'
+    scannerSource.includes('<span className="whitespace-nowrap">Entrada manual</span>'),
+    'La etiqueta debe ser "Entrada manual" con whitespace-nowrap sin truncado'
   )
   assert.ok(
     !scannerSource.includes('Añadir décimo manual'),

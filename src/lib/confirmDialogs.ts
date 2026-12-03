@@ -19,7 +19,7 @@ export function buildDeleteTicketConfirmConfig(
 
   if (permanent) {
     return {
-      title: cleanNumber ? `Eliminar décimo #${cleanNumber}` : 'Eliminar décimo definitivamente',
+      title: cleanNumber ? `Eliminar décimo ${cleanNumber}` : 'Eliminar décimo definitivamente',
       description:
         'Se eliminará este décimo definitivamente de tu historial. Esta acción no se puede deshacer.',
       confirmLabel: 'Eliminar definitivamente',
@@ -30,7 +30,7 @@ export function buildDeleteTicketConfirmConfig(
   }
 
   return {
-    title: cleanNumber ? `Eliminar décimo #${cleanNumber}` : 'Eliminar décimo',
+    title: cleanNumber ? `Eliminar décimo ${cleanNumber}` : 'Eliminar décimo',
     description:
       'Se eliminará este décimo de tu lista junto con su historial. Esta acción no se puede deshacer.',
     confirmLabel: 'Eliminar décimo',
@@ -48,7 +48,7 @@ export function buildRenounceParticipationConfirmConfig(
   const cleanNumber = ticketNumber?.trim()
   const holder = useDepositaryLabel ? 'depositario' : 'propietario'
   return {
-    title: cleanNumber ? `Renunciar al décimo #${cleanNumber}` : 'Renunciar a participación',
+    title: cleanNumber ? `Renunciar al décimo ${cleanNumber}` : 'Renunciar a participación',
     description: `¿Seguro que quieres renunciar a tu participación del ${percentage}%? Tu porcentaje volverá al ${holder}.`,
     confirmLabel: 'Renunciar',
     cancelLabel: 'Cancelar',
