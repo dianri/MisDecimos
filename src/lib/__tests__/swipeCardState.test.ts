@@ -4,6 +4,7 @@ import {
   SWIPE_ACTION_WIDTH,
   clampSwipeOffset,
   resolveSwipeSnap,
+  resolveSwipeRelease,
   detectHorizontalSwipeLock,
   resolveCardTapWithSwipe,
   resolveScannerHaveCodeTransition,
@@ -54,4 +55,26 @@ test('resolveScannerHaveCodeTransition - cierra el escáner y abre el modal de r
 test('resolveSwipeRightAction - participación muestra Renunciar (nunca Eliminar) y décimo propio Eliminar', () => {
   assert.equal(resolveSwipeRightAction(true), 'delete')
   assert.equal(resolveSwipeRightAction(false), 'renounce')
+})
+
+test('resolveSwipeRelease - posición, velocidad y sin saltar al otro lado si ya estaba abierta', () => {
+  const opts = { minOffset: -84, maxOffset: 84 }
+  // Lento: decide la posición (umbral a mitad)
+  assert.equal(resolveSwipeRelease({ ...opts, offset: -50, velocity: 0 }), -84)
+  assert.equal(resolveSwipeRelease({ ...opts, offset: -30, velocity: 0 }), 0)
+  assert.equal(resolveSwipeRelease({ ...opts, offset: 50, velocity: 0 }), 84)
+  // Rápido y corto: abre igualmente en el sentido del gesto
+  assert.equal(resolveSwipeRelease({ ...opts, offset: -25, velocity: -0.8 }), -84)
+  assert.equal(resolveSwipeRelease({ ...opts, offset: 25, velocity: 0.8 }), 84)
+  // Abierta a la derecha y gesto rápido al contrario: se cierra, no salta a Archivar
+  assert.equal(resolveSwipeRelease({ ...opts, offset: -10, velocity: 2, baseOffset: -84 }), 0)
+  // Sin acción a la derecha nunca abre hacia ese lado
+  assert.equal(resolveSwipeRelease({ minOffset: 0, maxOffset: 84, offset: -60, velocity: -1 }), 0)
+  // Velocidad no válida se ignora
+  assert.equal(resolveSwipeRelease({ ...opts, offset: -50, velocity: Number.NaN }), -84)
+})
+
+test('detectHorizontalSwipeLock - un gesto algo diagonal cuenta como horizontal', () => {
+  assert.equal(detectHorizontalSwipeLock(20, 16), 'horizontal')
+  assert.equal(detectHorizontalSwipeLock(16, 20), 'vertical')
 })

@@ -1,10 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react'
+import React, { useRef, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
-import {
-  SWIPE_ACTION_WIDTH,
-  SWIPE_OPEN_THRESHOLD,
-  detectHorizontalSwipeLock,
-} from '../../lib/swipeCardState'
+import { SWIPE_ACTION_WIDTH } from '../../lib/swipeCardState'
+import { useSwipeGesture } from '../../hooks/useSwipeGesture'
 
 export interface SwipeableShareCardProps {
   shareId: string
@@ -27,22 +24,13 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
 }) => {
   const isEnabled = Boolean(actionLabel)
   const isOpen = openSwipeShareId === shareId
-  const [dragOffset, setDragOffset] = useState<number>(0)
-  const [isDragging, setIsDragging] = useState(false)
-
-  const startXRef = useRef(0)
-  const startYRef = useRef(0)
-  const baseOffsetRef = useRef(0)
-  const lockRef = useRef<'horizontal' | 'vertical' | 'undecided'>('undecided')
-  const didDragRef = useRef(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!isOpen && !isDragging) {
-      setDragOffset(0)
-      baseOffsetRef.current = 0
-    }
-  }, [isOpen, isDragging])
+  const { offset: dragOffset, setOffset: setDragOffset, handlers, isDragging } = useSwipeGesture({
+    minOffset: -SWIPE_ACTION_WIDTH,
+    maxOffset: 0,
+    isOpen,
+    onSettle: (settled) => onSwipeOpenChange(settled < 0 ? shareId : null),
+  })
 
   // Cerrar al tocar fuera de la tarjeta abierta
   useEffect(() => {
@@ -59,59 +47,14 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
       document.removeEventListener('mousedown', handleOutside)
       document.removeEventListener('touchstart', handleOutside)
     }
-  }, [isOpen, onSwipeOpenChange])
+  }, [isOpen, onSwipeOpenChange, setDragOffset])
 
   if (!isEnabled) {
     return <>{children}</>
   }
 
-  const handleStart = (clientX: number, clientY: number) => {
-    startXRef.current = clientX
-    startYRef.current = clientY
-    baseOffsetRef.current = dragOffset
-    lockRef.current = 'undecided'
-    didDragRef.current = false
-  }
-
-  const handleMove = (clientX: number, clientY: number) => {
-    const dx = clientX - startXRef.current
-    const dy = clientY - startYRef.current
-
-    if (lockRef.current === 'undecided') {
-      lockRef.current = detectHorizontalSwipeLock(dx, dy)
-    }
-
-    if (lockRef.current !== 'horizontal') {
-      return
-    }
-
-    if (!isDragging) {
-      setIsDragging(true)
-    }
-    didDragRef.current = true
-    const raw = baseOffsetRef.current + dx
-    setDragOffset(Math.max(-SWIPE_ACTION_WIDTH, Math.min(0, raw)))
-  }
-
-  const handleEnd = () => {
-    if (lockRef.current !== 'horizontal') {
-      setIsDragging(false)
-      return
-    }
-
-    const shouldOpen = dragOffset <= -SWIPE_OPEN_THRESHOLD
-    setIsDragging(false)
-    setDragOffset(shouldOpen ? -SWIPE_ACTION_WIDTH : 0)
-    onSwipeOpenChange(shouldOpen ? shareId : null)
-  }
-
   const handleWrapperClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) {
-      return
-    }
-    if (didDragRef.current) {
-      e.stopPropagation()
-      didDragRef.current = false
       return
     }
     if (isOpen) {
@@ -152,34 +95,7 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
 
       {/* Contenido deslizable de la tarjeta */}
       <div
-        onTouchStart={(e) => {
-          if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) return
-          const t = e.touches[0]
-          if (t) handleStart(t.clientX, t.clientY)
-        }}
-        onTouchMove={(e) => {
-          if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) return
-          const t = e.touches[0]
-          if (t) handleMove(t.clientX, t.clientY)
-        }}
-        onTouchEnd={handleEnd}
-        onTouchCancel={handleEnd}
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement | null)?.closest('button, a, [data-no-card-nav="true"]')) return
-          if (e.pointerType === 'mouse' && e.button === 0) {
-            handleStart(e.clientX, e.clientY)
-          }
-        }}
-        onPointerMove={(e) => {
-          if (e.pointerType === 'mouse' && e.buttons === 1) {
-            handleMove(e.clientX, e.clientY)
-          }
-        }}
-        onPointerUp={(e) => {
-          if (e.pointerType === 'mouse') {
-            handleEnd()
-          }
-        }}
+        {...handlers}
         onClick={handleWrapperClick}
         style={{
           transform: `translate3d(${dragOffset}px, 0, 0)`,
