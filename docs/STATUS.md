@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.17.1` (Producción estable)  
+**Versión actual:** `1.18.0` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.17.1`)  
+**Rama de producción:** `main` (tag `v1.18.0`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -57,6 +57,9 @@
 **Verificado en dispositivo real (v1.14.2):**
 - Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.
 - Pendiente: las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano.
+
+**Escáner (v1.18.0):**
+- Cámara trasera principal, 1920×1080 con mínimo 1280×720, autoenfoque continuo, zoom inicial 1.5x con botón 1x/1.5x/2x, linterna, solo formatos QR/Code 128/ITF/Code 39 y pasada de lectura a resolución real. Probado en Chromium con cámara simulada (código ITF de décimo grande y pequeño, y QR de invitación: lectura en ≤ 3 s; la versión anterior no leía esos códigos ITF). Pendiente: probar en un Samsung real con Chrome y Brave (Brave puede no tener `BarcodeDetector`; entonces lee con ZXing) y confirmar que Chrome Android expone `zoom` sin pedir permiso extra.
 
 **Textos e instalación (v1.17.1):**
 - Oferta de instalación al pulsar «Verificar y entrar» (sustituye al aviso tras iniciar sesión), escudo de firma en el listado, textos de certificación y escáner, y números sin «#». Migración `20261203100000_notification_texts_without_hash` (solo textos de 3 funciones de avisos; reversible con su bloque `-- ROLLBACK:`), comprobada en transacción revertida: los avisos se siguen creando y el trigger de Web Push no cambia.

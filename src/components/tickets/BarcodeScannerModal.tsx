@@ -7,7 +7,18 @@ import {
   computeBlobSha256Hex,
   type ScannedTicketPhoto,
 } from '../../lib/scannedPhotoHelper'
-import { X, Camera, AlertCircle, RefreshCw, KeyRound } from 'lucide-react'
+import {
+  availableZoomLevels,
+  computeHighResScanRegion,
+  computeInitialZoom,
+  formatZoomLabel,
+  nextZoomLevel,
+  pickMainRearCamera,
+  scannerAttemptConstraints,
+  supportsContinuousFocus,
+  supportsTorch,
+} from '../../lib/scannerCamera'
+import { X, Camera, AlertCircle, RefreshCw, KeyRound, Flashlight, FlashlightOff } from 'lucide-react'
 import { DecimoIcon } from '../icons/DecimoIcon'
 
 export type { ScannedTicketPhoto }
@@ -21,13 +32,61 @@ export interface BarcodeScannerModalProps {
   onHaveCode?: () => void
 }
 
+// Solo los formatos de los décimos (Code 128 / ITF / Code 39) y de las invitaciones (QR):
+// menos formatos = más rapidez y precisión por fotograma.
 const UNIFIED_SUPPORTED_FORMATS = [
+  Html5QrcodeSupportedFormats.QR_CODE,
   Html5QrcodeSupportedFormats.CODE_128,
   Html5QrcodeSupportedFormats.ITF,
-  Html5QrcodeSupportedFormats.EAN_13,
   Html5QrcodeSupportedFormats.CODE_39,
-  Html5QrcodeSupportedFormats.QR_CODE,
 ]
+
+type ExtendedConstraintSet = MediaTrackConstraintSet & {
+  focusMode?: string
+  zoom?: number
+  torch?: boolean
+}
+
+// Decodificador interno de html5-qrcode (BarcodeDetector nativo alternado con ZXing).
+type InternalDecoder = { decodeAsync?: (canvas: HTMLCanvasElement) => Promise<{ text?: string }> }
+
+// Intervalo de la pasada de lectura en alta resolución (ms).
+const HIGH_RES_SCAN_INTERVAL_MS = 220
+
+// Cámara trasera principal elegida en esta sesión (undefined = aún sin decidir).
+let cachedMainRearCameraId: string | null | undefined
+
+/**
+ * Busca la cámara trasera principal (1x). Las etiquetas solo existen tras conceder el permiso:
+ * si faltan, se pide el permiso con getCameras() y se vuelve a enumerar.
+ */
+async function resolveMainRearCameraId(): Promise<string | null> {
+  if (cachedMainRearCameraId !== undefined) return cachedMainRearCameraId
+  try {
+    if (!navigator.mediaDevices?.enumerateDevices) return null
+    let devices = await navigator.mediaDevices.enumerateDevices()
+    if (!devices.some((d) => d.kind === 'videoinput' && d.label)) {
+      await Html5Qrcode.getCameras()
+      devices = await navigator.mediaDevices.enumerateDevices()
+    }
+    cachedMainRearCameraId = pickMainRearCamera(devices)
+    return cachedMainRearCameraId
+  } catch (err) {
+    console.warn('No se pudo enumerar las cámaras; se usará la trasera por defecto:', err)
+    return null
+  }
+}
+
+// Zona de lectura de html5-qrcode alineada con el marco guía (w-56 h-56 para QR, w-72 h-36 para el décimo).
+const qrboxForMode = (mode: 'TICKET_BARCODE' | 'INVITE_QR') => (viewfinderWidth: number, viewfinderHeight: number) => {
+  if (mode === 'INVITE_QR') {
+    const side = Math.max(50, Math.floor(Math.min(224, viewfinderWidth * 0.9, viewfinderHeight * 0.9)))
+    return { width: side, height: side }
+  }
+  const width = Math.max(50, Math.floor(Math.min(288, viewfinderWidth * 0.9)))
+  const height = Math.max(50, Math.min(Math.floor(width * 0.5), Math.floor(viewfinderHeight * 0.9)))
+  return { width, height }
+}
 
 export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   isOpen,
@@ -53,16 +112,28 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const [warningMsg, setWarningMsg] = useState<string | null>(null)
   const [showProximityHint, setShowProximityHint] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
+  const [zoomLevels, setZoomLevels] = useState<number[]>([])
+  const [zoom, setZoom] = useState<number | null>(null)
+  const [isTorchAvailable, setIsTorchAvailable] = useState(false)
+  const [isTorchOn, setIsTorchOn] = useState(false)
+  const activeTrackRef = useRef<MediaStreamTrack | null>(null)
+  const highResTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null)
   const warningTimerRef = useRef<NodeJS.Timeout | null>(null)
   const proximityTimerRef = useRef<NodeJS.Timeout | null>(null)
   const sessionGenerationRef = useRef(0)
+  const resolvedSessionRef = useRef<number | null>(null)
   const isTransitioningRef = useRef(false)
   const readerId = useRef(`mc-scanner-${Math.random().toString(36).substring(7)}`).current
 
   // 2. Limpieza profunda y definitiva del hardware de cámara (detención de Html5Qrcode + parada explícita de MediaStreamTracks)
   const forceReleaseCamera = useCallback(async () => {
+    activeTrackRef.current = null
+    if (highResTimerRef.current) {
+      clearInterval(highResTimerRef.current)
+      highResTimerRef.current = null
+    }
     // A. Detener y limpiar instancia de Html5Qrcode
     if (html5QrCodeRef.current) {
       try {
@@ -192,6 +263,10 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         return
       }
 
+      // Código válido: solo se entrega una vez por sesión de cámara (hay dos pasadas de lectura)
+      if (resolvedSessionRef.current === sessionGenerationRef.current) return
+      resolvedSessionRef.current = sessionGenerationRef.current
+
       // Código válido (TICKET o INVITE): capturar fotograma del décimo antes de liberar la cámara
       const scannedPhoto =
         classified.kind === 'TICKET' ? await captureViewfinderPhoto() : null
@@ -205,6 +280,110 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       onScanSuccessRef.current(decodedText, scannedPhoto)
     },
     [captureViewfinderPhoto, forceReleaseCamera]
+  )
+  const handleSuccessRef = useRef(handleSuccess)
+  useEffect(() => {
+    handleSuccessRef.current = handleSuccess
+  }, [handleSuccess])
+
+  // Ajustes tras arrancar: autoenfoque continuo, zoom inicial suave y linterna si existen
+  const tuneActiveTrack = useCallback(async (track: MediaStreamTrack) => {
+    activeTrackRef.current = track
+    setZoomLevels([])
+    setZoom(null)
+    setIsTorchAvailable(false)
+    setIsTorchOn(false)
+
+    let capabilities: MediaTrackCapabilities = {}
+    try {
+      capabilities = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {}
+    } catch {
+      capabilities = {}
+    }
+
+    if (supportsContinuousFocus(capabilities)) {
+      try {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as ExtendedConstraintSet] })
+      } catch (err) {
+        console.warn('No se pudo activar el autoenfoque continuo:', err)
+      }
+    }
+
+    const zoomRange = (capabilities as { zoom?: unknown }).zoom
+    const levels = availableZoomLevels(zoomRange)
+    const initialZoom = computeInitialZoom(zoomRange)
+    if (initialZoom !== null) {
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: initialZoom } as ExtendedConstraintSet] })
+        if (activeTrackRef.current === track) setZoom(initialZoom)
+      } catch (err) {
+        console.warn('No se pudo aplicar el zoom inicial:', err)
+      }
+    }
+    if (activeTrackRef.current !== track) return
+    setZoomLevels(levels)
+    setIsTorchAvailable(supportsTorch(capabilities))
+  }, [])
+
+  const handleZoomToggle = useCallback(async () => {
+    const track = activeTrackRef.current
+    const next = nextZoomLevel(zoom, zoomLevels)
+    if (!track || next === null) return
+    try {
+      await track.applyConstraints({ advanced: [{ zoom: next } as ExtendedConstraintSet] })
+      setZoom(next)
+    } catch (err) {
+      console.warn('No se pudo cambiar el zoom:', err)
+    }
+  }, [zoom, zoomLevels])
+
+  const handleTorchToggle = useCallback(async () => {
+    const track = activeTrackRef.current
+    if (!track) return
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !isTorchOn } as ExtendedConstraintSet] })
+      setIsTorchOn(!isTorchOn)
+    } catch (err) {
+      console.warn('No se pudo cambiar la linterna:', err)
+      setIsTorchAvailable(false)
+    }
+  }, [isTorchOn])
+
+  // Pasada extra en alta resolución: html5-qrcode reduce cada fotograma al tamaño en pantalla del
+  // recuadro (~300 px), lo que emborrona las barras finas del décimo. Aquí se recorta la misma zona
+  // a la resolución real de la cámara (hasta 1280 px) y se decodifica con su mismo decodificador.
+  const startHighResScan = useCallback(
+    (scanner: Html5Qrcode, container: HTMLElement, session: number) => {
+      const decoder = (scanner as unknown as { qrcode?: InternalDecoder }).qrcode
+      if (!decoder || typeof decoder.decodeAsync !== 'function') return
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return
+      let isBusy = false
+
+      highResTimerRef.current = setInterval(async () => {
+        if (isBusy || session !== sessionGenerationRef.current) return
+        const video = container.querySelector('video') as HTMLVideoElement | null
+        if (!video || video.readyState < 2) return
+        const region = computeHighResScanRegion(video.videoWidth, video.videoHeight, mode)
+        if (!region) return
+        isBusy = true
+        try {
+          if (canvas.width !== region.outWidth) canvas.width = region.outWidth
+          if (canvas.height !== region.outHeight) canvas.height = region.outHeight
+          ctx.drawImage(video, region.sx, region.sy, region.sWidth, region.sHeight, 0, 0, region.outWidth, region.outHeight)
+          const result = await decoder.decodeAsync!(canvas)
+          if (result?.text && session === sessionGenerationRef.current && highResTimerRef.current) {
+            handleSuccessRef.current(result.text)
+          }
+        } catch {
+          // Fotograma sin código (operación normal)
+        } finally {
+          isBusy = false
+        }
+      }, HIGH_RES_SCAN_INTERVAL_MS)
+    },
+    [mode]
   )
 
   // 4. Arranque de cámara con reintento inteligente y suscripción a eventos de hardware
@@ -229,19 +408,26 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         }
         if (!container || currentSession !== sessionGenerationRef.current) return
 
+        // Cámara trasera principal (no la ultra gran angular) solo en el primer intento;
+        // los reintentos usan facingMode y, al final, resolución relajada.
+        const mainRearCameraId = retryCount === 0 ? await resolveMainRearCameraId() : null
+        if (currentSession !== sessionGenerationRef.current) return
+        const videoConstraints = scannerAttemptConstraints(retryCount, mainRearCameraId)
+
+        // BarcodeDetector nativo si existe (se alterna con el lector JS de respaldo en cada fotograma)
         const scanner = new Html5Qrcode(readerId, {
           formatsToSupport: UNIFIED_SUPPORTED_FORMATS,
+          useBarCodeDetectorIfSupported: true,
           verbose: false,
         })
         html5QrCodeRef.current = scanner
-
-        const qrbox = { width: 270, height: 160 }
 
         await scanner.start(
           { facingMode: 'environment' },
           {
             fps: 15,
-            qrbox,
+            qrbox: qrboxForMode(mode),
+            videoConstraints,
           },
           (decodedText) => {
             handleSuccess(decodedText)
@@ -260,6 +446,9 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         const activeVideo = container.querySelector('video') as HTMLVideoElement | null
         if (activeVideo?.srcObject) {
           const stream = activeVideo.srcObject as MediaStream
+          const [videoTrack] = stream.getVideoTracks()
+          if (videoTrack) void tuneActiveTrack(videoTrack)
+          startHighResScan(scanner, container, currentSession)
           stream.getVideoTracks().forEach((track) => {
             const handleInterruption = () => {
               if (
@@ -288,6 +477,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           (err instanceof Error && /permission|denied|not allowed/i.test(err.message))
 
         // Si no es fallo de permisos y quedan reintentos (hasta 2 reintentos, retryCount < 2)
+        if (retryCount === 0) cachedMainRearCameraId = undefined
         if (!isPermissionError && retryCount < 2) {
           await forceReleaseCamera()
           await new Promise((resolve) => setTimeout(resolve, 450))
@@ -312,7 +502,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         isTransitioningRef.current = false
       }
     },
-    [readerId, forceReleaseCamera, handleSuccess]
+    [readerId, forceReleaseCamera, handleSuccess, tuneActiveTrack, startHighResScan, mode]
   )
 
   // 5. Gestión de Segundo Plano / Primer Plano con visibilitychange
@@ -424,7 +614,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             <div className="absolute top-4 inset-x-4 z-20 flex items-center gap-2 p-3 bg-[#1D1D1F]/90 border border-[#7AA38D]/50 text-[#F5F5F7] text-[11px] leading-snug rounded-xl shadow-lg backdrop-blur-xs animate-in fade-in slide-in-from-top-2 duration-200">
               <AlertCircle className="h-4 w-4 text-[#7AA38D] shrink-0" />
               <span className="flex-1">
-                Acerca el móvil al código de barras del décimo dentro del recuadro y asegúrate de tener buena luz.
+                Encaja el código de barras del décimo en el recuadro con buena luz.
+                {zoomLevels.length > 0 ? ' Si queda pequeño, usa el zoom.' : ''}
               </span>
             </div>
           )}
@@ -434,7 +625,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div
                 className={`relative border-2 border-[#3A5245] rounded-2xl shadow-lg transition-all ${
-                  mode === 'INVITE_QR' ? 'w-56 h-56' : 'w-64 h-40'
+                  mode === 'INVITE_QR' ? 'w-56 h-56' : 'w-72 h-36'
                 }`}
               >
                 {/* Marcadores de esquina nítidos en Verde Granito claro */}
@@ -445,6 +636,37 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
                 <div className="absolute inset-x-2 h-0.5 bg-gradient-to-r from-transparent via-[#7AA38D] to-transparent shadow-[0_0_8px_#3A5245] animate-pulse top-1/2 -translate-y-1/2" />
               </div>
+            </div>
+          )}
+
+          {/* Zoom y linterna (solo si la cámara los admite) */}
+          {!errorMsg && !isInitializing && (zoomLevels.length > 0 || isTorchAvailable) && (
+            <div className="absolute bottom-3 inset-x-0 z-20 flex items-center justify-center gap-2">
+              {zoomLevels.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleZoomToggle}
+                  aria-label={`Cambiar zoom (actual ${formatZoomLabel(zoom)})`}
+                  className="min-w-[44px] h-9 px-3 rounded-full bg-[#1D1D1F]/75 border border-[#F5F5F7]/20 text-xs font-bold text-[#F5F5F7] backdrop-blur-sm active:scale-95 transition cursor-pointer"
+                >
+                  {formatZoomLabel(zoom)}
+                </button>
+              )}
+              {isTorchAvailable && (
+                <button
+                  type="button"
+                  onClick={handleTorchToggle}
+                  aria-label={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
+                  aria-pressed={isTorchOn}
+                  className={`h-9 w-11 flex items-center justify-center rounded-full border backdrop-blur-sm active:scale-95 transition cursor-pointer ${
+                    isTorchOn
+                      ? 'bg-[#C5A880] border-[#C5A880] text-[#1D1D1F]'
+                      : 'bg-[#1D1D1F]/75 border-[#F5F5F7]/20 text-[#F5F5F7]'
+                  }`}
+                >
+                  {isTorchOn ? <FlashlightOff className="h-4 w-4" /> : <Flashlight className="h-4 w-4" />}
+                </button>
+              )}
             </div>
           )}
 
