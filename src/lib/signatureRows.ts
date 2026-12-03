@@ -177,3 +177,37 @@ export function hasHandwrittenPhoto(input: {
 }): boolean {
   return Boolean(input.photoFile || input.reusablePhotoPath || input.sharedPhotoPath)
 }
+
+export interface SignedPartiesLegalEvent {
+  event_type: string
+  participation_id?: string | null
+  signature_b64?: string | null
+  cert_serial?: string | null
+}
+
+/**
+ * Quién ha firmado de alguna forma (manuscrita o certificado digital), para el escudo de la
+ * pestaña Reparto: el propietario (custodia certificada o firma manuscrita de custodio) y cada
+ * participación con firma vigente (una renuncia posterior anula la firma digital).
+ */
+export function computeSignedParties(input: {
+  hasCertification: boolean
+  legalEvents: SignedPartiesLegalEvent[]
+  handwrittenSignatures: Array<Pick<SignatureRowHandwritten, 'signer_role' | 'participation_id'>>
+}): { ownerSigned: boolean; signedShareIds: Set<string> } {
+  const signedShareIds = new Set<string>()
+  for (const ev of input.legalEvents) {
+    if (!ev.participation_id) continue
+    if (ev.event_type === 'PARTICIPATION_SIGNED' && ev.signature_b64 && ev.cert_serial) {
+      signedShareIds.add(ev.participation_id)
+    } else if (ev.event_type === 'PARTICIPATION_RENOUNCED') {
+      signedShareIds.delete(ev.participation_id)
+    }
+  }
+  for (const h of input.handwrittenSignatures) {
+    if (h.signer_role === 'participant' && h.participation_id) signedShareIds.add(h.participation_id)
+  }
+  const ownerSigned =
+    input.hasCertification || input.handwrittenSignatures.some((h) => h.signer_role === 'custodian')
+  return { ownerSigned, signedShareIds }
+}

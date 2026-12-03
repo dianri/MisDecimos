@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildSignatureRows, hasHandwrittenPhoto } from '../signatureRows.ts'
+import { buildSignatureRows, computeSignedParties, hasHandwrittenPhoto } from '../signatureRows.ts'
 
 const hw = (over: Record<string, unknown>) => ({
   id: 'hw',
@@ -89,4 +89,32 @@ test('Certificación - una sola sección «Firmas» (sin «Firmas manuscritas re
   assert.doesNotMatch(hwTab, /Firmas manuscritas registradas/)
   // La sección va antes del botón del PDF
   assert.ok(cert.indexOf('Firmas ({signatureRows.length})') < cert.indexOf('Descargar Documento Legal (PDF)'))
+})
+
+test('computeSignedParties - escudo solo para quien ha firmado (manuscrita o certificado vigente)', () => {
+  const r = computeSignedParties({
+    hasCertification: false,
+    legalEvents: [
+      { event_type: 'PARTICIPATION_SIGNED', participation_id: 's1', signature_b64: 'x', cert_serial: '1' },
+      { event_type: 'PARTICIPATION_SIGNED', participation_id: 's2', signature_b64: null, cert_serial: null },
+      { event_type: 'PARTICIPATION_SIGNED', participation_id: 's3', signature_b64: 'x', cert_serial: '2' },
+      { event_type: 'PARTICIPATION_RENOUNCED', participation_id: 's3' },
+    ],
+    handwrittenSignatures: [{ signer_role: 'participant', participation_id: 's4' }],
+  })
+  assert.equal(r.ownerSigned, false)
+  assert.deepEqual([...r.signedShareIds].sort(), ['s1', 's4'])
+
+  assert.equal(
+    computeSignedParties({ hasCertification: true, legalEvents: [], handwrittenSignatures: [] }).ownerSigned,
+    true
+  )
+  assert.equal(
+    computeSignedParties({
+      hasCertification: false,
+      legalEvents: [],
+      handwrittenSignatures: [{ signer_role: 'custodian', participation_id: null }],
+    }).ownerSigned,
+    true
+  )
 })

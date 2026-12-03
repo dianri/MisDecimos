@@ -250,6 +250,115 @@ function sameName(a: pkijs.RelativeDistinguishedNames, b: pkijs.RelativeDistingu
   return a.isEqual(b)
 }
 
+export interface PayloadCandidate {
+  label: string
+  bytes: Uint8Array
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = ''
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+  return btoa(bin)
+}
+
+/** Codificaciones deterministas del documento canónico que aceptamos como «datos firmados». */
+export function candidatePayloadEncodings(payload: string): PayloadCandidate[] {
+  const enc = new TextEncoder()
+  const utf8 = enc.encode(payload)
+  const b64 = bytesToBase64(utf8)
+  const b64Url = b64.replace(/\+/g, '-').replace(/\//g, '_')
+  const list: PayloadCandidate[] = [
+    { label: 'utf8', bytes: utf8 },
+    { label: 'base64', bytes: enc.encode(b64) },
+    { label: 'base64url', bytes: enc.encode(b64Url) },
+    { label: 'base64url-sin-relleno', bytes: enc.encode(b64Url.replace(/=+$/, '')) },
+  ]
+  // Decodificador estándar que descarta los caracteres URL-safe («-», «_») del «dat» recibido
+  const stripped = b64Url.replace(/=+$/, '').replace(/[-_]/g, '')
+  const usable = stripped.slice(0, stripped.length - (stripped.length % 4 === 1 ? 1 : 0))
+  if (usable !== b64.replace(/=+$/, '')) {
+    try {
+      const bin = atob(usable + '='.repeat((4 - (usable.length % 4)) % 4))
+      list.push({ label: 'base64url-decodificado-estandar', bytes: Uint8Array.from(bin, (ch) => ch.charCodeAt(0)) })
+    } catch {
+      // sin candidato
+    }
+  }
+  // Latin-1 solo si todos los caracteres caben en un byte
+  if ([...payload].every((ch) => ch.charCodeAt(0) <= 0xff)) {
+    const latin1 = Uint8Array.from([...payload].map((ch) => ch.charCodeAt(0)))
+    if (latin1.length !== utf8.length) list.push({ label: 'latin1', bytes: latin1 })
+  }
+  // Fin de línea Windows
+  if (payload.includes('\n') && !payload.includes('\r\n')) {
+    list.push({ label: 'utf8-crlf', bytes: enc.encode(payload.replace(/\n/g, '\r\n')) })
+  }
+  return list
+}
+
+const OID_MESSAGE_DIGEST = '1.2.840.113549.1.9.4'
+const DIGEST_NAMES: Record<string, string> = {
+  '1.3.14.3.2.26': 'SHA-1',
+  '2.16.840.1.101.3.4.2.1': 'SHA-256',
+  '2.16.840.1.101.3.4.2.2': 'SHA-384',
+  '2.16.840.1.101.3.4.2.3': 'SHA-512',
+}
+
+const hex = bytesToHex
+
+/**
+ * Contenido de un OCTET STRING del eContent, también cuando viene troceado (BER construido,
+ * habitual en firmas implícitas de Java/Android): se concatenan los trozos sin cabeceras.
+ */
+// deno-lint-ignore no-explicit-any
+export function octetStringContent(node: any): Uint8Array {
+  if (!node?.idBlock?.isConstructed) {
+    return new Uint8Array(node?.valueBlock?.valueHexView ?? new Uint8Array(0))
+  }
+  const parts: Uint8Array[] = ((node.valueBlock?.value ?? []) as unknown[]).map((child) => octetStringContent(child))
+  const total = parts.reduce((n, p) => n + p.length, 0)
+  const out = new Uint8Array(total)
+  let off = 0
+  for (const p of parts) {
+    out.set(p, off)
+    off += p.length
+  }
+  return out
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
+/** Registra (sin datos personales: solo hashes y tamaños) por qué no coincide el digest. */
+async function logDigestDiagnostics(signedData: pkijs.SignedData, candidates: PayloadCandidate[]) {
+  try {
+    const signer = signedData.signerInfos[0]
+    const algOid = signer.digestAlgorithm.algorithmId
+    const algName = DIGEST_NAMES[algOid] || 'SHA-256'
+    const attr = signer.signedAttrs?.attributes.find((a) => a.type === OID_MESSAGE_DIGEST)
+    // deno-lint-ignore no-explicit-any
+    const signedDigest = attr ? hex((attr.values[0] as any).valueBlock.valueHexView) : 'sin atributo'
+    const hashes: string[] = []
+    for (const c of candidates) {
+      hashes.push(`${c.label}(${c.bytes.length}B)=${hex(await crypto.subtle.digest(algName, toArrayBuffer(c.bytes)))}`)
+    }
+    // deno-lint-ignore no-explicit-any
+    const eNode = (signedData.encapContentInfo as any)?.eContent
+    const eContent = eNode ? octetStringContent(eNode) : undefined
+    const eContentInfo = eContent
+      ? `eContent ${eContent.length}B sha=${hex(await crypto.subtle.digest(algName, toArrayBuffer(eContent)))}`
+      : 'sin eContent'
+    console.error(
+      `verify-signature digest: alg=${algName} firmado=${signedDigest} ${eContentInfo} candidatos=${hashes.join(' ')}`
+    )
+  } catch (err) {
+    console.error('verify-signature digest: diagnóstico no disponible', String(err))
+  }
+}
+
 /**
  * Verifica la firma CMS sobre el payload y la cadena de confianza del firmante.
  * Lanza SignatureVerificationError con un mensaje en español si algo no cuadra.
@@ -292,18 +401,55 @@ export async function verifyCmsSignature(params: {
   }
   signedData.certificates = pool
 
-  const payloadBytes = new TextEncoder().encode(params.payload)
-  let verification: pkijs.SignedDataVerifyResult
-  try {
-    verification = await signedData.verify({
-      signer: 0,
-      data: toArrayBuffer(payloadBytes),
-      extendedMode: true,
-      checkChain: false,
-    })
-  } catch (err) {
-    const msg = (err as { message?: string })?.message || String(err)
-    throw new SignatureVerificationError('BAD_SIGNATURE', `La firma no corresponde al documento firmado (${msg}).`)
+  // AutoFirma de escritorio firma los bytes UTF-8 del documento; el cliente Android puede firmar
+  // otra codificación determinista del MISMO texto (el base64 recibido en «dat» o Latin-1).
+  // Todas representan el documento canónico, que es el que se comprueba después.
+  let candidates = candidatePayloadEncodings(params.payload)
+
+  // Firma implícita (documento embebido): pkijs usaría el contenido embebido en vez del nuestro,
+  // y con BER troceado calcularía el hash sobre las cabeceras. Se exige que el contenido
+  // embebido sea el documento canónico y se verifica como firma separada.
+  // deno-lint-ignore no-explicit-any
+  const eNode = (signedData.encapContentInfo as any)?.eContent
+  if (eNode) {
+    const embedded = octetStringContent(eNode)
+    const match = candidates.filter((c) => sameBytes(c.bytes, embedded))
+    if (match.length === 0) {
+      await logDigestDiagnostics(signedData, candidates)
+      throw new SignatureVerificationError('BAD_SIGNATURE', 'La firma contiene un documento distinto al que se firma.')
+    }
+    candidates = match
+    // deno-lint-ignore no-explicit-any
+    ;(signedData.encapContentInfo as any).eContent = undefined
+  }
+  let verification: pkijs.SignedDataVerifyResult | null = null
+  let lastError = ''
+  for (const candidate of candidates) {
+    try {
+      const result = await signedData.verify({
+        signer: 0,
+        data: toArrayBuffer(candidate.bytes),
+        extendedMode: true,
+        checkChain: false,
+      })
+      if (result.signatureVerified && result.signerCertificate) {
+        verification = result
+        if (candidate.label !== 'utf8') {
+          console.log(`verify-signature: firma verificada con la codificación «${candidate.label}»`)
+        }
+        break
+      }
+      lastError = 'firma no verificada'
+    } catch (err) {
+      lastError = (err as { message?: string })?.message || String(err)
+    }
+  }
+  if (!verification) {
+    await logDigestDiagnostics(signedData, candidates)
+    throw new SignatureVerificationError(
+      'BAD_SIGNATURE',
+      `La firma no corresponde al documento firmado (${lastError || 'sin detalle'}).`
+    )
   }
   if (!verification.signatureVerified || !verification.signerCertificate) {
     throw new SignatureVerificationError('BAD_SIGNATURE', 'La firma no corresponde al documento firmado.')

@@ -10,6 +10,7 @@ import {
   buildRequestWaiverConfirmConfig,
   buildSignOutConfirmConfig,
   buildWaiverResponseConfirmConfig,
+  buildSignedWaiverConfirmConfig,
 } from '../confirmDialogs.ts'
 
 describe('confirmDialogs helpers', () => {
@@ -63,6 +64,12 @@ describe('confirmDialogs helpers', () => {
     const rejectCfg = buildWaiverResponseConfirmConfig(false, true)
     assert.equal(rejectCfg.variant, 'default')
     assert.equal(rejectCfg.icon, 'info')
+  })
+
+  it('buildSignedWaiverConfirmConfig explica que hay que firmar la renuncia', () => {
+    const cfg = buildSignedWaiverConfirmConfig()
+    assert.equal(cfg.confirmLabel, 'Firmar renuncia')
+    assert.match(cfg.description, /certificado digital/)
   })
 
   it('buildCancelInviteConfirmConfig, buildCancelAllInvitesConfirmConfig and buildRequestWaiverConfirmConfig use danger variant', () => {

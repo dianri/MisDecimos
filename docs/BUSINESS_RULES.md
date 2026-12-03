@@ -79,6 +79,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   3. El participante dispone de dos opciones exclusivas:
      - **Aceptar renuncia:** El porcentaje del participante pasa a 0.00%, su estado cambia a `RENUNCIADA`, `waiver_requested = false` y el porcentaje cedido se acredita de inmediato a la cuota del propietario.
      - **Rechazar renuncia:** Se cancela la petición (`waiver_requested = false`) y la participación se mantiene íntegra y vigente.
+     - **Participación firmada con certificado digital:** aceptar la solicitud exige una renuncia firmada (trigger `guard_signed_participation_renounce`). La app no llama a `respond_share_waiver`: explica el motivo y abre la firma electrónica de renuncia (`verify-signature` + `renounce_own_participation`, que también limpia `waiver_requested`). v1.21.1.
 - **Renuncia Voluntaria del Participante (`renounce_own_participation`):**
   - Cualquier cotitular con cuota aceptada (`status = 'ACEPTADA'`, `role = 'PARTICIPANTE'`) puede renunciar de forma directa y voluntaria a su participación sin requerir solicitud previa del propietario.
   - **Condiciones:** El décimo no debe encontrarse en estado `LIQUIDADO` ni en estado `VALIDADO` con premio pendiente de cobro (`prize_amount_cents > 0`).
