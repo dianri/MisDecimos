@@ -8,6 +8,8 @@ const corsHeaders = {
 }
 
 const VALID_ID_REGEX = /^[A-Za-z0-9]{1,64}$/
+// Una firma CAdES cifrada de AutoFirma ocupa ~10-15 KB; 64 KB deja margen y evita abusos de almacenamiento.
+const MAX_DAT_LENGTH = 64 * 1024
 
 async function extractParams(req: Request): Promise<{ op: string; id: string; dat: string }> {
   const url = new URL(req.url)
@@ -84,6 +86,13 @@ Deno.serve(async (req: Request) => {
     if (!dat) {
       return new Response('ERR_EMPTY_DAT', {
         status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8' },
+      })
+    }
+
+    if (dat.length > MAX_DAT_LENGTH) {
+      return new Response('ERR_TOO_LARGE', {
+        status: 413,
         headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8' },
       })
     }

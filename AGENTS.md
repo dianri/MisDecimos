@@ -60,6 +60,8 @@ Este documento define las normas obligatorias de arquitectura, flujo Git, base d
 - Las RPC no aceptan del cliente valores que deban ser fiables (importes de premio, estados oficiales, identidad de otro usuario); los calcula o verifica el servidor.
 - Las Edge Functions verifican quién las llama (JWT de usuario, `service_role` o secreto compartido) antes de actuar.
 - Revocar `EXECUTE` a `anon` en funciones que no deban ser públicas.
+- `profiles`: el correo y el teléfono solo se leen con `get_my_profile()`; las consultas a `profiles` (también embebidas) enumeran columnas permitidas (`id, display_name, avatar_url`), nunca `*`.
+- CSP en `vercel.json`: sin scripts en línea; cualquier dominio externo nuevo que use la app (API, imágenes, fuentes) se añade explícitamente a la directiva que corresponda.
 - Las tablas cuyos registros gestionan las RPC (`tickets`, `ownership_shares`, `pending_invites`) no tienen políticas `INSERT`/`DELETE` para clientes salvo necesidad justificada, y sus `UPDATE` directos pasan por una **lista blanca de columnas** (`guard_client_*`). Las columnas nuevas quedan protegidas por defecto: si alguna debe poder editarse desde la app, añadirla explícitamente a la lista blanca en una migración nueva.
 - Probar cada cambio de permisos con los dos lados: intentos de abuso (deben fallar) y operaciones legítimas de la app actual (deben seguir funcionando), en transacciones que se deshacen.
 

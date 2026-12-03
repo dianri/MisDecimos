@@ -331,7 +331,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
       // 3. Cargar participaciones (ownership_shares con perfiles, orden estable por creación)
       const { data: sharesData, error: sharesErr } = await supabase
         .from('ownership_shares')
-        .select('*, profiles:profiles!ownership_shares_user_id_fkey(id, display_name, avatar_url, email)')
+        .select('*, profiles:profiles!ownership_shares_user_id_fkey(id, display_name, avatar_url)')
         .eq('ticket_id', ticketId)
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })
@@ -416,7 +416,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
       // 5. Cargar eventos de auditoría con perfil del actor
       const { data: auditData, error: auditErr } = await supabase
         .from('audit_events')
-        .select('*, actor:profiles!audit_events_actor_id_fkey(display_name, email, avatar_url)')
+        .select('*, actor:profiles!audit_events_actor_id_fkey(display_name, avatar_url)')
         .eq('ticket_id', ticketId)
         .order('created_at', { ascending: false })
 
