@@ -974,8 +974,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           )}
         </div>
 
-        {/* Declaración simple común a ambos métodos de firma */}
-        {(isOwner || userShare) && (
+        {/* Declaración firmada: solo se muestra cuando el usuario ya ha firmado de algún modo */}
+        {currentUserHasSigned && (isOwner || userShare) && (
           <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[11px] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 leading-relaxed">
             {certifyDeclaration}
           </div>
@@ -1066,6 +1066,20 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             )}
 
             <div className="grid grid-cols-2 gap-2 items-start">
+              {!currentUserDigitallySigned && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsHandwrittenOpen(false)
+                    setSignModalMode(isOwner ? 'custody' : 'participant_sign')
+                  }}
+                  disabled={!certifyActions.canSignDigital || isProcessing}
+                  className="w-full min-h-[44px] py-2.5 px-3 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <FileSignature className="w-4 h-4 shrink-0" />
+                  <span>Certificado digital</span>
+                </button>
+              )}
               {!currentUserHandwrittenSigned && (
                 <div className="space-y-1.5">
                   <button
@@ -1086,20 +1100,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                     {HANDWRITTEN_LEGAL_HINT}
                   </p>
                 </div>
-              )}
-              {!currentUserDigitallySigned && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsHandwrittenOpen(false)
-                    setSignModalMode(isOwner ? 'custody' : 'participant_sign')
-                  }}
-                  disabled={!certifyActions.canSignDigital || isProcessing}
-                  className="w-full min-h-[44px] py-2.5 px-3 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <FileSignature className="w-4 h-4 shrink-0" />
-                  <span>Certificado digital</span>
-                </button>
               )}
             </div>
           </div>
