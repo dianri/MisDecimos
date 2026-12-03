@@ -103,7 +103,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
      - Al ser presionado, la RPC valida la identidad del participante y marca `prize_paid_confirmed = true, prize_paid_confirmed_at = now()`, registrando el evento de auditoría `COBRO_PREMIO_CONFIRMADO` y notificando de inmediato al custodio.
   3. **Cierre y Liquidación Automática:**
      - Si tras dicha confirmación **todas** las cuotas activas (`ACEPTADA`) del décimo tienen `prize_paid_confirmed = true`, el estado del décimo cambia automáticamente a `LIQUIDADO` y se emite el evento `DECIMO_LIQUIDADO`.
-  4. **Restablecimiento Limpio en Simulaciones:**
+  4. **Avisos de simulación (v1.18.3):** una simulación avisa a los partícipes como un premio real, pero el aviso y el push empiezan por «🧪 Simulación:» y aclaran que no es un premio real (`metadata.simulated = true`).
+  5. **Restablecimiento Limpio en Simulaciones:**
      - Al restablecer una simulación con `reset_ticket_prize_simulation`, se purgan automáticamente `prize_paid_confirmed`, `prize_paid_confirmed_at`, `prize_payout_requested_at` y `prize_payout_requested_by`, devolviendo el décimo a su estado inicial íntegro.
 
 ---

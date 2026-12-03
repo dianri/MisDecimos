@@ -12,7 +12,7 @@ import { PrizesHeroCard } from '../components/tickets/PrizesHeroCard'
 import { SwipeableTicketCard } from '../components/tickets/SwipeableTicketCard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { InviteClaimModal } from '../components/tickets/InviteClaimModal'
-import { BarcodeScannerModal } from '../components/tickets/BarcodeScannerModal'
+import { LazyBarcodeScannerModal } from '../components/tickets/LazyBarcodeScannerModal'
 import type { ScannedTicketPhoto } from '../lib/scannedPhotoHelper'
 import { parseSelaeBarcode, type SelaeParsedTicket } from '../lib/selaeBarcodeParser'
 import { classifyScannedPayload } from '../lib/scanPayloadClassifier'
@@ -847,7 +847,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       />
 
       {/* Escáner unificado abierto desde el botón Añadir o desde Escanear Código */}
-      <BarcodeScannerModal
+      <LazyBarcodeScannerModal
         isOpen={isTicketScannerOpen}
         mode="TICKET_BARCODE"
         onClose={() => setIsTicketScannerOpen(false)}
@@ -929,7 +929,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         }}
       />
 
-      <BarcodeScannerModal
+      <LazyBarcodeScannerModal
         isOpen={isQrScannerOpen}
         mode="INVITE_QR"
         onClose={() => setIsQrScannerOpen(false)}

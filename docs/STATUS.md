@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.18.2` (Producción estable)  
+**Versión actual:** `1.18.3` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.18.2`)  
+**Rama de producción:** `main` (tag `v1.18.3`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -51,7 +51,7 @@
 
 **Seguridad:**
 - Hecho en v1.15.2: guardas de servidor en el anexo legal, certificaciones y firmas inmutables, `EXECUTE` retirado a `anon`, permisos transitorios eliminados y `search_path` fijado. Quedan en el análisis de Supabase avisos informativos esperados: RPC ejecutables por `authenticated` (las usa la app), `pg_net` en el esquema `public`, `autofirma_sessions` sin políticas (solo la usa el servidor) y protección de contraseñas filtradas (la app no usa contraseñas).
-- La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
+- La simulación de premio (solo depositario) sigue avisando a los partícipes (`PRIZE_WON`), pero desde la v1.18.3 el aviso y el push empiezan por «🧪 Simulación:» y llevan `metadata.simulated = true` (migración `20261203190000_prize_simulation_notification_label`, probada en transacción revertida: la comprobación real no cambia).
 
 **Verificado en dispositivo real (v1.14.2):**
 - Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.
@@ -62,7 +62,7 @@
 
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
-- Pendiente: admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+- Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
 
 **Escáner (v1.18.0):**
 - Cámara trasera principal, 1920×1080 con mínimo 1280×720, autoenfoque continuo, zoom inicial 1.5x con botón 1x/1.5x/2x, linterna, solo formatos QR/Code 128/ITF/Code 39 y pasada de lectura a resolución real. Probado en Chromium con cámara simulada (código ITF de décimo grande y pequeño, y QR de invitación: lectura en ≤ 3 s; la versión anterior no leía esos códigos ITF). Pendiente: probar en un Samsung real con Chrome y Brave (Brave puede no tener `BarcodeDetector`; entonces lee con ZXing) y confirmar que Chrome Android expone `zoom` sin pedir permiso extra.
@@ -80,6 +80,6 @@
 - API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). Queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
 - Fuente de respaldo (v1.16.0): JSON de NumerosLoteriaNavidad (https://github.com/pclemente/NumerosLoteriaNavidad, a partir de RTVE). Proyecto de un particular, activo (preparado para Navidad 2026 y El Niño 2027 el 30-11-2026), sin licencia ni compromiso de servicio. Conviene avisar a su autor de que lo usamos. Retraso esperado el día del sorteo: 5–20 min.
 - Histórico: faltan la pedrea de Navidad 2020–2024 (se avisa en la app) y 3 números de la pedrea de 2025 que tampoco están en el listado de RTVE; El Niño 2020 tiene 13 extracciones de 3 cifras registradas (deberían ser 14). Contrastar con las listas oficiales de SELAE.
-- `npm run lint`: 0 errores; quedan 5 avisos `react-hooks/exhaustive-deps` en efectos existentes (revisar uno a uno, añadir dependencias a ciegas puede provocar bucles).
-- El escáner (`vendor-scanner`, 352 KB) se carga al inicio; podría cargarse al abrir la cámara.
+- `npm run lint`: 0 errores y 0 avisos desde la v1.18.3 (las funciones que usan los efectos se leen de una referencia con su última versión, sin cambiar cuándo se ejecutan).
+- Escáner bajo demanda (v1.18.3): `vendor-scanner` (335 KB) ya no está en la carga inicial; se precarga en reposo y Workbox lo guarda para uso sin conexión. Probado con cámara simulada (décimo ITF grande y pequeño ≤ 0,7 s, QR 0,4 s, reapertura y fallo de descarga con reintento). Pendiente de confirmar en el móvil real.
 - Opcional: cambiar el secret `VAPID_SUBJECT` de `send-push` a una dirección de `misdecimos.es`.
