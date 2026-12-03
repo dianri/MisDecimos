@@ -198,6 +198,7 @@ test('classifyUserTickets - excluye PENDIENTE, CANCELADA y RENUNCIADA y calcula 
     status: 'VALIDADO',
     template_id: null,
     ticket_price: 20,
+    decimo_count: 1,
     updated_at: '2026-11-01T00:00:00Z',
   }
 

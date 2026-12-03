@@ -16,6 +16,7 @@ const mockTicket = (partial: Partial<TicketRow>): TicketRow => ({
   draw_name: 'Sorteo de Navidad',
   draw_date: '2026-12-22',
   ticket_price: 20,
+  decimo_count: 1,
   barcode_raw: null,
   template_id: null,
   origin: 'MANUAL',

@@ -149,6 +149,7 @@ test('classifyUserTickets - participación renunciada no figura en participacion
     last_checked_at: null,
     prize_amount_cents: 100000,
     ticket_price: 2000,
+    decimo_count: 1,
     template_id: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),

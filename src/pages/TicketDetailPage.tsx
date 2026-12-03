@@ -260,7 +260,9 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
       const res = await simulateTicketPrize(ticket.id, amount)
       setStatusMsg({
         type: 'success',
-        text: `Simulación activada: Premio de ${res.formattedPrize} registrado para el décimo.`,
+        text: `Simulación activada: Premio de ${res.formattedPrize} registrado para ${
+          Number(ticket.decimo_count) > 1 ? `los ${ticket.decimo_count} décimos` : 'el décimo'
+        }.`,
       })
       await loadTicketDetails()
     } catch (err: unknown) {
@@ -810,6 +812,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
               drawName={ticket.draw_name}
               ticketStatus={ticket.status}
               prizeAmountCents={ticket.prize_amount_cents}
+              decimoCount={ticket.decimo_count}
+              ticketPrice={Number(ticket.ticket_price)}
               isOwner={isOwner}
               shares={shares}
               pendingInvites={pendingInvites}

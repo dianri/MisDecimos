@@ -26,6 +26,18 @@ test('Declaración del propietario: «tener en propiedad» y «haber compartido 
   )
 })
 
+test('Declaraciones con varios décimos del mismo número', () => {
+  const multi = { ...ticket, decimo_count: 3 }
+  assert.equal(
+    buildOwnerDeclaration(multi),
+    'Declaro bajo mi responsabilidad tener en propiedad los 3 décimos del nº 28939 (Sorteo de Navidad, 2026-12-22) y haber compartido las participaciones registradas en Mis Décimos.'
+  )
+  assert.equal(
+    buildParticipantDeclaration(multi, 33.33),
+    'Confirmo mi participación del 33.33% sobre los 3 décimos del nº 28939 (Sorteo de Navidad, 2026-12-22), compartida por su propietario en Mis Décimos.'
+  )
+})
+
 test('Declaración del partícipe incluye su porcentaje', () => {
   assert.equal(
     buildParticipantDeclaration(ticket, 25),

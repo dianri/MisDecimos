@@ -52,6 +52,11 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 
 ---
 
+4. **Varios décimos del mismo número (v1.20.0):**
+   - Un registro puede agrupar de 1 a 10 décimos del mismo número, sorteo y serie (`tickets.decimo_count`). La cantidad se fija al crearlo y no se puede cambiar (columna protegida por `guard_client_ticket_update`).
+   - El importe jugado (`ticket_price`) es 20 € × N y lo calcula `create_ticket`; el premio (`prize_amount_cents`) es el premio por décimo × N y lo calcula `check-prizes` en el servidor.
+   - Las participaciones siguen siendo porcentajes del conjunto: 1 de 3 décimos es el 33,33 %. Los botones «N décimos» solo rellenan el porcentaje equivalente; el reparto exacto en céntimos no cambia.
+
 ## 3. Cancelación y Rechazo de Invitaciones Pendientes (Cero Porcentaje Huérfano y Privacidad Estricta)
 
 - **Privacidad Estricta de Invitaciones Pendientes (Cero Fuga de Códigos y PINs):**

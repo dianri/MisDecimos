@@ -1,4 +1,5 @@
 import React from 'react'
+import { formatDecimoCount, normalizeDecimoCount } from '../../lib/decimoCount'
 import type { Database } from '../../types/database.types'
 import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
 import {
@@ -94,7 +95,9 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
       <div className="flex items-end justify-between gap-4 py-1">
         <div>
           <p className={`text-[10px] font-semibold uppercase tracking-widest mb-1 ${secondaryTextClass}`}>
-            Número
+            {normalizeDecimoCount(ticket.decimo_count) > 1
+              ? `Número · ${formatDecimoCount(ticket.decimo_count)}`
+              : 'Número'}
           </p>
           <div className="flex items-center gap-1">
             <p

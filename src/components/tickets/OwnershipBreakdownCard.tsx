@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { normalizeDecimoCount } from '../../lib/decimoCount'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -46,7 +47,7 @@ import { extractSupabaseErrorMessage } from '../../lib/legalAuditHelper'
 import { allocateShareCents, participantShareCents, type ShareSlice } from '../../lib/shareAmountAllocation'
 
 // Importe base del décimo usado en el reparto (20 €)
-const TICKET_BASE_CENTS = 2000
+const TICKET_BASE_CENTS_PER_DECIMO = 2000
 
 export type OwnershipShare = Database['public']['Tables']['ownership_shares']['Row'] & {
   profiles?: {
@@ -65,6 +66,10 @@ interface OwnershipBreakdownCardProps {
   drawName: string
   ticketStatus: string
   prizeAmountCents?: number
+  /** Décimos del mismo número registrados juntos (1-10). */
+  decimoCount?: number
+  /** Importe total del registro (20 € × décimos). */
+  ticketPrice?: number
   isOwner: boolean
   shares: OwnershipShare[]
   pendingInvites: PendingInvite[]
@@ -100,6 +105,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   drawName,
   ticketStatus,
   prizeAmountCents = 0,
+  decimoCount = 1,
+  ticketPrice,
   isOwner,
   shares,
   pendingInvites,
@@ -486,6 +493,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
       : []),
   ]
   const prizeCentsById = allocateShareCents(prizeAmountCents, allocationSlices)
+  // Importe aportado por cada participación: total del registro (20 € × décimos)
+  const TICKET_BASE_CENTS =
+    Number(ticketPrice) > 0
+      ? Math.round(Number(ticketPrice) * 100)
+      : TICKET_BASE_CENTS_PER_DECIMO * normalizeDecimoCount(decimoCount)
   const baseCentsById = allocateShareCents(TICKET_BASE_CENTS, allocationSlices)
   const formatCents = (cents: number) =>
     (cents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -1175,6 +1187,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         ticketNumber={ticketNumber}
         drawName={drawName}
         availablePercentage={ownerPct}
+        decimoCount={normalizeDecimoCount(decimoCount)}
+        ticketPrice={TICKET_BASE_CENTS / 100}
         onInviteCreated={async (newInvite) => {
           setShowCreateSheet(false)
           openShareModal([newInvite])

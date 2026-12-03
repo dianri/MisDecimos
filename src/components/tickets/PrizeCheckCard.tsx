@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { normalizeDecimoCount } from '../../lib/decimoCount'
 import { supabase } from '../../lib/supabase'
 import { checkTicketPrize, toggleOwnerPrizeCollected } from '../../services/prizeService'
 import { evaluateHistoricalDraw } from '../../lib/historicalDraws'
@@ -264,6 +265,12 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
+  // Varios décimos del mismo número: el premio guardado es el total
+  const decimoCount = normalizeDecimoCount(ticket.decimo_count)
+  const formattedPerDecimoPrize = (prizeAmountCents / decimoCount / 100).toLocaleString('es-ES', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 
   // Participantes de terceros con cuota aceptada
   const thirdPartyShares = shares.filter(
@@ -484,6 +491,11 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                   <h4 className="text-base sm:text-lg font-black text-emerald-950 tracking-tight">
                     ¡Premiado con {formattedTotalPrize} €!
                   </h4>
+                  {decimoCount > 1 && (
+                    <p className="text-[11px] font-semibold text-emerald-900/80 tabular-nums">
+                      {decimoCount} décimos × {formattedPerDecimoPrize} € por décimo
+                    </p>
+                  )}
                 </div>
               </div>
 

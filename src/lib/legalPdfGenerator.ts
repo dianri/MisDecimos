@@ -39,6 +39,7 @@ export interface LegalPdfInput {
     draw_name: string
     draw_date: string
     ticket_price: number
+    decimo_count?: number | null
   }
   certification?: {
     verification_code: string
@@ -242,7 +243,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
   drawText(`Sorteo: ${input.ticket.draw_name}`, margin, y, 9.5, fontRegular, dark)
   y -= 14
   drawText(
-    `Fecha sorteo: ${input.ticket.draw_date}   |   Precio nominal: ${Number(input.ticket.ticket_price || 20).toFixed(2)} €`,
+    `Fecha sorteo: ${input.ticket.draw_date}   |   Precio nominal: ${Number(input.ticket.ticket_price || 20).toFixed(2)} €${Number(input.ticket.decimo_count) > 1 ? ` (${input.ticket.decimo_count} décimos)` : ''}`,
     margin,
     y,
     9.5,
@@ -647,6 +648,7 @@ export interface HandwrittenPdfInput {
     draw_name: string
     draw_date: string
     ticket_price: number
+    decimo_count?: number | null
   }
   verificationCode: string
   photoSha256?: string | null
@@ -783,7 +785,7 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
   drawText(`Sorteo: ${input.ticket.draw_name} (${input.ticket.draw_date})`, margin, y, 9.5, fontRegular, dark)
   y -= 14
   drawText(
-    `Precio nominal: ${Number(input.ticket.ticket_price || 20).toFixed(2)} €`,
+    `Precio nominal: ${Number(input.ticket.ticket_price || 20).toFixed(2)} €${Number(input.ticket.decimo_count) > 1 ? ` (${input.ticket.decimo_count} décimos)` : ''}`,
     margin,
     y,
     9.5,

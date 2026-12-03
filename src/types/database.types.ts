@@ -637,6 +637,7 @@ export type Database = {
           barcode_raw: string | null
           check_source: string | null
           created_at: string
+          decimo_count: number
           draw_date: string
           draw_name: string
           draw_type: string
@@ -657,6 +658,7 @@ export type Database = {
           barcode_raw?: string | null
           check_source?: string | null
           created_at?: string
+          decimo_count?: number
           draw_date: string
           draw_name: string
           draw_type: string
@@ -677,6 +679,7 @@ export type Database = {
           barcode_raw?: string | null
           check_source?: string | null
           created_at?: string
+          decimo_count?: number
           draw_date?: string
           draw_name?: string
           draw_type?: string
@@ -839,6 +842,7 @@ export type Database = {
       create_ticket: {
         Args: {
           p_barcode_raw?: string
+          p_decimo_count?: number
           p_draw_date?: string
           p_draw_name?: string
           p_draw_type?: string
