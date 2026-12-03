@@ -642,7 +642,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
 
           setToastVariant('success')
           setClaimToastMsg(
-            `Has renunciado a tu participación del ${userPercentage}% en el décimo #${ticket.number}.`
+            `Has renunciado a tu participación del ${userPercentage}% en el décimo ${ticket.number}.`
           )
           await loadTickets()
         } catch (err: unknown) {
@@ -966,7 +966,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
               </h3>
               <p className="text-xs text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
                 {createdTicketModal.number
-                  ? `Décimo #${createdTicketModal.number} guardado en tu custodia`
+                  ? `Décimo ${createdTicketModal.number} guardado en tu custodia`
                   : 'Décimo guardado en tu custodia'}
               </p>
             </div>

@@ -1,9 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { Mail, ArrowRight, KeyRound, Loader2, RefreshCw, AlertCircle, Download } from 'lucide-react'
+import { Mail, ArrowRight, Loader2, RefreshCw, AlertCircle, Download } from 'lucide-react'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { detectPwaPlatform } from '../hooks/usePwaInstallPrompt'
-import { shouldShowLoginInstallButton } from '../lib/pwaPromptDecision'
+import {
+  disableLoginInstallOffer,
+  isLoginInstallOfferDisabled,
+  shouldOfferInstallAtLogin,
+  shouldShowLoginInstallButton,
+} from '../lib/pwaPromptDecision'
+import { checkGetInstalledRelatedApps } from '../hooks/usePwaInstallPrompt'
+import { InstallAppOfferModal } from '../components/pwa/InstallAppOfferModal'
 import { PwaInstallBanner } from '../components/pwa/PwaInstallBanner'
 import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
 import {
@@ -55,6 +62,11 @@ export const LoginPage: React.FC = () => {
   )
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  // Modal de instalación al pulsar «Verificar y entrar»
+  const [isInstallOfferOpen, setIsInstallOfferOpen] = useState(false)
+  const [isInstallOfferWorking, setIsInstallOfferWorking] = useState(false)
+  const [isInstalledDetected, setIsInstalledDetected] = useState(false)
+  const verifyAfterInstructionsRef = useRef(false)
 
   const otpInputsRef = useRef<(HTMLInputElement | null)[]>([])
   const {
@@ -150,7 +162,7 @@ export const LoginPage: React.FC = () => {
 
       setStep('otp')
       setCountdown(60)
-      setSuccessMsg(`Hemos enviado un código de 6 dígitos a ${cleanEmail}`)
+      setSuccessMsg(`Introduce el código de 6 dígitos enviado a ${cleanEmail}`)
       // Auto-focus en el primer input de código
       setTimeout(() => {
         otpInputsRef.current[0]?.focus()
@@ -165,12 +177,77 @@ export const LoginPage: React.FC = () => {
     }
   }
 
-  // Manejador: Verificar código OTP
+  // ¿La app ya está instalada en este dispositivo? (Chrome Android: getInstalledRelatedApps)
+  useEffect(() => {
+    let cancelled = false
+    void checkGetInstalledRelatedApps().then((installed) => {
+      if (!cancelled) setIsInstalledDetected(installed)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Manejador: pulsar «Verificar y entrar». Si la app no está instalada, primero se ofrece
+  // instalarla (modal); «Ahora no» o la instalación continúan con la verificación del código.
   const handleVerifyOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     setErrorMsg(null)
-    const code = otp.join('').trim()
+    if (otp.join('').trim().length !== 6) {
+      setErrorMsg('Debes introducir el código completo de 6 dígitos.')
+      return
+    }
+    if (
+      shouldOfferInstallAtLogin({
+        isStandalone,
+        isInstalledDetected,
+        isNeverShowChecked: isLoginInstallOfferDisabled(),
+      })
+    ) {
+      setIsInstallOfferOpen(true)
+      return
+    }
+    await verifyOtpCode()
+  }
 
+  const handleInstallOfferCancel = (neverShowAgain: boolean) => {
+    if (neverShowAgain) disableLoginInstallOffer()
+    setIsInstallOfferOpen(false)
+    void verifyOtpCode()
+  }
+
+  const handleInstallOfferInstall = async (neverShowAgain: boolean) => {
+    if (neverShowAgain) disableLoginInstallOffer()
+    setIsInstallOfferWorking(true)
+    const hadNativePrompt = hasNativePrompt
+    try {
+      await installApp()
+    } finally {
+      setIsInstallOfferWorking(false)
+      setIsInstallOfferOpen(false)
+    }
+    if (hadNativePrompt) {
+      // Android/Chrome: la sesión del navegador la comparte la app instalada
+      void verifyOtpCode()
+    } else {
+      // iOS u otros: se muestran las instrucciones y se entra al cerrarlas
+      verifyAfterInstructionsRef.current = true
+    }
+  }
+
+  // Al cerrar las instrucciones de instalación abiertas desde el modal, continuar con el acceso
+  useEffect(() => {
+    if (!isInstructionModalOpen && verifyAfterInstructionsRef.current) {
+      verifyAfterInstructionsRef.current = false
+      void verifyOtpCode()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInstructionModalOpen])
+
+  // Verificación del código OTP
+  const verifyOtpCode = async () => {
+    setErrorMsg(null)
+    const code = otp.join('').trim()
     if (code.length !== 6) {
       setErrorMsg('Debes introducir el código completo de 6 dígitos.')
       return
@@ -259,7 +336,7 @@ export const LoginPage: React.FC = () => {
             Mis Décimos
           </h1>
           <p className="text-xs font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-            Custodia compartida y reparto de décimos de Lotería
+            Gestiona y comparte tus décimos de Lotería
           </p>
         </div>
 
@@ -303,7 +380,7 @@ export const LoginPage: React.FC = () => {
                 />
               </div>
               <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 pt-0.5">
-                Te enviaremos un código temporal de 6 dígitos sin necesidad de contraseña.
+                Te enviaremos un código temporal de 6 dígitos
               </p>
             </div>
 
@@ -392,16 +469,6 @@ export const LoginPage: React.FC = () => {
         ) : (
           /* Paso 2: Código OTP de 6 dígitos */
           <form onSubmit={handleVerifyOtp} className="space-y-5">
-            <div className="space-y-2 text-center">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 text-[11px] font-medium">
-                <KeyRound className="h-3.5 w-3.5" /> Código de verificación
-              </div>
-              <p className="text-xs text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                Introduce el código de 6 dígitos enviado a{' '}
-                <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">{email}</strong>
-              </p>
-            </div>
-
             {/* Inputs de 6 dígitos */}
             <div className="flex justify-center gap-2 sm:gap-2.5">
               {otp.map((digit, idx) => (
@@ -438,7 +505,10 @@ export const LoginPage: React.FC = () => {
             <div className="flex items-center justify-between text-xs text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 pt-2 border-t border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10">
               <button
                 type="button"
-                onClick={() => setStep('email')}
+                onClick={() => {
+                  setStep('email')
+                  setSuccessMsg(null)
+                }}
                 className="hover:text-[#C5A880] font-medium transition cursor-pointer"
               >
                 Cambiar correo
@@ -471,10 +541,7 @@ export const LoginPage: React.FC = () => {
         </button>
       )}
 
-      <p className="mt-4 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center max-w-xs">
-        Mis Décimos · Plataforma segura PWA de reparto de Lotería
-      </p>
-      <p className="mt-1.5 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center">
+      <p className="mt-4 text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 text-center">
         <a href={LEGAL_PATHS.privacidad} className="underline hover:text-[#3A5245] dark:hover:text-[#C5A880]">
           Privacidad
         </a>
@@ -491,6 +558,13 @@ export const LoginPage: React.FC = () => {
         onInstall={installApp}
         onDismiss={closeInstructionsModal}
         onNeverShowAgain={closeInstructionsModal}
+      />
+
+      <InstallAppOfferModal
+        isOpen={isInstallOfferOpen}
+        isWorking={isInstallOfferWorking}
+        onInstall={(neverShowAgain) => void handleInstallOfferInstall(neverShowAgain)}
+        onCancel={handleInstallOfferCancel}
       />
 
       <TermsAndConditionsModal

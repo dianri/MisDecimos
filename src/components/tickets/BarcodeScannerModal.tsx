@@ -394,7 +394,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           <p className="text-[11px] font-medium text-[#F5F5F7]/85 tracking-wide leading-tight">
             {mode === 'INVITE_QR'
               ? 'Apunta al código QR de invitación'
-              : 'Apunta al código de barras o QR del décimo'}
+              : 'Apunta al código de barras o QR'}
           </p>
         </div>
 
@@ -498,7 +498,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                   className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl bg-[#F5F5F7]/[0.08] hover:bg-[#F5F5F7]/[0.14] border border-[#F5F5F7]/10 text-sm font-medium text-[#F5F5F7] transition active:scale-98 cursor-pointer"
                 >
                   <DecimoIcon className="w-4 h-4 text-[#7AA38D] shrink-0" />
-                  <span className="whitespace-nowrap">Añadir manual</span>
+                  <span className="whitespace-nowrap">Entrada manual</span>
                 </button>
               )}
             </div>

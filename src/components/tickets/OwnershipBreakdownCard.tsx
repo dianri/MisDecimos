@@ -22,7 +22,6 @@ import {
 } from '../../lib/ownershipShareSwipe'
 import {
   RefreshCw,
-  QrCode,
   Share2,
   Trash2,
   MoreVertical,
@@ -1014,7 +1013,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 onClick={() => setActiveShareInvite(invite)}
                 className="w-full min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs cursor-pointer"
               >
-                <QrCode className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <Share2 className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <span>Compartir</span>
               </button>
@@ -1237,7 +1235,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                   ¿Renunciar a tu participación?
                 </h3>
                 <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                  Décimo #{ticketNumber} · {drawName}
+                  Décimo {ticketNumber} · {drawName}
                 </p>
               </div>
             </div>
