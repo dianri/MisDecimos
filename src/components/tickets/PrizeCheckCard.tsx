@@ -300,7 +300,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
     return null
   }, [prizeCategory, ticket.prize_amount_cents, ticket.check_source, ticket.draw_date, ticket.draw_type, ticket.number])
 
-  // Navidad 2020–2024: el histórico no tiene la lista de la pedrea (100 € por décimo)
+  // Navidad 2020–2022: el histórico no tiene la lista de la pedrea (100 € por décimo)
   const historicalWithoutPedrea = useMemo(() => {
     if (ticket.check_source !== 'historico_oficial') return false
     const evalRes = evaluateHistoricalDraw(ticket.draw_date, ticket.draw_type, ticket.number)

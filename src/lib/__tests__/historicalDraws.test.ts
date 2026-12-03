@@ -7,6 +7,7 @@ import {
   prevNum,
   nextNum,
   getNavidadPedrea,
+  NAVIDAD_DRAWS,
 } from '../historicalDraws.ts'
 import { EL_NINO_2026_SAMPLES, NAVIDAD_2025_SAMPLES } from '../__fixtures__/realDrawSamples.ts'
 import { HISTORICAL_TICKETS_FIXTURES } from '../__fixtures__/historicalTickets.ts'
@@ -223,16 +224,41 @@ test('Conformidad con listados reales - Navidad 2025 (RTVE) y El Niño 2026 (ver
   }
 })
 
-test('Pedrea - incluida en Navidad 2025 (1.791 números) y avisada como no incluida en 2020–2024', () => {
+test('Pedrea - incluida en Navidad 2023–2025 y avisada como no incluida en 2020–2022', () => {
   assert.equal(getNavidadPedrea('2025-12-22')?.size, 1791)
-  assert.equal(evaluateHistoricalDraw('2025-12-22', 'NAVIDAD', '12345').pedreaIncluded, true)
-  for (const year of [2020, 2021, 2022, 2023, 2024]) {
+  assert.equal(getNavidadPedrea('2024-12-22')?.size, 1791)
+  assert.equal(getNavidadPedrea('2023-12-22')?.size, 1794)
+  for (const year of [2023, 2024, 2025]) {
+    assert.equal(evaluateHistoricalDraw(`${year}-12-22`, 'NAVIDAD', '12345').pedreaIncluded, true, `Navidad ${year}`)
+  }
+  for (const year of [2020, 2021, 2022]) {
     const res = evaluateHistoricalDraw(`${year}-12-22`, 'NAVIDAD', '12345')
     assert.equal(res.found, true)
     assert.equal(res.pedreaIncluded, false, `Navidad ${year}`)
   }
+  // Ningún número de la pedrea coincide con un premio mayor del mismo sorteo
+  for (const date of ['2023-12-22', '2024-12-22', '2025-12-22']) {
+    const pedrea = getNavidadPedrea(date)!
+    const draw = NAVIDAD_DRAWS[date]
+    const majors = [draw.first, draw.second, draw.third, ...draw.fourths, ...draw.fifths]
+    for (const num of majors) assert.ok(!pedrea.has(num), `${date} ${num}`)
+  }
   // El Niño no tiene pedrea
   assert.equal(evaluateHistoricalDraw('2026-01-06', 'EL_NINO', '12345').pedreaIncluded, true)
+})
+
+test('Navidad 2023 - quintos premios oficiales y pedrea', () => {
+  for (const num of ['54274', '45353', '88979', '92023', '01568', '86007', '57421', '37038']) {
+    const res = evaluateHistoricalDraw('2023-12-22', 'NAVIDAD', num)
+    assert.ok(res.prizeCategory?.includes('5.º Premio'), `quinto ${num}`)
+  }
+  // 05427 y 45742 figuraban por error como quintos premios
+  for (const num of ['05427', '45742']) {
+    assert.ok(!evaluateHistoricalDraw('2023-12-22', 'NAVIDAD', num).prizeCategory?.includes('5.º Premio'), num)
+  }
+  // Un número de la pedrea de 2023 cobra 100 € por décimo
+  const first = [...getNavidadPedrea('2023-12-22')!][0]
+  assert.ok(evaluateHistoricalDraw('2023-12-22', 'NAVIDAD', first).prizeCategory?.includes('Pedrea'))
 })
 
 test('El Niño 2026 - premios mayores sin acumulación', () => {
