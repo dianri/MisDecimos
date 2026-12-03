@@ -97,6 +97,22 @@ export function buildWaiverResponseConfirmConfig(
   }
 }
 
+/**
+ * Aceptar una solicitud de renuncia sobre una participación firmada con certificado digital:
+ * el servidor exige una renuncia firmada, así que se explica y se lleva al proceso de firma.
+ */
+export function buildSignedWaiverConfirmConfig(): ConfirmDialogConfig {
+  return {
+    title: 'Renuncia con firma electrónica',
+    description:
+      'Esta participación está firmada con certificado digital. Para devolverla al propietario tienes que firmar la renuncia con tu certificado.',
+    confirmLabel: 'Firmar renuncia',
+    cancelLabel: 'Cancelar',
+    variant: 'danger',
+    icon: 'warning',
+  }
+}
+
 export function buildCancelInviteConfirmConfig(): ConfirmDialogConfig {
   return {
     title: 'Cancelar invitación',

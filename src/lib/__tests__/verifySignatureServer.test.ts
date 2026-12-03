@@ -4,6 +4,7 @@ import forge from 'node-forge'
 import {
   base64ToBytes,
   caIssuersUrl,
+  candidatePayloadEncodings,
   decodeExtraCertificates,
   parseCertificate,
   verifyCmsSignature,
@@ -257,4 +258,88 @@ test('verifyCmsSignature - Android: certificados adjuntos con escapes y uno ileg
     extraCertificatesDer: decodeExtraCertificates([encodeURIComponent(userB64 + interB64), '\u0000']),
   })
   assert.equal(r.identity.nif, '12345678Z')
+})
+
+/** Firma como AutoFirma Android: atributos firmados y, si se pide, documento embebido troceado (BER). */
+function signAndroidStyle(
+  content: string,
+  opts: { implicit?: boolean; chunk?: number; encoding?: 'utf8' | 'raw' } = {}
+) {
+  const { inter, user } = chain()
+  const p7 = forge.pkcs7.createSignedData()
+  p7.content = forge.util.createBuffer(content, opts.encoding ?? 'utf8')
+  p7.addCertificate(user)
+  p7.addCertificate(inter)
+  p7.addSigner({
+    key: keys(2).privateKey as forge.pki.rsa.PrivateKey,
+    certificate: user,
+    digestAlgorithm: forge.pki.oids.sha256,
+    authenticatedAttributes: [
+      { type: forge.pki.oids.contentType, value: forge.pki.oids.data },
+      { type: forge.pki.oids.messageDigest },
+    ],
+  })
+  p7.sign({ detached: !opts.implicit })
+  const asn = p7.toAsn1()
+  if (opts.implicit && opts.chunk) {
+    // ContentInfo > [0] > SignedData > encapContentInfo > [0] > OCTET STRING
+    const encap = (asn.value as forge.asn1.Asn1[])[1].value[0] as forge.asn1.Asn1
+    const eci = (encap.value as forge.asn1.Asn1[])[2]
+    const wrapper = (eci.value as forge.asn1.Asn1[])[1]
+    const octet = (wrapper.value as forge.asn1.Asn1[])[0]
+    const bytes = octet.value as string
+    const parts: forge.asn1.Asn1[] = []
+    for (let i = 0; i < bytes.length; i += opts.chunk) {
+      parts.push(forge.asn1.create(forge.asn1.Class.UNIVERSAL, forge.asn1.Type.OCTETSTRING, false, bytes.slice(i, i + opts.chunk)))
+    }
+    ;(wrapper.value as forge.asn1.Asn1[])[0] = forge.asn1.create(
+      forge.asn1.Class.UNIVERSAL,
+      forge.asn1.Type.OCTETSTRING,
+      true,
+      parts
+    )
+  }
+  return forge.util.encode64(forge.asn1.toDer(asn).getBytes())
+}
+
+test('verifyCmsSignature - Android: firma implícita con el documento embebido troceado (BER)', async () => {
+  const { root } = chain()
+  const sig = signAndroidStyle(PAYLOAD, { implicit: true, chunk: 16 })
+  const r = await verifyCmsSignature({ signatureB64: sig, payload: PAYLOAD, trustedRootsDer: [der(root)] })
+  assert.equal(r.identity.nif, '12345678Z')
+})
+
+test('verifyCmsSignature - firma implícita de OTRO documento se rechaza aunque sea válida', async () => {
+  const { root } = chain()
+  const otro = PAYLOAD.replace('t1', 't2')
+  for (const sig of [signAndroidStyle(otro, { implicit: true }), signAndroidStyle(otro, { implicit: true, chunk: 8 })]) {
+    await assert.rejects(
+      verifyCmsSignature({ signatureB64: sig, payload: PAYLOAD, trustedRootsDer: [der(root)] }),
+      (e: Error & { code?: string }) => e.code === 'BAD_SIGNATURE'
+    )
+  }
+})
+
+test('verifyCmsSignature - Android: acepta la firma del base64 recibido en «dat» y la de Latin-1', async () => {
+  const { root } = chain()
+  const b64 = Buffer.from(PAYLOAD, 'utf8').toString('base64')
+  const b64url = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const latin1 = Buffer.from(PAYLOAD, 'latin1').toString('binary')
+  for (const content of [b64, b64url]) {
+    const r = await verifyCmsSignature({ signatureB64: signAndroidStyle(content), payload: PAYLOAD, trustedRootsDer: [der(root)] })
+    assert.equal(r.identity.nif, '12345678Z')
+  }
+  const r = await verifyCmsSignature({
+    signatureB64: signAndroidStyle(latin1, { encoding: 'raw' }),
+    payload: PAYLOAD,
+    trustedRootsDer: [der(root)],
+  })
+  assert.equal(r.identity.nif, '12345678Z')
+})
+
+test('candidatePayloadEncodings - utf8 primero y sin duplicar Latin-1 en texto ASCII', () => {
+  const ascii = candidatePayloadEncodings('{"a":1}').map((c) => c.label)
+  assert.equal(ascii[0], 'utf8')
+  assert.ok(!ascii.includes('latin1'))
+  assert.ok(candidatePayloadEncodings('décimo').some((c) => c.label === 'latin1'))
 })
