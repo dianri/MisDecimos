@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.18.0` (Producción estable)  
+**Versión actual:** `1.18.1` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.18.0`)  
+**Rama de producción:** `main` (tag `v1.18.1`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -57,6 +57,10 @@
 **Verificado en dispositivo real (v1.14.2):**
 - Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.
 - Pendiente: las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano.
+
+**Seguridad (v1.18.1):**
+- Auditoría del 03-12-2026 aplicada (puntos 1-5): perfiles visibles solo entre usuarios que comparten décimo, correo/teléfono solo vía `get_my_profile`, sin `INSERT` de clientes en `audit_events`/`notifications`, notas solo en décimos accesibles, validación en servidor de firmas/certificaciones/eventos legales y longitudes, CSP en `vercel.json`, push solo a rutas propias y relé AutoFirma ≤ 64 KB. Migración `20261203150000_security_hardening_audit` probada en transacción revertida (14 abusos bloqueados, operaciones normales de la app correctas).
+- Pendiente (punto 6): verificar en servidor (Edge Function) la firma del certificado digital antes de guardar la certificación.
 
 **Escáner (v1.18.0):**
 - Cámara trasera principal, 1920×1080 con mínimo 1280×720, autoenfoque continuo, zoom inicial 1.5x con botón 1x/1.5x/2x, linterna, solo formatos QR/Code 128/ITF/Code 39 y pasada de lectura a resolución real. Probado en Chromium con cámara simulada (código ITF de décimo grande y pequeño, y QR de invitación: lectura en ≤ 3 s; la versión anterior no leía esos códigos ITF). Pendiente: probar en un Samsung real con Chrome y Brave (Brave puede no tener `BarcodeDetector`; entonces lee con ZXing) y confirmar que Chrome Android expone `zoom` sin pedir permiso extra.

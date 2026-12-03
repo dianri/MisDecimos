@@ -253,6 +253,9 @@ Todas las operaciones que mutan porcentajes, estados de décimos o invitaciones 
 
 ### Políticas de Seguridad y Aislamiento RLS (Row Level Security)
 
+- **`profiles` (v1.18.1):** `SELECT` solo del propio perfil y de los usuarios con los que se comparte décimo (`can_view_profile`), y solo de las columnas `id, display_name, avatar_url, created_at, updated_at`. El correo y el teléfono propios se leen con la RPC `get_my_profile()`; por eso las consultas de la app enumeran columnas (nunca `select('*')` sobre `profiles`). Los perfiles los crea `handle_new_user`; `trg_guard_client_profile_write` limita los cambios a nombre, teléfono, foto (Storage propio o Google), `push_enabled` y términos, con valores validados.
+- **Escrituras solo del servidor (v1.18.1):** sin `INSERT` de clientes en `audit_events` ni `notifications`; de una notificación la app solo cambia `is_read` (`trg_guard_client_notification_update`). Firmas manuscritas, certificaciones y eventos legales pasan por triggers `guard_client_*_limits` (formato `data:image/...;base64`, longitudes) y las etiquetas y datos del décimo tienen `CHECK` de longitud.
+- **CSP (v1.18.1):** `vercel.json` envía `Content-Security-Policy` con `script-src 'self'` (el tema inicial se aplica desde `public/theme-init.js`, sin scripts en línea), conexiones solo con Supabase (`https`/`wss`), imágenes propias, de Supabase y de Google, y `frame-ancestors 'none'`. Un dominio externo nuevo (API, CDN, imágenes) debe añadirse ahí. `push-sw.js` solo abre rutas del propio origen.
 - **`pending_invites` (Privacidad Estricta de Códigos PIN y Tokens):**
   - La política `pending_invites_select` permite el acceso `SELECT` únicamente a:
     1. El propietario del décimo (`created_by = auth.uid() OR is_ticket_owner(ticket_id)`).
@@ -469,7 +472,7 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 ### Edge Function `autofirma-relay` (`supabase/functions/autofirma-relay/index.ts`)
 - **Despliegue sin JWT (`--no-verify-jwt`):** Necesario porque el cliente nativo Java/Android de AutoFirma (`UrlHttpManagerImpl`) envía el resultado directamente sin cabecera `Authorization: Bearer`. Incluye cabeceras CORS `Access-Control-Allow-Origin: *`.
 - **Protocolo `@firma` (`stservlet`):**
-  - **`op=put` (`POST`):** Extrae `op`, `id` (`^[A-Za-z0-9]{1,64}$`, generado por el cliente con longitud `<= 20` caracteres y sin parámetro `key` para evitar cifrado simétrico) y `dat` combinando query params y cuerpo (`application/x-www-form-urlencoded`, JSON o multipart), almacenándolos temporalmente en `public.autofirma_sessions` y respondiendo `200 OK` (`OK`).
+  - **`op=put` (`POST`):** Extrae `op`, `id` (`^[A-Za-z0-9]{1,64}$`, generado por el cliente con longitud `<= 20` caracteres y sin parámetro `key` para evitar cifrado simétrico) y `dat` combinando query params y cuerpo (`application/x-www-form-urlencoded`, JSON o multipart), rechazando `dat` de más de 64 KB (`413 ERR_TOO_LARGE`), almacenándolos temporalmente en `public.autofirma_sessions` y respondiendo `200 OK` (`OK`).
   - **`op=get` (`GET`/`POST`):** Purga sesiones caducadas con TTL de **10 minutos** (reforzado por el trigger `trg_cleanup_expired_autofirma_sessions`), entrega el payload `dat` de lectura única y elimina inmediatamente el registro de la sesión (o devuelve `NO_DATA` si aún no ha llegado).
 - **Compatibilidad Multiplataforma:** Soporta escritorio y móvil (Android/iOS), normalizando segmentos `<cert>|<cms>` en Base64URL/Base64 y decodificando cadenas de certificados ASN.1/DER concatenadas de `KeyChain` en Android en modo no estricto (`forge.asn1.fromDer(bytes, false)`).
 

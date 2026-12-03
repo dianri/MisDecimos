@@ -49,14 +49,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
-  // Cargar perfil desde public.profiles
+  // Cargar el perfil propio (RPC get_my_profile)
   const fetchProfile = useCallback(async (userId: string) => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle()
+      // El correo y el teléfono solo se leen con la RPC del perfil propio (no por la tabla).
+      const { data, error } = await supabase.rpc('get_my_profile').maybeSingle<Profile>()
+      if (data && data.id !== userId) return
 
       if (error) {
         console.error('Error al recuperar perfil de usuario:', error)
