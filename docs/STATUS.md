@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.18.1` (Producción estable)  
+**Versión actual:** `1.18.2` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.18.1`)  
+**Rama de producción:** `main` (tag `v1.18.2`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -51,7 +51,6 @@
 
 **Seguridad:**
 - Hecho en v1.15.2: guardas de servidor en el anexo legal, certificaciones y firmas inmutables, `EXECUTE` retirado a `anon`, permisos transitorios eliminados y `search_path` fijado. Quedan en el análisis de Supabase avisos informativos esperados: RPC ejecutables por `authenticated` (las usa la app), `pg_net` en el esquema `public`, `autofirma_sessions` sin políticas (solo la usa el servidor) y protección de contraseñas filtradas (la app no usa contraseñas).
-- Opcional: la certificación digital del depositario (`ticket_certifications`) sigue insertándose desde la app (solo el depositario y una vez por décimo); la verificación criptográfica de la firma se hace en el cliente.
 - La simulación de premio (solo depositario) sigue generando avisos reales `PRIZE_WON` a los partícipes, como hasta ahora.
 
 **Verificado en dispositivo real (v1.14.2):**
@@ -60,7 +59,10 @@
 
 **Seguridad (v1.18.1):**
 - Auditoría del 03-12-2026 aplicada (puntos 1-5): perfiles visibles solo entre usuarios que comparten décimo, correo/teléfono solo vía `get_my_profile`, sin `INSERT` de clientes en `audit_events`/`notifications`, notas solo en décimos accesibles, validación en servidor de firmas/certificaciones/eventos legales y longitudes, CSP en `vercel.json`, push solo a rutas propias y relé AutoFirma ≤ 64 KB. Migración `20261203150000_security_hardening_audit` probada en transacción revertida (14 abusos bloqueados, operaciones normales de la app correctas).
-- Pendiente (punto 6): verificar en servidor (Edge Function) la firma del certificado digital antes de guardar la certificación.
+
+**Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
+- Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
+- Pendiente: admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
 
 **Escáner (v1.18.0):**
 - Cámara trasera principal, 1920×1080 con mínimo 1280×720, autoenfoque continuo, zoom inicial 1.5x con botón 1x/1.5x/2x, linterna, solo formatos QR/Code 128/ITF/Code 39 y pasada de lectura a resolución real. Probado en Chromium con cámara simulada (código ITF de décimo grande y pequeño, y QR de invitación: lectura en ≤ 3 s; la versión anterior no leía esos códigos ITF). Pendiente: probar en un Samsung real con Chrome y Brave (Brave puede no tener `BarcodeDetector`; entonces lee con ZXing) y confirmar que Chrome Android expone `zoom` sin pedir permiso extra.
@@ -74,7 +76,7 @@
 - El correo de contacto legal `privacidad@misdecimos.es` necesita recibir correo (p. ej. Email Routing de Cloudflare hacia el buzón del titular). Los textos legales son genéricos: conviene revisarlos.
 
 **Mantenimiento:**
-- El historial de migraciones de Supabase no registra 22 de las migraciones anteriores al 2026-12-02 (el esquema sí está al día). Las nuevas ya se registran según `AGENTS.md` §4.2.
+- Historial de migraciones de Supabase reparado el 03-12-2026: las 40 migraciones del repositorio figuran registradas con el nombre de su archivo.
 - API de El País revisada el 02-12-2026 (responde `busqueda={"error":1}` antes del sorteo, ~0,35 s). Queda confirmar con datos reales el día del sorteo (22-12-2026 desde las 09:00) que `premio` llega en euros por décimo.
 - Fuente de respaldo (v1.16.0): JSON de NumerosLoteriaNavidad (https://github.com/pclemente/NumerosLoteriaNavidad, a partir de RTVE). Proyecto de un particular, activo (preparado para Navidad 2026 y El Niño 2027 el 30-11-2026), sin licencia ni compromiso de servicio. Conviene avisar a su autor de que lo usamos. Retraso esperado el día del sorteo: 5–20 min.
 - Histórico: faltan la pedrea de Navidad 2020–2024 (se avisa en la app) y 3 números de la pedrea de 2025 que tampoco están en el listado de RTVE; El Niño 2020 tiene 13 extracciones de 3 cifras registradas (deberían ser 14). Contrastar con las listas oficiales de SELAE.

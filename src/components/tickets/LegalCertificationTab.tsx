@@ -19,12 +19,12 @@ import type { DigitalSignatureResult } from '../../lib/digitalSignature'
 import {
   evaluateCertifiedTicketLock,
   requiresDigitalSignatureForRenounce,
-  generateVerificationCode,
   computeSha256Hex,
   buildCanonicalLegalPayload,
 } from '../../lib/legalCustody'
 import { generateLegalCustodyPdf } from '../../lib/legalPdfGenerator'
 import { extractSupabaseErrorMessage } from '../../lib/legalAuditHelper'
+import { submitVerifiedSignature } from '../../services/digitalSignatureService'
 import {
   evaluateHandwrittenAccordionState,
   resolveEffectiveSignerIdentity,
@@ -390,47 +390,23 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       finalStoragePath = storagePath
     }
 
-    const verificationCode = generateVerificationCode()
-
-    const { error: certErr } = await supabase.from('ticket_certifications').insert({
-      ticket_id: ticket.id,
-      custodian_user_id: user.id,
-      status: 'certified',
-      photo_path: finalStoragePath!,
-      photo_sha256: sharedPhotoSha256,
-      custodian_name: sig.identity.fullName,
-      custodian_nif: sig.identity.nif,
-      cert_issuer: sig.identity.issuer,
-      cert_serial: sig.identity.serialNumber,
-      cert_method: sig.method,
-      signature_b64: sig.signatureB64,
-      payload_sha256: sig.payloadSha256,
-      verification_code: verificationCode,
-      signed_at: sig.signedAtIso,
-    })
-
-    if (certErr) {
+    // El servidor verifica la firma y el certificado y guarda la certificación (verify-signature)
+    let verificationCode: string
+    try {
+      const res = await submitVerifiedSignature({
+        eventType: 'CUSTODY_CERTIFIED',
+        ticketId: ticket.id,
+        sig,
+        photoPath: finalStoragePath!,
+        photoSha256: sharedPhotoSha256,
+      })
+      verificationCode = res.verification_code || ''
+    } catch (err) {
       if (photoFile && finalStoragePath) {
         await supabase.storage.from('ticket-certifications').remove([finalStoragePath])
       }
-      throw new Error(certErr.message)
+      throw err
     }
-
-    await supabase.from('ticket_legal_events').insert({
-      ticket_id: ticket.id,
-      actor_user_id: user.id,
-      event_type: 'CUSTODY_CERTIFIED',
-      actor_name: sig.identity.fullName,
-      actor_nif: sig.identity.nif,
-      cert_issuer: sig.identity.issuer,
-      cert_serial: sig.identity.serialNumber,
-      cert_method: sig.method,
-      signature_b64: sig.signatureB64,
-      payload_sha256: sig.payloadSha256,
-      share_percentage: 100,
-      share_amount: Number(ticket.ticket_price || 20),
-      metadata: { verification_code: verificationCode, photo_sha256: photoSha256 },
-    })
 
     // Notificar de forma no bloqueante a todos los partícipes activos (RPC en servidor)
     try {
@@ -453,30 +429,17 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
 
   const handleParticipantSign = async (sig: DigitalSignatureResult) => {
     if (!user?.id || !userShare) return
-    const pct = Number(userShare.percentage)
-    const amount = (Number(ticket.ticket_price || 20) * pct) / 100
 
-    const { error } = await supabase.from('ticket_legal_events').insert({
-      ticket_id: ticket.id,
-      participation_id: userShare.id,
-      actor_user_id: user.id,
-      event_type: 'PARTICIPATION_SIGNED',
-      actor_name: sig.identity.fullName,
-      actor_nif: sig.identity.nif,
-      cert_issuer: sig.identity.issuer,
-      cert_serial: sig.identity.serialNumber,
-      cert_method: sig.method,
-      signature_b64: sig.signatureB64,
-      payload_sha256: sig.payloadSha256,
-      share_percentage: pct,
-      share_amount: amount,
+    const res = await submitVerifiedSignature({
+      eventType: 'PARTICIPATION_SIGNED',
+      ticketId: ticket.id,
+      participationId: userShare.id,
+      sig,
     })
-
-    if (error) throw new Error(error.message)
 
     setFeedback({
       type: 'success',
-      text: `Participación firmada digitalmente (${sig.identity.nif}).`,
+      text: `Participación firmada digitalmente (${res.identity?.nif || sig.identity.nif}).`,
     })
     await onRefresh()
   }
@@ -508,6 +471,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           })
         ))
 
+      // Renuncia sin certificado (la firmada la registra el servidor en verify-signature)
       const insertRenounceEvent = async () => {
         const { error: insertErr } = await supabase.from('ticket_legal_events').insert({
           ticket_id: ticket.id,
@@ -515,15 +479,9 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           actor_user_id: user.id,
           event_type: 'PARTICIPATION_RENOUNCED',
           actor_name:
-            sig?.identity.fullName ||
             profile?.display_name ||
             user.email?.split('@')[0] ||
             'Partícipe',
-          actor_nif: sig?.identity.nif || null,
-          cert_issuer: sig?.identity.issuer || null,
-          cert_serial: sig?.identity.serialNumber || null,
-          cert_method: sig?.method || null,
-          signature_b64: sig?.signatureB64 || null,
           payload_sha256: payloadHash,
           share_percentage: pct,
           share_amount: amount,
@@ -532,8 +490,14 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       }
 
       if (sig) {
-        // Si hay firma digital de renuncia, registrar el evento antes del RPC para que el trigger BEFORE UPDATE lo valide
-        await insertRenounceEvent()
+        // Renuncia firmada: el servidor verifica la firma y registra el evento antes del RPC,
+        // para que el trigger BEFORE UPDATE (guard_signed_participation_renounce) lo encuentre.
+        await submitVerifiedSignature({
+          eventType: 'PARTICIPATION_RENOUNCED',
+          ticketId: ticket.id,
+          participationId: userShare.id,
+          sig,
+        })
         const { error: rpcErr } = await supabase.rpc('renounce_own_participation', {
           p_share_id: userShare.id,
         })

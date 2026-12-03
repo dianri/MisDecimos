@@ -18,6 +18,10 @@ export interface DigitalSignatureResult {
   signatureB64: string
   payloadSha256: string
   signedAtIso: string
+  /** Documento exacto que se ha firmado: el servidor lo vuelve a comprobar con la firma. */
+  canonicalPayload: string
+  /** Certificados recibidos fuera del CMS (AutoFirma «cert|cms» o cadena del .p12), en base64. */
+  certificatesB64?: string[]
 }
 
 const NIF_NIE_REGEX = /\b([XYZ]\d{7}[A-Z]|\d{8}[A-Z])\b/i
@@ -162,6 +166,10 @@ export async function signPayloadWithP12(params: {
   const p7 = forge.pkcs7.createSignedData()
   p7.content = forge.util.createBuffer(params.canonicalPayload, 'utf8')
   p7.addCertificate(cert)
+  // Cadena del .p12 (intermedios), si viene: ayuda al servidor a verificar la confianza.
+  for (const bag of certBags) {
+    if (bag.cert && bag.cert !== cert) p7.addCertificate(bag.cert)
+  }
   p7.addSigner({
     key: privateKey,
     certificate: cert,
@@ -191,6 +199,7 @@ export async function signPayloadWithP12(params: {
     signatureB64,
     payloadSha256,
     signedAtIso: (params.now || new Date()).toISOString(),
+    canonicalPayload: params.canonicalPayload,
   }
 }
 
@@ -725,6 +734,7 @@ export async function parseAutoFirmaSignature(
   let rawSignerIdentity: ExtractedCertificateIdentity | null = null
   let rawFallbackIdentity: ExtractedCertificateIdentity | null = null
   let signatureB64 = ''
+  const certificateSegments: string[] = []
   const diagnostics: string[] = []
 
   for (const segment of segments) {
@@ -747,6 +757,7 @@ export async function parseAutoFirmaSignature(
       const certAsn1 = forge.asn1.fromDer(derBytes, false)
       const cert = forge.pki.certificateFromAsn1(certAsn1)
       parsedAsCert = true
+      certificateSegments.push(stdB64)
       if (!isCaCertificate(cert)) {
         if (!signerCert) signerCert = cert
       } else if (!fallbackCert) {
@@ -757,6 +768,7 @@ export async function parseAutoFirmaSignature(
       const directCertIdentity = extractIdentityFromX509Der(derUint8, now)
       if (directCertIdentity) {
         parsedAsCert = true
+        certificateSegments.push(stdB64)
         if (!rawSignerIdentity) rawSignerIdentity = directCertIdentity
       }
     }
@@ -815,6 +827,8 @@ export async function parseAutoFirmaSignature(
     signatureB64,
     payloadSha256,
     signedAtIso: now.toISOString(),
+    canonicalPayload,
+    certificatesB64: certificateSegments.filter((c) => c !== signatureB64).slice(0, 6),
   }
 }
 
