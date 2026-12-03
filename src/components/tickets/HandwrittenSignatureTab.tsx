@@ -7,13 +7,13 @@ import type { TicketCertificationRow, TicketLegalEventRow } from './LegalCertifi
 import { SignaturePadCanvas } from './SignaturePadCanvas'
 import { TicketPhotoCaptureModal } from './TicketPhotoCaptureModal'
 import { computeSha256Hex, generateVerificationCode } from '../../lib/legalCustody'
+import { buildOwnerDeclaration, buildParticipantDeclaration } from '../../lib/certificationTexts'
 import {
   validateHandwrittenForm,
   resolveLockedCertificateIdentity,
   resolveEffectiveSignerIdentity,
 } from '../../lib/handwrittenCustody'
 import {
-  AlertTriangle,
   ShieldCheck,
   PenLine,
   Camera,
@@ -38,6 +38,8 @@ export interface HandwrittenSignatureTabProps {
   sharedPhotoPath?: string | null
   sharedPhotoSha256?: string | null
   hasSharedPhoto?: boolean
+  /** Muestra el formulario de firma (la sección «Certificar» lo abre con su botón). */
+  showForm?: boolean
   onSharedPhotoSelected?: (file: File | null) => Promise<void> | void
   onRefresh: () => Promise<void>
   onRenounced?: (percentage: number) => void
@@ -54,6 +56,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
   sharedPhotoPath = null,
   sharedPhotoSha256,
   hasSharedPhoto,
+  showForm = true,
   onSharedPhotoSelected,
   onRefresh,
   onRenounced: _onRenounced,
@@ -230,7 +233,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
         },
       })
 
-      // Notificar de forma no bloqueante a todos los partícipes activos si firma el depositario
+      // Notificar de forma no bloqueante a todos los partícipes activos si firma el propietario
       if (isOwner) {
         try {
           const { error: notifRpcErr } = await supabase.rpc('notify_custody_signed', {
@@ -261,29 +264,6 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
 
   return (
     <div className="space-y-4">
-      {/* Aviso legal destacado */}
-      <div className="p-4 rounded-[22px] bg-amber-500/10 border border-amber-500/35 text-xs space-y-1.5">
-        <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>Acuerdo privado simple (sin certificado digital)</span>
-        </div>
-        <p className="text-[11px] leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
-          La firma manuscrita en pantalla es un acuerdo privado simple y{' '}
-          <strong>no tiene la misma fuerza probatoria ni vinculación jurídica</strong> que la firma
-          con Certificado Digital (FNMT, ACCV, Izenpe o Firmaprofesional). Si buscas máxima garantía legal, utiliza la
-          sección superior <strong>Certificado Digital</strong>.
-        </p>
-      </div>
-
-      {certification && (
-        <div className="p-3.5 rounded-2xl bg-[#3A5245] text-white text-xs flex items-center gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-[#C5A880] shrink-0" />
-          <span>
-            Este décimo ya dispone de <strong>Certificación Digital</strong> ({certification.verification_code}), el nivel máximo de protección legal.
-          </span>
-        </div>
-      )}
-
       {feedback && (
         <div
           className={`p-3.5 rounded-2xl text-xs font-medium flex items-start gap-2 ${
@@ -303,7 +283,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
       {handwrittenSignatures.length > 0 && (
         <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-5 space-y-3 shadow-xs">
           <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-            Firmas Manuscritas Registradas ({handwrittenSignatures.length})
+            Firmas manuscritas registradas ({handwrittenSignatures.length})
           </h3>
 
           <div className="space-y-2.5">
@@ -326,12 +306,12 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
                       {effective.fullName} · {effective.nif}
                     </p>
                     <p className="text-[11px] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                      {hw.signer_role === 'custodian' ? 'Depositario' : 'Partícipe'}
+                      {hw.signer_role === 'custodian' ? 'Propietario' : 'Partícipe'}
                     </p>
                     {effective.verifiedWithCert && (
                       <p className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#3A5245] dark:text-[#A8CEB9]">
                         <ShieldCheck className="w-3 h-3 shrink-0" />
-                        <span>Identidad verificada con Certificado Digital</span>
+                        <span>Identidad verificada con certificado digital</span>
                       </p>
                     )}
                   </div>
@@ -347,8 +327,8 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
         </div>
       )}
 
-      {/* Formulario del depositario o partícipe activo si aún no ha firmado manuscrito */}
-      {!currentUserHw && (isOwner || (userShare && userShare.status === 'ACEPTADA')) && (
+      {/* Formulario del propietario o partícipe activo si aún no ha firmado manuscrito */}
+      {showForm && !currentUserHw && (isOwner || (userShare && userShare.status === 'ACEPTADA')) && (
         <form
           onSubmit={handleSubmitSignature}
           className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-5 space-y-3.5 shadow-xs"
@@ -357,8 +337,8 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
             <PenLine className="w-4 h-4 text-[#C5A880]" />
             <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {isOwner
-                ? 'Firma Manuscrita del Depositario'
-                : `Firmar participación (${userShare?.percentage}%)`}
+                ? 'Firma manuscrita del propietario'
+                : `Firma manuscrita de tu participación (${userShare?.percentage}%)`}
             </h3>
           </div>
 
@@ -366,7 +346,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
             {lockedIdentity.isLocked && (
               <div className="p-2.5 rounded-xl bg-[#3A5245]/10 dark:bg-[#3A5245]/25 border border-[#3A5245]/25 text-[11px] font-medium text-[#2B3F34] dark:text-[#A8CEB9] flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 shrink-0 text-[#3A5245] dark:text-[#C5A880]" />
-                <span>Datos verificados mediante Certificado Digital</span>
+                <span>Datos verificados mediante certificado digital</span>
               </div>
             )}
 
@@ -439,8 +419,8 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
               />
               <span className="leading-relaxed">
                 {isOwner
-                  ? `Declaro bajo mi responsabilidad poseer físicamente el décimo ${ticket.number} y custodiar las participaciones.`
-                  : `Acepto mi participación del ${userShare?.percentage || 0}% sobre el décimo ${ticket.number} bajo las condiciones del acuerdo privado.`}
+                  ? buildOwnerDeclaration(ticket)
+                  : buildParticipantDeclaration(ticket, userShare?.percentage)}
               </span>
             </label>
 

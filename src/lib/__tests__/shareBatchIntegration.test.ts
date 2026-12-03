@@ -261,7 +261,9 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
 
     // 1. Flujo desde Compartir (autoOpenCreateShare=true) -> 2 partes (1 invitación) -> modo individual sin selector de lote
     render(React.createElement(Harness, { autoOpen: true }))
-    const createEqualBtn = await screen.findByText('Crear participaciones a partes iguales')
+    // El botón del sheet («Crear participaciones») convive con el de la tarjeta de reparto: se toma el del diálogo
+    const sheetCreateBtn = (els: HTMLElement[]) => els.find((el) => el.closest('[role="dialog"]')) as HTMLElement
+    const createEqualBtn = sheetCreateBtn(await screen.findAllByText('Crear participaciones'))
     fireEvent.click(createEqualBtn)
 
     await waitFor(() => {
@@ -280,7 +282,7 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
     const countSpan = await screen.findByText('2')
     const plusBtn = countSpan.nextElementSibling as HTMLButtonElement
     fireEvent.click(plusBtn)
-    fireEvent.click(screen.getByText('Crear participaciones a partes iguales'))
+    fireEvent.click(sheetCreateBtn(screen.getAllByText('Crear participaciones')))
 
     await waitFor(() => {
       assert.ok(screen.getByText(/Invitación 1 de 2 · Código único por persona/))

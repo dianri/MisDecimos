@@ -17,7 +17,6 @@ import type { ScannedTicketPhoto } from '../lib/scannedPhotoHelper'
 import { parseSelaeBarcode, type SelaeParsedTicket } from '../lib/selaeBarcodeParser'
 import { classifyScannedPayload } from '../lib/scanPayloadClassifier'
 import { useSearchParams } from '../hooks/useSearchParams'
-import { useModalBackHandler } from '../hooks/useModalBackHandler'
 import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
 import {
   buildDeleteTicketConfirmConfig,
@@ -40,6 +39,7 @@ import {
 } from '../lib/cardQuickActions'
 import { resolveScannerHaveCodeTransition, resolveSwipeRightAction } from '../lib/swipeCardState'
 import { ARCHIVE_SUCCESS_TOAST, RESTORE_SUCCESS_TOAST } from '../lib/archivedTickets'
+import { buildTicketCreatedToast, TICKET_CREATED_TOAST_MS } from '../lib/ticketCreatedToast'
 import { filterHomeTickets, type HomeTicketFilter } from '../lib/ticketCardHelper'
 import { userShareCents } from '../lib/shareAmountAllocation'
 import { buildPrizesSummary } from '../lib/prizesSummary'
@@ -107,21 +107,17 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [isTicketScannerOpen, setIsTicketScannerOpen] = useState(false)
   const [scannedTicketData, setScannedTicketData] = useState<SelaeParsedTicket | null>(null)
   const [scannedTicketPhoto, setScannedTicketPhoto] = useState<ScannedTicketPhoto | null>(null)
-  const [createdTicketModal, setCreatedTicketModal] = useState<{ id: string; number: string } | null>(null)
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
   const [confirmState, setConfirmState] = useState<
     (ConfirmDialogConfig & { onConfirm: () => Promise<void> }) | null
   >(null)
   const [isConfirmLoading, setIsConfirmLoading] = useState(false)
 
-  useModalBackHandler({
-    isOpen: Boolean(createdTicketModal),
-    onClose: () => setCreatedTicketModal(null),
-    modalKey: 'ticket_created_modal',
-  })
   const [claimInitialCode, setClaimInitialCode] = useState<string | null>(null)
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false)
   const [claimToastMsg, setClaimToastMsg] = useState<string | null>(null)
+  // Duración del toast: 5 s por defecto; el aviso breve de «décimo añadido» dura menos
+  const [toastDurationMs, setToastDurationMs] = useState(5000)
   const [toastVariant, setToastVariant] = useState<'success' | 'warning'>('success')
   // Porcentajes de invitaciones pendientes por décimo (para que el reparto en céntimos cuadre)
   const [pendingInvitePctByTicket, setPendingInvitePctByTicket] = useState<Record<string, number[]>>({})
@@ -165,14 +161,15 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     }
   }, [resetFilterTrigger, searchParams, setSearchParams])
 
-  // Auto-cierre del toast de confirmación tras 5 segundos
+  // Auto-cierre del toast de confirmación (5 s por defecto)
   useEffect(() => {
     if (!claimToastMsg) return
     const timer = setTimeout(() => {
       setClaimToastMsg(null)
-    }, 5000)
+      setToastDurationMs(5000)
+    }, toastDurationMs)
     return () => clearTimeout(timer)
-  }, [claimToastMsg])
+  }, [claimToastMsg, toastDurationMs])
 
   // Captura de mensajes informativos/toasts procedentes del historial (ej. renuncia de participación)
   useEffect(() => {
@@ -832,9 +829,12 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           setScannedTicketData(null)
           setScannedTicketPhoto(null)
         }}
-        onCreated={(newTicketId, createdNumber) => {
+        onCreated={(_newTicketId, createdNumber) => {
+          // Sin pantalla intermedia: se vuelve al listado con un aviso breve
           loadTickets()
-          setCreatedTicketModal({ id: newTicketId, number: createdNumber || '' })
+          setToastVariant('success')
+          setToastDurationMs(TICKET_CREATED_TOAST_MS)
+          setClaimToastMsg(buildTicketCreatedToast(createdNumber))
         }}
         onInviteScanned={(inviteCode) => {
           setClaimInitialCode(inviteCode)
@@ -935,69 +935,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         onClose={() => setIsQrScannerOpen(false)}
         onScanSuccess={handleUnifiedBarcodeScanned}
       />
-
-      {/* Diálogo intermedio «Décimo añadido» */}
-      {createdTicketModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ticket-created-title"
-            className="w-full max-w-sm rounded-[24px] bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 shadow-2xl p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 relative"
-          >
-            <button
-              type="button"
-              onClick={() => setCreatedTicketModal(null)}
-              aria-label="Cerrar aviso"
-              className="absolute top-4 right-4 rounded-lg p-1.5 text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="flex flex-col items-center text-center space-y-2.5 pt-2">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3A5245]/15 dark:bg-[#3A5245]/30 text-[#3A5245] dark:text-[#C5A880]">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-              <h3
-                id="ticket-created-title"
-                className="text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7]"
-              >
-                Décimo añadido
-              </h3>
-              <p className="text-xs text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                {createdTicketModal.number
-                  ? `Décimo ${createdTicketModal.number} guardado en tu custodia`
-                  : 'Décimo guardado en tu custodia'}
-              </p>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setCreatedTicketModal(null)
-                  setScannedTicketData(null)
-                  setIsTicketScannerOpen(true)
-                }}
-                className="w-full py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold shadow-sm active:scale-98 transition cursor-pointer"
-              >
-                Añadir otro décimo
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const targetId = createdTicketModal.id
-                  setCreatedTicketModal(null)
-                  if (onSelectTicket) onSelectTicket(targetId)
-                }}
-                className="w-full py-2.5 px-4 rounded-xl border border-[#1D1D1F]/12 dark:border-[#F5F5F7]/15 bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold hover:opacity-85 active:scale-98 transition cursor-pointer"
-              >
-                Detalles
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal de confirmación de acciones destructivas */}
       <ConfirmActionModal

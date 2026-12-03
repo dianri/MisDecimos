@@ -35,6 +35,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
      - Un código corto numérico de **6 dígitos** (`short_code`), de fácil dictado o introducción manual.
 3. **Reparto a Partes Iguales (Stepper 2 a 10 partes):**
    - El propietario selecciona el número de partes $N$ ($2 \le N \le 10$) y si él participa o no en el reparto.
+   - En la app la pregunta es **«¿Te incluye?»**, activada por defecto (v1.19.0). Si el propietario la desactiva, se crean $N$ participaciones para otras personas y su parte es 0%; la hoja lo avisa antes de crear el reparto.
    - Si existen invitaciones previas en estado `PENDIENTE`, la función transaccional las cancela de inmediato, reintegrando sus porcentajes al propietario para obtener el total disponible $Z$.
    - **Fórmula de redondeo anti-pérdidas de céntimos:**
      $$\text{base} = \text{round}\left(\frac{Z}{N}, 2\right)$$
@@ -177,6 +178,11 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
    - La comprobación de firma digital o manuscrita de un partícipe se evalúa exclusivamente por el `id` de su participación vigente (`ACEPTADA` / `PENDIENTE`), sin heredar jamás firmas de participaciones históricas ya renunciadas o canceladas aunque pertenezcan al mismo usuario y décimo.
 4. **Blindaje de Renuncias de Igual Nivel:**
    - Toda participación firmada con **Certificado Digital** (`PARTICIPATION_SIGNED`) exige obligatoriamente firma electrónica de renuncia (`PARTICIPATION_RENOUNCED`) desde **Certificación Legal**, **Reparto**, **Notificaciones** y a nivel de base de datos mediante el trigger `BEFORE UPDATE` (`trg_guard_signed_participation_renounce`) sobre `public.ownership_shares`.
+4b. **Sección «Certificar» (v1.19.0):**
+   - La foto del anverso es obligatoria para las dos formas de firma (manuscrita y certificado digital) y solo la sube el propietario; el partícipe la ve cuando existe.
+   - El propietario y el partícipe firman la misma declaración simple (`certificationTexts.ts`): el propietario declara *tener en propiedad* el décimo y *haber compartido* las participaciones; el partícipe confirma su porcentaje. Se muestra en pantalla, en el modal de firma, en la firma manuscrita y en el PDF. El texto no forma parte del documento firmado (payload canónico), así que las firmas anteriores siguen siendo válidas.
+   - El partícipe puede firmar (con cualquiera de los dos métodos) cuando el propietario ya ha firmado con cualquiera de ellos; antes solo puede solicitarle la firma. Esta regla se aplica en la app; el servidor sigue aceptando la firma del partícipe sobre su propia participación activa.
+   - La renuncia es una acción aparte de «Certificar» y mantiene el blindaje del punto 4.
 5. **Documento Legal PDF Unificado (`generateLegalCustodyPdf`):**
    - Se exporta desde un único botón **`Descargar Documento Legal (PDF)`**, válido tanto si existe Certificado Digital como si únicamente existen Firmas Manuscritas.
    - Incluye: **Sección 1** (datos del décimo, fotografía del anverso y `SHA-256`), **Sección 2** (certificación digital del depositario o aviso de acuerdo privado manuscrito), **Sección 3** (cuadro con participaciones `ACTIVA`, invitaciones `SIN RECLAMAR` y `RENUNCIADA` a 0%, priorizando la identidad del certificado digital) y **Sección 4** (anexo cronológico inmutable en español con `PARTICIPATION_ACCEPTED`, firmas y renuncias, huellas `SHA-256` e imágenes PNG de las firmas manuscritas incrustadas inline en orden temporal).
