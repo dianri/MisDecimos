@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     // Configurar VAPID en web-push
     const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') || ''
     const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') || ''
-    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:soporte@dianrie.com'
+    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'https://www.misdecimos.es'
 
     if (vapidPublicKey && vapidPrivateKey) {
       webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)

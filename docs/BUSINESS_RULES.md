@@ -140,7 +140,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   - Con premio: *«¡Décimo premiado!»* con el importe y, para quien tiene participación, su parte. Si había otro importe antes, el texto lo indica como resultado actualizado.
   - Sin premio: *«Décimo sin premio»*; si antes figuraba con premio: *«Corrección: décimo sin premio»* indicando el importe anulado.
   - El importe solo lo registra el servidor (`check-prizes`); ningún usuario puede fijarlo directamente.
-- Para sorteos ya celebrados de años anteriores se usa el histórico oficial embebido en la Edge Function `check-prizes` (`historicalDraws.ts`): Navidad 2020–2025 y El Niño 2020–2026. En Navidad 2020–2024 no está la pedrea: la app avisa de que el resultado no la incluye.
+- Para sorteos ya celebrados de años anteriores se usa el histórico oficial embebido en la Edge Function `check-prizes` (`historicalDraws.ts`): Navidad 2020–2025 y El Niño 2020–2026. La pedrea está en Navidad 2023–2025; en 2020–2022 no, y la app avisa de que el resultado no la incluye.
 - **Orden de fuentes en sorteos en curso:** 1) API de El País; 2) si falla, o sigue sin datos 30 minutos después del inicio del sorteo, listado de respaldo de RTVE (NumerosLoteriaNavidad), que se registra como **provisional**; 3) solo si fallan las dos, la app ofrece comprobar el décimo en RTVE o El Mundo, sin registrar nada. Cuando El País vuelve a responder, su resultado prevalece y solo se avisa si cambia el importe.
 - **Bloqueo de Comprobación Previa al Sorteo (Anti-Falsos Negativos):**
   - Ningún décimo puede comprobarse antes de la fecha y hora oficial de inicio del sorteo en hora peninsular española (`Europe/Madrid` CET):

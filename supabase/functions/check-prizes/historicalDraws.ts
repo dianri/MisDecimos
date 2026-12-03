@@ -44,7 +44,7 @@ export const NAVIDAD_DRAWS: Record<string, HistoricalNavidadDraw> = {
     second: '58303',
     third: '31938',
     fourths: ['93361', '41147'],
-    fifths: ['01568', '05427', '37038', '45742', '54274', '57421', '86007', '88979'],
+    fifths: ['01568', '37038', '45353', '54274', '57421', '86007', '88979', '92023'],
   },
   '2022-12-22': {
     first: '05490',
@@ -166,7 +166,7 @@ export interface HistoricalEvaluationResult {
   prizePerDecimoCents: number
   prizeCategory?: string
   /**
-   * Navidad: false si para ese año no tenemos la lista de la pedrea (2020–2024); el
+   * Navidad: false si para ese año no tenemos la lista de la pedrea (2020–2022); el
    * resultado puede no incluir un premio de 100 € por décimo. El Niño no tiene pedrea.
    */
   pedreaIncluded?: boolean
