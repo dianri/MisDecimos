@@ -84,7 +84,7 @@ export async function claimInvite(codeOrToken: string): Promise<InviteClaimResul
         await Promise.all([
           supabase
             .from('profiles')
-            .select('display_name, email')
+            .select('display_name')
             .eq('id', user.id)
             .maybeSingle(),
           supabase
@@ -108,7 +108,6 @@ export async function claimInvite(codeOrToken: string): Promise<InviteClaimResul
       const amount = (ticketPrice * pct) / 100
       const actorName =
         profileData?.display_name ||
-        profileData?.email?.split('@')[0] ||
         user.email?.split('@')[0] ||
         'Partícipe'
 

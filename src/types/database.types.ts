@@ -813,6 +813,7 @@ export type Database = {
         Args: { p_code_or_token: string; p_confirm?: boolean }
         Returns: Json
       }
+      can_view_profile: { Args: { p_profile_id: string }; Returns: boolean }
       cancel_all_pending_invites: {
         Args: { p_ticket_id: string }
         Returns: number
@@ -849,6 +850,27 @@ export type Database = {
           p_ticket_price?: number
         }
         Returns: string
+      }
+      get_my_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          phone: string | null
+          push_enabled: boolean
+          terms_accepted_at: string | null
+          terms_version: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       get_send_push_webhook_secret: { Args: never; Returns: string }
       is_ticket_owner: { Args: { p_ticket_id: string }; Returns: boolean }

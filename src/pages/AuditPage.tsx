@@ -39,12 +39,12 @@ import {
 type AuditEventRow = Database['public']['Tables']['audit_events']['Row'] & {
   actor?: {
     display_name: string | null
-    email: string | null
+    email?: string | null
     avatar_url: string | null
   } | null
   target?: {
     display_name: string | null
-    email: string | null
+    email?: string | null
   } | null
   ticket?: {
     id: string
@@ -95,8 +95,8 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
         .from('audit_events')
         .select(`
           *,
-          actor:profiles!audit_events_actor_id_fkey(display_name, email, avatar_url),
-          target:profiles!audit_events_target_user_id_fkey(display_name, email),
+          actor:profiles!audit_events_actor_id_fkey(display_name, avatar_url),
+          target:profiles!audit_events_target_user_id_fkey(display_name),
           ticket:tickets!audit_events_ticket_id_fkey(id, number, draw_name, draw_date, status, prize_amount_cents)
         `)
         .order('created_at', { ascending: false })

@@ -38,7 +38,7 @@ export interface AuditTicketLike {
 
 export interface AuditProfileLike {
   display_name: string | null
-  email: string | null
+  email?: string | null
   avatar_url?: string | null
 }
 

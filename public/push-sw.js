@@ -1,5 +1,16 @@
 // push-sw.js — Soporte de eventos Web Push nativos en el Service Worker de MisDecimos
 
+// Solo se abren rutas de la propia app: cualquier URL de otro origen o esquema vuelve a /alertas.
+function safeAppPath(target, fallback) {
+  try {
+    const resolved = new URL(String(target || fallback), self.location.origin)
+    if (resolved.origin !== self.location.origin) return fallback
+    return resolved.pathname + resolved.search + resolved.hash
+  } catch (e) {
+    return fallback
+  }
+}
+
 self.addEventListener('push', (event) => {
   let data = {}
   try {
@@ -29,11 +40,10 @@ self.addEventListener('push', (event) => {
     (data.metadata && (data.metadata.notification_id || data.metadata.notificationId)) ||
     null
 
-  const actionUrl =
-    data.url ||
-    (data.data && data.data.url) ||
-    data.actionUrl ||
-    (ticketId ? `/billetes/${ticketId}` : '/alertas')
+  const actionUrl = safeAppPath(
+    data.url || (data.data && data.data.url) || data.actionUrl,
+    ticketId ? `/billetes/${ticketId}` : '/alertas'
+  )
 
   const options = {
     body: data.body || 'Tienes una nueva notificación en MisDecimos',
@@ -61,11 +71,7 @@ self.addEventListener('notificationclick', (event) => {
   const notifData = event.notification.data || {}
   const ticketId = notifData.ticketId || notifData.ticket_id || null
   const notificationId = notifData.notificationId || notifData.notification_id || null
-  let targetUrl = notifData.url
-
-  if (!targetUrl) {
-    targetUrl = ticketId ? `/billetes/${ticketId}` : '/alertas'
-  }
+  const targetUrl = safeAppPath(notifData.url, ticketId ? `/billetes/${ticketId}` : '/alertas')
 
   const resolvedTarget = new URL(targetUrl, self.location.origin).href
 
