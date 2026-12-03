@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "asn1js": "npm:asn1js@3.1.0",
+    "pkijs": "npm:pkijs@3.4.3"
+  }
+}
