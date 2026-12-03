@@ -65,6 +65,7 @@ erDiagram
         text draw_name
         date draw_date
         numeric ticket_price
+        int decimo_count
         text barcode_raw
         uuid template_id FK
         text status
@@ -232,7 +233,7 @@ Todas las operaciones que mutan porcentajes, estados de décimos o invitaciones 
 
 | Función RPC | Parámetros Principales | Descripción y Efecto Atómico |
 | :--- | :--- | :--- |
-| `create_ticket` | `p_number, p_serie, p_fraccion, p_draw_type, p_draw_name, p_draw_date, p_ticket_price, p_barcode_raw, p_template_id, p_origin` | Crea el décimo, asigna cuota del 100% al propietario en `ownership_shares`, registra evento en `audit_events` y genera notificación interna. |
+| `create_ticket` | `p_number, p_serie, p_fraccion, p_draw_type, p_draw_name, p_draw_date, p_ticket_price, p_barcode_raw, p_template_id, p_origin, p_decimo_count` (1–10, por defecto 1; v1.20.0) | Guarda `ticket_price = p_ticket_price × p_decimo_count` y `decimo_count`. Crea el décimo, asigna cuota del 100% al propietario en `ownership_shares`, registra evento en `audit_events` y genera notificación interna. |
 | `create_manual_participation` | `p_ticket_id, p_percentage, p_label` | Valida que el llamante sea el propietario, resta `p_percentage` de su cuota, genera un `short_code` numérico aleatorio único de 6 dígitos y crea el registro en `pending_invites`. |
 | `create_equal_split_participations` | `p_ticket_id, p_parts_count, p_owner_participates` | Cancela invitaciones pendientes previas restituyendo cuotas, reparte a partes iguales absorbiendo el redondeo en la cuota del propietario y genera las invitaciones pendientes. |
 | `cancel_pending_invite` | `p_invite_id` | Cambia el estado de la invitación a `CANCELADA` y reintegra íntegramente su porcentaje al propietario. |
@@ -433,6 +434,7 @@ Debido a que `loteriasyapuestas.es` bloquea peticiones server-side con código H
 ### Estrategia de Caché y Persistencia Atómica
 - **Caché en Memoria (Edge Runtime):** Map con clave `${drawDate}:${drawType}:${number}` para aislar sorteos del mismo número en diferentes años. TTL de 24 horas para resultados finales (`listStatus === 'final'`) y 5 minutos para listas provisionales. La caché solo evita repetir la consulta a El País: **cada comprobación se registra siempre** en su décimo con `record_ticket_prize_check` (varios usuarios pueden tener décimos del mismo número).
 - **Refresco Forzado (`forceRefresh`):** Bypasea la caché cuando el usuario pulsa *"Comprobar de nuevo"*.
+- **Varios décimos por registro (v1.20.0):** las fuentes dan el premio por décimo; la función lee `tickets.decimo_count` y registra `premio × cantidad` (`decimoCount.ts`). La caché guarda siempre el importe por décimo. `record_ticket_prize_check` usa textos en plural en los avisos cuando hay más de un décimo.
 - **Importes por persona:** los avisos y el desglose `shares_breakdown` usan el reparto exacto en céntimos (partícipes e invitaciones a la baja, depositario absorbe el resto; migración `20261202130200`), igual que `src/lib/shareAmountAllocation.ts` en la app.
 - **Persistencia Transaccional:** La Edge Function valida al usuario con su JWT (y lee el décimo con RLS) y registra el resultado con un cliente `service_role` llamando a `record_ticket_prize_check(..., p_checked_by = user.id)`. Los usuarios no pueden invocar esa RPC directamente, por lo que el importe del premio solo lo fija el servidor.
 - **Escrituras directas protegidas en `tickets`, `ownership_shares` y `pending_invites` (migración `20261202130000`):**

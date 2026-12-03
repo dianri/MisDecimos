@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import type { Database } from '../../types/database.types'
 import type { TicketSealStatus } from '../../lib/legalAuditHelper'
 import { ShieldCheck, Trophy } from 'lucide-react'
+import { normalizeDecimoCount, perDecimoPrice } from '../../lib/decimoCount'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
 type DrawTemplate = Database['public']['Tables']['draw_templates']['Row']
@@ -40,6 +41,9 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
     !imageLoadError
   )
 
+  // Varios décimos del mismo número: precio por décimo y cantidad
+  const decimoCount = normalizeDecimoCount(ticket.decimo_count)
+  const unitPrice = perDecimoPrice(ticket.ticket_price, decimoCount)
   const formattedDate = ticket.draw_date
     ? new Date(ticket.draw_date).toLocaleDateString('es-ES', {
         day: 'numeric',
@@ -85,7 +89,7 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                   {ticket.draw_name}
                 </span>
                 <span className="bg-[#3A5245] text-white font-mono text-xs px-2.5 py-0.5 rounded-full font-semibold shadow-xs">
-                  {ticket.ticket_price} €
+                  {decimoCount > 1 ? `${decimoCount} × ${unitPrice} €` : `${unitPrice} €`}
                 </span>
               </div>
               <div className="bg-white/95 dark:bg-[#1D1D1F]/95 backdrop-blur-md rounded-xl p-3 border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 shadow-md flex items-center justify-between">
@@ -127,10 +131,10 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
 
               <div className="text-right">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#3A5245] text-[#FFFFFF] text-xs font-semibold tabular-nums">
-                  {ticket.ticket_price} €
+                  {unitPrice} €
                 </span>
                 <p className="text-[9px] uppercase tracking-wider font-semibold mt-1 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                  DÉCIMO
+                  {decimoCount > 1 ? `${decimoCount} DÉCIMOS` : 'DÉCIMO'}
                 </p>
               </div>
             </div>

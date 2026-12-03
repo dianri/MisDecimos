@@ -4,6 +4,7 @@ import { sanitizeText } from '../../lib/sanitize'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import { sortCreatedInvitations, type ShareableInviteItem } from '../../lib/shareBatchHelper'
 import { computeEqualSplitPreview } from '../../lib/equalSplitPreview'
+import { buildDecimoPresets, describePercentInDecimos } from '../../lib/decimoCount'
 import {
   X,
   Sliders,
@@ -21,6 +22,10 @@ export interface CreateParticipationSheetProps {
   ticketNumber: string
   drawName: string
   availablePercentage: number
+  /** Décimos del mismo número registrados juntos (1-10): activa los botones por décimos. */
+  decimoCount?: number
+  /** Importe total del registro, para mostrar la equivalencia en euros. */
+  ticketPrice?: number
   onClose: () => void
   onInviteCreated: (invite: ShareableInviteItem) => void
   onEqualSplitComplete: (createdInvitations: ShareableInviteItem[]) => void
@@ -32,6 +37,8 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
   ticketNumber,
   drawName,
   availablePercentage,
+  decimoCount = 1,
+  ticketPrice,
   onClose,
   onInviteCreated,
   onEqualSplitComplete,
@@ -189,6 +196,10 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
       setIsLoading(false)
     }
   }
+
+  // Varios décimos del mismo número: botones «1 décimo», «2 décimos»… y equivalencia
+  const decimoPresets = buildDecimoPresets(decimoCount, availablePercentage)
+  const decimoEquivalence = describePercentInDecimos(manualPercentage, decimoCount, ticketPrice)
 
   // Cálculo en tiempo real para Partes Iguales (la RPC hace el reparto definitivo)
   const splitPreview = computeEqualSplitPreview({
@@ -415,6 +426,33 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                     )
                   })}
                 </div>
+
+                {/* Botones por décimos (solo si hay varios décimos del mismo número) */}
+                {decimoPresets.length > 0 && (
+                  <div className="space-y-1.5 pt-2">
+                    <p className="text-xs font-semibold text-gray-700">Por décimos</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {decimoPresets.map((preset) => (
+                        <button
+                          key={preset.decimos}
+                          type="button"
+                          onClick={() => setManualPercentage(preset.percentage)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                            manualPercentage === preset.percentage
+                              ? 'border-lottery bg-lottery text-white shadow-xs'
+                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {decimoEquivalence && (
+                  <p className="text-[11px] text-gray-500">{manualPercentage}% {decimoEquivalence}</p>
+                )}
               </div>
             </form>
           )}
