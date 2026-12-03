@@ -364,7 +364,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       sharePercentage: userShare ? Number(userShare.percentage) : null,
       timestampIso: nowIso,
     })
-  }, [signModalMode, ticket, photoSha256, certification?.photo_sha256, user?.id, userShare])
+  }, [signModalMode, ticket, sharedPhotoSha256, certification?.photo_sha256, user?.id, userShare])
 
   const handleCertifyCustody = async (sig: DigitalSignatureResult) => {
     if (!user?.id || !sharedPhotoSha256 || (!photoFile && !existingPhotoPath)) {

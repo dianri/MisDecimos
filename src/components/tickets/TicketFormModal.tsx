@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { parseSelaeBarcode, type SelaeParsedTicket } from '../../lib/selaeBarcodeParser'
 import { classifyScannedPayload } from '../../lib/scanPayloadClassifier'
-import { BarcodeScannerModal } from './BarcodeScannerModal'
+import { LazyBarcodeScannerModal } from './LazyBarcodeScannerModal'
 import {
   buildScannedPhotoStoragePath,
   type ScannedTicketPhoto,
@@ -65,6 +65,11 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [scanSuccessBanner, setScanSuccessBanner] = useState<string | null>(null)
 
+  // Versión más reciente de handleDrawTypeChange (se asigna tras declararla) para no relanzar el efecto en cada render
+  const handleDrawTypeChangeRef = useRef<
+    (type: 'NAVIDAD' | 'EL_NINO', explicitDate?: string, explicitName?: string) => void
+  >(() => {})
+
   // Sincronizar pestaña inicial, escáner y datos escaneados al abrir el modal
   useEffect(() => {
     if (isOpen) {
@@ -86,7 +91,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
           const ticketFraccion = initialScannedData.fraccion || initialScannedData.fraction
           if (ticketFraccion) setFraccion(ticketFraccion)
           if (initialScannedData.drawType) {
-            handleDrawTypeChange(
+            handleDrawTypeChangeRef.current(
               initialScannedData.drawType,
               initialScannedData.drawDate,
               initialScannedData.drawName
@@ -207,6 +212,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
       setSelectedTemplateId(matched.id)
     }
   }
+  handleDrawTypeChangeRef.current = handleDrawTypeChange
 
   // Manejar lectura desde el escáner de código de barras
   const handleBarcodeScanned = (
@@ -578,7 +584,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
       </div>
 
       {/* Modal del escáner activo */}
-      <BarcodeScannerModal
+      <LazyBarcodeScannerModal
         isOpen={isScannerOpen}
         mode="TICKET_BARCODE"
         onClose={() => {

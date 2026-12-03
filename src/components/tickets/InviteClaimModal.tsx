@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import {
   previewInvite,
@@ -46,13 +46,15 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<'claiming' | 'rejecting' | null>(null)
   const [confirmReject, setConfirmReject] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // Versión más reciente de handleCheckCode (se asigna tras declararla) para no relanzar el efecto en cada render
+  const handleCheckCodeRef = useRef<(codeToCheck?: string) => Promise<void>>(async () => {})
 
   useEffect(() => {
     const raw = (initialInviteCode || initialCode || '').trim()
     setConfirmReject(false)
     if (raw) {
       setCode(raw)
-      handleCheckCode(raw)
+      handleCheckCodeRef.current(raw)
     } else {
       setCode('')
       setPreview(null)
@@ -93,6 +95,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
       setIsLoading(false)
     }
   }
+  handleCheckCodeRef.current = handleCheckCode
 
   // 2. Rechazar participación (reintegro al propietario)
   const handleRejectInvite = async () => {
