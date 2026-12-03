@@ -567,45 +567,45 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                 </p>
               </div>
             </div>
-            {/* Décimos del mismo número (1-10) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-3">
+            {/* Décimos del mismo número (1-10): selector a la izquierda, texto alineado a su lado */}
+            <div className="flex items-center gap-3">
+              <div
+                role="group"
+                aria-labelledby="decimo-count-label"
+                className="shrink-0 flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] p-1"
+              >
+                <button
+                  type="button"
+                  aria-label="Un décimo menos"
+                  disabled={decimoCount <= 1 || isLoading}
+                  onClick={() => setDecimoCount((n) => normalizeDecimoCount(n - 1))}
+                  className="p-1.5 rounded-lg text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {decimoCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Un décimo más"
+                  disabled={decimoCount >= MAX_DECIMOS_PER_TICKET || isLoading}
+                  onClick={() => setDecimoCount((n) => normalizeDecimoCount(n + 1))}
+                  className="p-1.5 rounded-lg text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="min-w-0 space-y-0.5">
                 <label id="decimo-count-label" className="block text-xs font-semibold text-gray-700 dark:text-[#F5F5F7]">
                   Décimos de este número
                 </label>
-                <div
-                  role="group"
-                  aria-labelledby="decimo-count-label"
-                  className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] p-1"
-                >
-                  <button
-                    type="button"
-                    aria-label="Un décimo menos"
-                    disabled={decimoCount <= 1 || isLoading}
-                    onClick={() => setDecimoCount((n) => normalizeDecimoCount(n - 1))}
-                    className="p-1.5 rounded-lg text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <span aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {decimoCount}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Un décimo más"
-                    disabled={decimoCount >= MAX_DECIMOS_PER_TICKET || isLoading}
-                    onClick={() => setDecimoCount((n) => normalizeDecimoCount(n + 1))}
-                    className="p-1.5 rounded-lg text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                <p className="text-[10px] leading-snug text-gray-400 dark:text-gray-500">
+                  {decimoCount > 1
+                    ? `Se guardan juntos: importe total ${(FIXED_TICKET_PRICE_EUROS * decimoCount).toLocaleString('es-ES', { minimumFractionDigits: 2 })} € y premio por ${decimoCount}. No se puede cambiar después.`
+                    : 'Si tienes varios del mismo número, indícalo aquí (hasta 10).'}
+                </p>
               </div>
-              <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                {decimoCount > 1
-                  ? `Se guardan juntos: importe total ${(FIXED_TICKET_PRICE_EUROS * decimoCount).toLocaleString('es-ES', { minimumFractionDigits: 2 })} € y premio por ${decimoCount}. No se puede cambiar después.`
-                  : 'Si tienes varios décimos del mismo número, indícalo aquí (hasta 10).'}
-              </p>
             </div>
           </div>
 

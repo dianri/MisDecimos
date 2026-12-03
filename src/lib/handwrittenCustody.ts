@@ -79,7 +79,6 @@ export interface HandwrittenFormInput {
   phone?: string
   hasPhoto?: boolean
   requirePhoto: boolean
-  declarationAccepted: boolean
   hasSignatureStroke: boolean
 }
 
@@ -103,10 +102,6 @@ export function validateHandwrittenForm(input: HandwrittenFormInput): Handwritte
 
   if (input.requirePhoto && !input.hasPhoto) {
     errors.push('Adjunta o fotografía el anverso del décimo.')
-  }
-
-  if (!input.declarationAccepted) {
-    errors.push('Debes marcar la casilla de declaración responsable.')
   }
 
   if (!input.hasSignatureStroke) {

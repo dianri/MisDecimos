@@ -65,7 +65,6 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
 
   const [fullName, setFullName] = useState(profile?.display_name || '')
   const [nif, setNif] = useState('')
-  const [declarationAccepted, setDeclarationAccepted] = useState(false)
   const [signaturePng, setSignaturePng] = useState<string | null>(null)
 
   const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -164,7 +163,6 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
         sharedPhotoPath,
       }),
       requirePhoto: isOwner,
-      declarationAccepted,
       hasSignatureStroke: Boolean(signaturePng),
     })
 
@@ -367,19 +365,17 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
               </div>
             )}
 
-            <label className="flex items-start gap-2.5 text-xs text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={declarationAccepted}
-                onChange={(e) => setDeclarationAccepted(e.target.checked)}
-                className="mt-0.5 rounded border-black/20 accent-[#3A5245]"
-              />
-              <span className="leading-relaxed">
+            {/* Texto que se firma: firmar ya expresa el consentimiento (sin casilla, como con certificado) */}
+            <div className="p-3 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
+                Al firmar declaras
+              </p>
+              <p className="text-xs leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
                 {isOwner
                   ? buildOwnerDeclaration(ticket)
                   : buildParticipantDeclaration(ticket, userShare?.percentage)}
-              </span>
-            </label>
+              </p>
+            </div>
 
             <SignaturePadCanvas onSignatureChange={setSignaturePng} disabled={isSubmitting} />
           </div>
