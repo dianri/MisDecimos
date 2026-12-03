@@ -29,7 +29,6 @@ test('validateHandwrittenForm exige nombre, DNI/NIE, foto, declaración y trazo 
     nif: '12345678Z',
     hasPhoto: true,
     requirePhoto: true,
-    declarationAccepted: true,
     hasSignatureStroke: false,
   })
   assert.equal(missingStroke.valid, false)
@@ -40,7 +39,6 @@ test('validateHandwrittenForm exige nombre, DNI/NIE, foto, declaración y trazo 
     nif: '12345678Z',
     hasPhoto: false,
     requirePhoto: true,
-    declarationAccepted: true,
     hasSignatureStroke: true,
   })
   assert.equal(missingPhoto.valid, false)
@@ -51,7 +49,6 @@ test('validateHandwrittenForm exige nombre, DNI/NIE, foto, declaración y trazo 
     nif: '12345678Z',
     hasPhoto: true,
     requirePhoto: true,
-    declarationAccepted: true,
     hasSignatureStroke: true,
   })
   assert.equal(valid.valid, true)

@@ -501,6 +501,22 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         { event: '*', schema: 'public', table: 'pending_invites', filter: `ticket_id=eq.${ticketId}` },
         () => loadTicketDetails()
       )
+      // Firmas en tiempo real (certificado, manuscrita y eventos legales)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ticket_certifications', filter: `ticket_id=eq.${ticketId}` },
+        () => loadTicketDetails()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ticket_handwritten_signatures', filter: `ticket_id=eq.${ticketId}` },
+        () => loadTicketDetails()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ticket_legal_events', filter: `ticket_id=eq.${ticketId}` },
+        () => loadTicketDetails()
+      )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'audit_events', filter: `ticket_id=eq.${ticketId}` },
