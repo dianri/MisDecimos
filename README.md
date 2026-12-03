@@ -46,7 +46,7 @@
 | **Perfil y Ajustes** | [`src/pages/ProfilePage.tsx`](./src/pages/ProfilePage.tsx) | Edición de perfil, avatar WebP, interruptor Push y test de notificación. |
 | **Servicio Web Push** | [`src/services/push/pushSubscription.ts`](./src/services/push/pushSubscription.ts) · [`public/push-sw.js`](./public/push-sw.js) | Suscripción VAPID y manejador de notificaciones del Service Worker. |
 | **Instalador PWA** | [`src/components/pwa/PwaInstallBanner.tsx`](./src/components/pwa/PwaInstallBanner.tsx) | Prompt nativo en Android y tutorial guiado en iOS Safari. |
-| **Edge Functions y Motor** | [`supabase/functions/autofirma-relay/`](./supabase/functions/autofirma-relay/index.ts) · [`supabase/functions/check-prizes/`](./supabase/functions/check-prizes/) · [`send-push/`](./supabase/functions/send-push/index.ts) · [`src/lib/historicalDraws.ts`](./src/lib/historicalDraws.ts) | Relay AutoFirma efímero, comprobación oficial con motor histórico 2020-2025 y Web Push asíncrono. |
+| **Edge Functions y Motor** | [`supabase/functions/autofirma-relay/`](./supabase/functions/autofirma-relay/index.ts) · [`supabase/functions/verify-signature/`](./supabase/functions/verify-signature/index.ts) · [`supabase/functions/check-prizes/`](./supabase/functions/check-prizes/) · [`send-push/`](./supabase/functions/send-push/index.ts) · [`src/lib/historicalDraws.ts`](./src/lib/historicalDraws.ts) | Relay AutoFirma efímero, verificación en servidor de las firmas con certificado digital, comprobación oficial con motor histórico 2020-2025 y Web Push asíncrono. |
 | **Migraciones SQL** | [`supabase/migrations/`](./supabase/migrations/) | Migraciones PostgreSQL (tablas, RLS, triggers y RPCs transaccionales). |
 
 ---
@@ -64,7 +64,7 @@
   - Funciones transaccionales RPC en PL/pgSQL (`SECURITY DEFINER`).
   - Triggers y suscripciones Realtime.
   - Web Push nativo mediante suscripciones VAPID y Edge Functions.
-- **Fuentes de Datos de Lotería:** histórico embebido para sorteos pasados y API pública de El País (`api.elpais.com`) para sorteos en curso, sin proveedor de respaldo.
+- **Fuentes de Datos de Lotería:** histórico embebido para sorteos pasados y API pública de El País (`api.elpais.com`) para sorteos en curso, con respaldo automático en el listado de RTVE (NumerosLoteriaNavidad) si El País falla.
 
 ---
 
