@@ -107,7 +107,7 @@ test('generateHandwrittenAgreementPdf incrusta firmas PNG manuscritas y aviso de
   assert.ok(parsed.getPageCount() >= 1)
 })
 
-test('LegalCertificationTab unifica Certificado Digital y Firma Manuscrita en barra de 3 pestañas', () => {
+test('LegalCertificationTab unifica certificado digital y firma manuscrita en la sección Certificar', () => {
   const detail = readFileSync(resolve(process.cwd(), 'src/pages/TicketDetailPage.tsx'), 'utf8')
   const legalTab = readFileSync(resolve(process.cwd(), 'src/components/tickets/LegalCertificationTab.tsx'), 'utf8')
   const pad = readFileSync(resolve(process.cwd(), 'src/components/tickets/SignaturePadCanvas.tsx'), 'utf8')
@@ -118,8 +118,8 @@ test('LegalCertificationTab unifica Certificado Digital y Firma Manuscrita en ba
 
   assert.ok(detail.includes('grid-cols-3'))
   assert.ok(!detail.includes('overflow-x-auto'))
-  assert.ok(legalTab.includes('Certificado Digital'))
-  assert.ok(legalTab.includes('Firma Manuscrita'))
+  assert.ok(legalTab.includes('Certificado digital'))
+  assert.ok(legalTab.includes('Firma manuscrita'))
   assert.ok(legalTab.includes('<HandwrittenSignatureTab'))
   assert.ok(pad.includes("touchAction: 'none'"))
   assert.ok(pad.includes('Borrar trazo'))

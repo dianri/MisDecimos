@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
+import { buildOwnerDeclaration } from './certificationTexts.ts'
 
 export interface LegalPdfParticipantItem {
   name: string
@@ -441,6 +442,13 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     )
     y -= 64
   }
+
+  // Declaración del propietario (misma frase que la sección «Certificar» de la app)
+  ensureSpace(40)
+  drawText('Declaracion del propietario:', margin, y, 8.5, fontBold, muted)
+  y -= 12
+  drawWrappedLine(buildOwnerDeclaration(input.ticket), margin, contentWidth, 8.5, 11, fontRegular, dark)
+  y -= 10
 
   // 4. Tabla de partícipes
   ensureSpace(75)

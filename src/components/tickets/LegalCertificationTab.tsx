@@ -36,6 +36,14 @@ import {
 } from '../../lib/scannedPhotoHelper'
 import { getShareBadgeState, getShareDisplayName } from '../../lib/shareDisplayHelper'
 import {
+  CERTIFY_MODAL_TITLE,
+  CERTIFY_SECTION_TITLE,
+  HANDWRITTEN_LEGAL_HINT,
+  buildOwnerDeclaration,
+  buildParticipantDeclaration,
+  evaluateCertifyActions,
+} from '../../lib/certificationTexts'
+import {
   ShieldCheck,
   Lock,
   Unlock,
@@ -49,7 +57,6 @@ import {
   UserCheck,
   FileSignature,
   PenLine,
-  ChevronDown,
   LogOut,
   Bell,
   X,
@@ -116,7 +123,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [isDigitalCertOpen, setIsDigitalCertOpen] = useState(true)
   const [isHandwrittenOpen, setIsHandwrittenOpen] = useState(false)
   const [isRequestingOwnerSign, setIsRequestingOwnerSign] = useState(false)
   const [ownerSignRequestSent, setOwnerSignRequestSent] = useState(false)
@@ -292,6 +298,31 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       }),
     [isOwner, user?.id, userShare?.id, userShare?.status, shares, legalEvents]
   )
+
+  // Sección unificada «Certificar»: qué ha firmado cada uno y qué opciones se muestran
+  const ownerHandwrittenSigned =
+    handwrittenSignatures.some((h) => h.signer_role === 'custodian') ||
+    legalEvents.some((ev) => ev.event_type === 'HANDWRITTEN_CUSTODY_SIGNED')
+  const currentUserHandwrittenSigned = isOwner
+    ? ownerHandwrittenSigned
+    : handwrittenAccordionState.hasCurrentUserHandwrittenSigned
+  const currentUserDigitallySigned = isOwner ? Boolean(certification) : hasCurrentUserSigned
+  const currentUserHasSigned = currentUserHandwrittenSigned || currentUserDigitallySigned
+  const hasPhotoForSigning = isOwner
+    ? Boolean(sharedPhotoSha256 && (photoFile || existingPhotoPath))
+    : Boolean(hasCapturedPhoto || existingPhotoPath)
+  const certifyActions = evaluateCertifyActions({
+    isOwner,
+    hasPhoto: hasPhotoForSigning,
+    ownerDigitallySigned: Boolean(certification),
+    ownerHandwrittenSigned,
+    currentUserDigitallySigned,
+    currentUserHandwrittenSigned,
+    userShareStatus: userShare?.status,
+  })
+  const certifyDeclaration = isOwner
+    ? buildOwnerDeclaration(ticket)
+    : buildParticipantDeclaration(ticket, userShare?.percentage)
 
   const participantShares = useMemo(
     () =>
@@ -640,7 +671,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                     'Depositario'
                   : getShareDisplayName(s, idx)
 
-              // Precedencia absoluta del Certificado Digital sobre Firma Manuscrita
+              // Precedencia absoluta del certificado digital sobre la firma manuscrita
               const isOwnerRow = s.role === 'PROPIETARIO'
               const legalName =
                 isOwnerRow && certification
@@ -781,252 +812,301 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
         </div>
       )}
 
-      {/* Vista única compartida de la fotografía del anverso del décimo */}
-      {hasCapturedPhoto && sharedPhotoUrl && (
-        <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-4 space-y-2.5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-              Anverso del décimo {ticket.number}
-            </span>
-            {sharedPhotoSha256 && (
-              <span className="text-[10px] font-mono text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-                SHA-256: {sharedPhotoSha256.slice(0, 12)}...
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsPhotoFullscreenOpen(true)}
-            aria-label="Ver fotografía del anverso a pantalla completa"
-            className="w-full block rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.02] cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]"
-          >
-            <img
-              src={sharedPhotoUrl}
-              alt="Anverso del décimo"
-              className="w-full h-auto max-h-72 object-contain rounded-xl"
-            />
-          </button>
-          {canReplaceCertificationPhoto({
-            isDigitallyCertified: Boolean(certification),
-            isOwner,
-          }) && (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setIsCameraModalOpen(true)}
-                className="py-2 px-3 rounded-xl bg-[#1D1D1F]/[0.06] dark:bg-[#F5F5F7]/[0.08] hover:bg-[#1D1D1F]/[0.10] text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                <span>Repetir foto</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => galleryInputRef.current?.click()}
-                className="py-2 px-3 rounded-xl bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 border border-[#C5A880]/50 text-xs font-semibold text-[#73562E] dark:text-[#E5CFA9] flex items-center justify-center gap-1.5 transition cursor-pointer"
-              >
-                <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                <span>Elegir otro archivo</span>
-              </button>
-            </div>
-          )}
-        </div>
+      {/* Input oculto para galería/archivo (sin capture), compartido por la sección de foto */}
+      {isOwner && (
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const file = e.target.files?.[0] || null
+            e.target.value = ''
+            handlePhotoSelected(file)
+          }}
+          className="hidden"
+        />
       )}
 
-      {/* SECCIÓN 1 — Certificado Digital (Acordeón abierto por defecto) */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-xs overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setIsDigitalCertOpen((prev) => !prev)}
-          aria-expanded={isDigitalCertOpen}
-          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition cursor-pointer"
-        >
+      {/* SECCIÓN 1 — Foto del décimo (necesaria para firmar; solo la sube el propietario) */}
+      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-4 sm:p-5 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9] flex items-center justify-center shrink-0">
+              <Camera className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Foto del décimo
+              </h3>
+              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 break-words">
+                Anverso del décimo {ticket.number}
+              </p>
+            </div>
+          </div>
+          {hasCapturedPhoto && sharedPhotoSha256 && (
+            <span className="text-[10px] font-mono text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 shrink-0">
+              SHA-256: {sharedPhotoSha256.slice(0, 12)}...
+            </span>
+          )}
+        </div>
+
+        {hasCapturedPhoto && sharedPhotoUrl ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setIsPhotoFullscreenOpen(true)}
+              aria-label="Ver fotografía del anverso a pantalla completa"
+              className="w-full block rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.02] cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]"
+            >
+              <img
+                src={sharedPhotoUrl}
+                alt="Anverso del décimo"
+                className="w-full h-auto max-h-72 object-contain rounded-xl"
+              />
+            </button>
+            {canReplaceCertificationPhoto({
+              isDigitallyCertified: Boolean(certification),
+              isOwner,
+            }) && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCameraModalOpen(true)}
+                  className="py-2 px-3 rounded-xl bg-[#1D1D1F]/[0.06] dark:bg-[#F5F5F7]/[0.08] hover:bg-[#1D1D1F]/[0.10] text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                  <span>Repetir foto</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="py-2 px-3 rounded-xl bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 border border-[#C5A880]/50 text-xs font-semibold text-[#73562E] dark:text-[#E5CFA9] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>Elegir otro archivo</span>
+                </button>
+              </div>
+            )}
+          </>
+        ) : isOwner ? (
+          <div className="space-y-2">
+            <p className="text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 leading-relaxed">
+              Fotografía la cara frontal, donde aparecen el número, la serie y la fracción. Es necesaria para firmar.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsCameraModalOpen(true)}
+              aria-label="Adjuntar o capturar la foto del anverso del décimo (cara frontal donde se ve el número)"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 active:scale-[0.98] transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+            >
+              <Camera className="w-4 h-4 text-[#C5A880] shrink-0" />
+              <span>Adjuntar o capturar foto</span>
+            </button>
+          </div>
+        ) : (
+          <p className="text-xs text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
+            El propietario aún no ha subido la foto del décimo.
+          </p>
+        )}
+      </div>
+
+      {/* SECCIÓN 2 — Certificar (declaración común + firma manuscrita o certificado digital) */}
+      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-4 sm:p-5 space-y-4 shadow-xs">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-[#3A5245] text-white flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5 text-[#C5A880]" />
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Certificado Digital (Opcional)
+                {CERTIFY_SECTION_TITLE}
               </h3>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 break-words">
-                {certification
-                  ? `Validez jurídica plena · Verificación: ${certification.verification_code}`
-                  : 'Validez jurídica plena'}
-              </p>
+              {certification && (
+                <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 break-words">
+                  Verificación: {certification.verification_code}
+                </p>
+              )}
             </div>
           </div>
+          {currentUserHasSigned ? (
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#3A5245] text-white shrink-0">
+              Firmado por ti
+            </span>
+          ) : (
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#1D1D1F]/[0.06] dark:bg-[#F5F5F7]/[0.08] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65 shrink-0">
+              Opcional
+            </span>
+          )}
+        </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {certification && (
-              <span
-                className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${
-                  lockState.isLocked
-                    ? 'bg-[#3A5245] text-white'
-                    : 'bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]'
-                }`}
-              >
-                {lockState.isLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                <span>{lockState.isLocked ? 'Bloqueado' : 'Editable'}</span>
-              </span>
-            )}
-            <ChevronDown
-              className={`w-4 h-4 text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 transition-transform duration-200 ${
-                isDigitalCertOpen ? 'rotate-180' : ''
-              }`}
-            />
+        {/* Declaración simple común a ambos métodos de firma */}
+        {(isOwner || userShare) && (
+          <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[11px] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 leading-relaxed">
+            {certifyDeclaration}
           </div>
-        </button>
+        )}
 
-        {isDigitalCertOpen && (
-          <div className="px-4 sm:px-5 pb-5 pt-1 space-y-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-            {certification ? (
-              <div className="space-y-3 pt-2">
-                <div className="p-3.5 rounded-2xl bg-[#FCF9F3] dark:bg-[#262017] border border-[#C5A880]/45 space-y-1.5 text-xs">
-                  <p className="font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {certification.custodian_name} · NIF {certification.custodian_nif}
-                  </p>
-                  <p className="text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-                    Emisor: {certification.cert_issuer} · Serie: {certification.cert_serial}
-                  </p>
-                  <p className="text-[11px] font-mono text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65 break-all">
-                    SHA-256 anverso: {certification.photo_sha256}
-                  </p>
-                </div>
-
-                <p className="text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 leading-relaxed">
-                  <strong>{lockState.statusLabel}:</strong> {lockState.statusDescription}
+        {/* Certificado digital del propietario ya registrado */}
+        {certification && (
+          <div className="space-y-2">
+            <div className="p-3.5 rounded-2xl bg-[#FCF9F3] dark:bg-[#262017] border border-[#C5A880]/45 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold text-[#1D1D1F] dark:text-[#F5F5F7] min-w-0">
+                  {certification.custodian_name} · NIF {certification.custodian_nif}
                 </p>
-              </div>
-            ) : isOwner ? (
-              <div className="space-y-3.5 pt-2">
-                <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[11px] text-[#1D1D1F]/75 dark:text-[#F5F5F7]/75 leading-relaxed">
-                  Al certificar la custodia declaras bajo tu responsabilidad que posees físicamente el
-                  décimo <strong>{ticket.number}</strong> y custodias las participaciones.
-                </div>
-
-                {/* Input oculto para galería/archivo (sin capture) */}
-                <input
-                  ref={galleryInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null
-                    e.target.value = ''
-                    handlePhotoSelected(file)
-                  }}
-                  className="hidden"
-                />
-
-                {!hasCapturedPhoto && (
-                  <div className="space-y-2">
-                    <label className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      Fotografía del anverso del décimo (cara frontal donde aparece el número, serie y fracción)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsCameraModalOpen(true)}
-                      aria-label="Adjuntar o capturar la foto del anverso del décimo (cara frontal donde se ve el número)"
-                      className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 active:scale-[0.98] transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
-                    >
-                      <Camera className="w-4 h-4 text-[#C5A880] shrink-0" />
-                      <span>Adjuntar o capturar foto</span>
-                    </button>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  disabled={!sharedPhotoSha256 || (!photoFile && !existingPhotoPath)}
-                  onClick={() => setSignModalMode('custody')}
-                  className="w-full py-3 px-4 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-45 cursor-pointer"
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide shrink-0 ${
+                    lockState.isLocked
+                      ? 'bg-[#3A5245] text-white'
+                      : 'bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]'
+                  }`}
                 >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Certificar</span>
-                </button>
+                  {lockState.isLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                  <span>{lockState.isLocked ? 'Bloqueado' : 'Editable'}</span>
+                </span>
               </div>
-            ) : (
-              <div className="space-y-3 pt-2">
-                <p className="text-xs text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                  El depositario aún no ha certificado digitalmente la custodia de este décimo.
-                </p>
+              <p className="text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+                Certificado digital del propietario · Emisor: {certification.cert_issuer} · Serie:{' '}
+                {certification.cert_serial}
+              </p>
+              <p className="text-[11px] font-mono text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65 break-all">
+                SHA-256 anverso: {certification.photo_sha256}
+              </p>
+            </div>
+            <p className="text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 leading-relaxed">
+              <strong>{lockState.statusLabel}:</strong> {lockState.statusDescription}
+            </p>
+          </div>
+        )}
 
-                {userShare && (userShare.status === 'ACEPTADA' || userShare.status === 'PENDIENTE') && (
+        {/* Partícipe: el propietario aún no ha firmado */}
+        {certifyActions.needsOwnerSignature && (
+          <div className="space-y-3">
+            <p className="text-xs text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
+              {certifyActions.disabledReason}
+            </p>
+            <button
+              type="button"
+              onClick={handleRequestOwnerSign}
+              disabled={isRequestingOwnerSign || ownerSignRequestSent}
+              className={`w-full py-3 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+                ownerSignRequestSent
+                  ? 'bg-[#3A5245]/12 text-[#3A5245] dark:text-[#A8CEB9] border border-[#3A5245]/25 cursor-default'
+                  : 'bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] disabled:opacity-50'
+              }`}
+            >
+              {isRequestingOwnerSign ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : ownerSignRequestSent ? (
+                <CheckCircle2 className="w-4 h-4" />
+              ) : (
+                <Bell className="w-4 h-4" />
+              )}
+              <span>
+                {ownerSignRequestSent
+                  ? 'Solicitud enviada al propietario'
+                  : 'Solicitar que el propietario lo firme'}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Opciones de firma: manuscrita o certificado digital */}
+        {certifyActions.showSignOptions && (
+          <div className="space-y-2.5">
+            {certifyActions.disabledReason && (
+              <div className="p-3 rounded-2xl bg-[#C5A880]/12 border border-[#C5A880]/40 text-[11px] font-medium text-[#73562E] dark:text-[#E5CFA9] flex items-start gap-2">
+                <Camera className="w-4 h-4 shrink-0 mt-px" />
+                <span className="flex-1">{certifyActions.disabledReason}</span>
+                {isOwner && (
                   <button
                     type="button"
-                    onClick={handleRequestOwnerSign}
-                    disabled={isRequestingOwnerSign || ownerSignRequestSent}
-                    className={`w-full py-3 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
-                      ownerSignRequestSent
-                        ? 'bg-[#3A5245]/12 text-[#3A5245] dark:text-[#A8CEB9] border border-[#3A5245]/25 cursor-default'
-                        : 'bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] disabled:opacity-50'
-                    }`}
+                    onClick={() => setIsCameraModalOpen(true)}
+                    className="shrink-0 font-bold underline underline-offset-2 cursor-pointer"
                   >
-                    {isRequestingOwnerSign ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : ownerSignRequestSent ? (
-                      <CheckCircle2 className="w-4 h-4" />
-                    ) : (
-                      <Bell className="w-4 h-4" />
-                    )}
-                    <span>
-                      {ownerSignRequestSent
-                        ? 'Solicitud enviada al propietario'
-                        : 'Solicitar firma al propietario'}
-                    </span>
+                    Añadir foto
                   </button>
                 )}
               </div>
             )}
 
-            {/* Botón unificado del partícipe dentro de Certificado Digital (encima de Descargar PDF) */}
-            {!isOwner && certification && userShare && userShare.status === 'ACEPTADA' && (
-              <button
-                type="button"
-                onClick={
-                  hasCurrentUserSigned
-                    ? () => setSignModalMode('participant_renounce')
-                    : () => setSignModalMode('participant_sign')
-                }
-                disabled={isProcessing}
-                className={`w-full py-2.5 px-4 rounded-2xl font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs sm:text-sm transition disabled:opacity-45 cursor-pointer ${
-                  hasCurrentUserSigned
-                    ? 'bg-[#D04848]/10 hover:bg-[#D04848]/20 text-[#D04848] border border-[#D04848]/25'
-                    : 'bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F]'
-                }`}
-              >
-                {isProcessing ? (
-                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-                ) : hasCurrentUserSigned ? (
-                  <LogOut className="w-4 h-4 shrink-0" />
-                ) : (
+            <div className="grid grid-cols-2 gap-2 items-start">
+              {!currentUserHandwrittenSigned && (
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsHandwrittenOpen((prev) => !prev)}
+                    disabled={!certifyActions.canSignHandwritten}
+                    aria-expanded={isHandwrittenOpen}
+                    className={`w-full min-h-[44px] py-2.5 px-3 rounded-2xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${
+                      isHandwrittenOpen
+                        ? 'bg-[#1D1D1F] dark:bg-[#F5F5F7] text-[#F5F5F7] dark:text-[#1D1D1F]'
+                        : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <PenLine className="w-4 h-4 shrink-0" />
+                    <span>Firma manuscrita</span>
+                  </button>
+                  <p className="text-[10px] leading-snug text-center text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
+                    {HANDWRITTEN_LEGAL_HINT}
+                  </p>
+                </div>
+              )}
+              {!currentUserDigitallySigned && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsHandwrittenOpen(false)
+                    setSignModalMode(isOwner ? 'custody' : 'participant_sign')
+                  }}
+                  disabled={!certifyActions.canSignDigital || isProcessing}
+                  className="w-full min-h-[44px] py-2.5 px-3 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                >
                   <FileSignature className="w-4 h-4 shrink-0" />
-                )}
-                <span>
-                  {hasCurrentUserSigned
-                    ? 'Renunciar con certificado digital'
-                    : 'Firmar participación con certificado digital'}
-                </span>
-              </button>
-            )}
-
-            {(certification || handwrittenSignatures.length > 0) && (
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                disabled={isDownloadingPdf}
-                className="w-full py-3 px-4 rounded-2xl bg-[#3A5245] hover:bg-[#2F4338] text-white text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
-              >
-                {isDownloadingPdf ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <FileDown className="w-4 h-4 text-[#C5A880]" />
-                )}
-                <span>
-                  {isDownloadingPdf ? 'Generando PDF legal...' : 'Descargar Documento Legal (PDF)'}
-                </span>
-              </button>
-            )}
+                  <span>Certificado digital</span>
+                </button>
+              )}
+            </div>
           </div>
+        )}
+
+        {/* Formulario de firma manuscrita y firmas manuscritas registradas */}
+        {(isHandwrittenOpen || handwrittenSignatures.length > 0) && (
+          <HandwrittenSignatureTab
+            ticket={ticket}
+            shares={shares}
+            isOwner={isOwner}
+            userShare={userShare}
+            certification={certification}
+            handwrittenSignatures={handwrittenSignatures}
+            legalEvents={legalEvents}
+            showForm={isHandwrittenOpen && certifyActions.canSignHandwritten}
+            sharedPhotoFile={photoFile}
+            sharedPhotoPath={existingPhotoPath}
+            sharedPhotoSha256={sharedPhotoSha256}
+            hasSharedPhoto={hasCapturedPhoto}
+            onSharedPhotoSelected={handlePhotoSelected}
+            onRefresh={onRefresh}
+            onRenounced={onRenounced}
+          />
+        )}
+
+        {(certification || handwrittenSignatures.length > 0) && (
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={isDownloadingPdf}
+            className="w-full py-3 px-4 rounded-2xl bg-[#3A5245] hover:bg-[#2F4338] text-white text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+          >
+            {isDownloadingPdf ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileDown className="w-4 h-4 text-[#C5A880]" />
+            )}
+            <span>
+              {isDownloadingPdf ? 'Generando PDF legal...' : 'Descargar Documento Legal (PDF)'}
+            </span>
+          </button>
         )}
       </div>
 
@@ -1126,8 +1206,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
           </div>
         )}
 
-        {/* Renuncia simple del partícipe cuando su participación aún no tiene firma digital */}
-        {!isOwner && userShare && userShare.status === 'ACEPTADA' && !hasCurrentUserSigned && (
+        {/* Renuncia del partícipe (aparte de «Certificar»): con certificado si firmó digitalmente */}
+        {!isOwner && userShare && userShare.status === 'ACEPTADA' && (
           <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
             <button
               type="button"
@@ -1140,79 +1220,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               ) : (
                 <LogOut className="w-4 h-4" />
               )}
-              <span>Renunciar a participación</span>
+              <span>{hasCurrentUserSigned ? 'Renunciar con certificado digital' : 'Renunciar a participación'}</span>
             </button>
-          </div>
-        )}
-      </div>
-
-      {/* SECCIÓN 2 — Firma Manuscrita (Acordeón cerrado por defecto) */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-xs overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setIsHandwrittenOpen((prev) => !prev)}
-          aria-expanded={isHandwrittenOpen}
-          className="w-full p-5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9] flex items-center justify-center shrink-0">
-              <PenLine className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Firma Manuscrita
-              </h3>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 truncate">
-                Acuerdo privado con firma táctil en pantalla
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
-            {handwrittenAccordionState.hasCurrentUserHandwrittenSigned ? (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#3A5245] text-white">
-                Firmada por ti
-              </span>
-            ) : (
-              <>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#1D1D1F]/[0.06] dark:bg-[#F5F5F7]/[0.08] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
-                  Opcional
-                </span>
-                {handwrittenAccordionState.otherActiveHandwrittenCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#C5A880]/20 text-[#73562E] dark:text-[#E5CFA9]">
-                    {handwrittenAccordionState.otherActiveHandwrittenCount === 1
-                      ? '1 partícipe firmado'
-                      : `${handwrittenAccordionState.otherActiveHandwrittenCount} partícipes firmados`}
-                  </span>
-                )}
-              </>
-            )}
-            <ChevronDown
-              className={`w-4 h-4 text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 transition-transform duration-200 ${
-                isHandwrittenOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </div>
-        </button>
-
-        {isHandwrittenOpen && (
-          <div className="px-5 pb-5 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
-            <HandwrittenSignatureTab
-              ticket={ticket}
-              shares={shares}
-              isOwner={isOwner}
-              userShare={userShare}
-              certification={certification}
-              handwrittenSignatures={handwrittenSignatures}
-              legalEvents={legalEvents}
-              sharedPhotoFile={photoFile}
-              sharedPhotoPath={existingPhotoPath}
-              sharedPhotoSha256={sharedPhotoSha256}
-              hasSharedPhoto={hasCapturedPhoto}
-              onSharedPhotoSelected={handlePhotoSelected}
-              onRefresh={onRefresh}
-              onRenounced={onRenounced}
-            />
           </div>
         )}
       </div>
@@ -1257,17 +1266,17 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
         onClose={() => setSignModalMode(null)}
         title={
           signModalMode === 'custody'
-            ? 'Certificar custodia del décimo'
+            ? CERTIFY_MODAL_TITLE
             : signModalMode === 'participant_renounce'
             ? 'Firmar renuncia de participación'
             : 'Firmar participación con certificado'
         }
         legalStatement={
           signModalMode === 'custody'
-            ? `Declaro bajo mi responsabilidad ser depositario físico del décimo nº ${ticket.number} (${ticket.draw_name}, ${ticket.draw_date}) y custodiar las participaciones registradas en Mis Décimos.`
+            ? buildOwnerDeclaration(ticket)
             : signModalMode === 'participant_renounce'
-            ? `Declaro mi renuncia voluntaria e irrevocable a la participación del ${userShare?.percentage || 0}% sobre el décimo nº ${ticket.number}, reintegrando dicha cuota al depositario.`
-            : `Confirmo digitalmente mi participación del ${userShare?.percentage || 0}% sobre el décimo nº ${ticket.number} (${ticket.draw_name}, ${ticket.draw_date}) custodiado por el depositario.`
+            ? `Declaro mi renuncia voluntaria e irrevocable a la participación del ${userShare?.percentage || 0}% sobre el décimo nº ${ticket.number}, reintegrando dicha cuota al propietario.`
+            : buildParticipantDeclaration(ticket, userShare?.percentage)
         }
         canonicalPayload={canonicalPayload}
         onSigned={async (sig) => {

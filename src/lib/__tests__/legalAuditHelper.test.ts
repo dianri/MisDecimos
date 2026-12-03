@@ -136,7 +136,7 @@ test('Responsive móvil y blindaje de renuncia en UI y migración SQL', () => {
   )
 
   assert.ok(detail.includes('sm:hidden') && detail.includes('sm:inline'))
-  assert.ok(legalTab.includes('aria-expanded={isDigitalCertOpen}'))
+  assert.ok(legalTab.includes('aria-expanded={isHandwrittenOpen}'))
   assert.ok(migration.includes('trg_guard_signed_participation_renounce'))
   assert.ok(migration.includes('-- ROLLBACK:'))
 })

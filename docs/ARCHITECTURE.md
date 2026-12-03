@@ -471,6 +471,8 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 
 - **Carga bajo demanda:** `TicketDetailPage` importa `LegalCertificationTab` con `React.lazy` + `Suspense`, de modo que `pdf-lib`, `node-forge`, `CertificateSignModal` y `legalPdfGenerator` forman un chunk aparte (`LegalCertificationTab-*.js`) que solo se descarga al abrir la pestaña *Certificación*; Workbox lo precachea igualmente para uso sin conexión.
 
+- **Pestaña Certificación (v1.19.0):** `LegalCertificationTab` pinta dos tarjetas: *Foto del décimo* (estado compartido `photoFile`/`sharedPhotoSha256`/`existingPhotoPath`) y *Certificar*. Las opciones de firma las decide la función pura `evaluateCertifyActions` (`src/lib/certificationTexts.ts`, con tests) a partir de la foto, quién ha firmado y con qué método; el mismo módulo genera las declaraciones (`buildOwnerDeclaration`, `buildParticipantDeclaration`) que usan el modal de certificado, `HandwrittenSignatureTab` (ahora con prop `showForm`, sin aviso propio) y `generateLegalCustodyPdf`. No hay cambios en la base de datos ni en las Edge Functions.
+
 ### Edge Function `autofirma-relay` (`supabase/functions/autofirma-relay/index.ts`)
 - **Despliegue sin JWT (`--no-verify-jwt`):** Necesario porque el cliente nativo Java/Android de AutoFirma (`UrlHttpManagerImpl`) envía el resultado directamente sin cabecera `Authorization: Bearer`. Incluye cabeceras CORS `Access-Control-Allow-Origin: *`.
 - **Protocolo `@firma` (`stservlet`):**

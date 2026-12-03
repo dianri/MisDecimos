@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { sanitizeText } from '../../lib/sanitize'
 import { useModalBackHandler } from '../../hooks/useModalBackHandler'
 import { sortCreatedInvitations, type ShareableInviteItem } from '../../lib/shareBatchHelper'
+import { computeEqualSplitPreview } from '../../lib/equalSplitPreview'
 import {
   X,
   Sliders,
@@ -57,6 +58,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
   React.useEffect(() => {
     if (isOpen) {
       setMode('equal')
+      setOwnerParticipates(true)
       setManualPercentage(Math.min(20, Math.max(1, Math.floor(availablePercentage))))
       setErrorMsg(null)
     }
@@ -188,13 +190,12 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
     }
   }
 
-  // Cálculo matemático en tiempo real para Partes Iguales
-  const Z = availablePercentage
-  const N = partsCount
-  const basePart = Math.round((Z / N) * 100) / 100
-  const ownerPart = ownerParticipates
-    ? Math.round((Z - basePart * (N - 1)) * 100) / 100
-    : 0
+  // Cálculo en tiempo real para Partes Iguales (la RPC hace el reparto definitivo)
+  const splitPreview = computeEqualSplitPreview({
+    availablePercentage,
+    partsCount,
+    ownerIncluded: ownerParticipates,
+  })
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-sm">
@@ -269,95 +270,91 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
             <div className="space-y-4">
               {/* Stepper de partes */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-gray-700">
+                <label className="block text-xs font-semibold text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
                   Número de partes (entre 2 y 10)
                 </label>
-                <div className="flex items-center justify-center gap-4 py-2 bg-gray-50 rounded-2xl border border-gray-200/80">
+                <div className="flex items-center justify-center gap-4 py-2 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08]">
                   <button
                     type="button"
+                    aria-label="Quitar una parte"
                     disabled={partsCount <= 2 || isLoading}
                     onClick={() => setPartsCount(Math.max(2, partsCount - 1))}
-                    className="p-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none shadow-xs"
+                    className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none shadow-xs cursor-pointer"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
 
-                  <span className="text-2xl font-extrabold font-mono text-gray-900 w-12 text-center">
+                  <span className="text-2xl font-bold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7] w-12 text-center">
                     {partsCount}
                   </span>
 
                   <button
                     type="button"
+                    aria-label="Añadir una parte"
                     disabled={partsCount >= 10 || isLoading}
                     onClick={() => setPartsCount(Math.min(10, partsCount + 1))}
-                    className="p-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none shadow-xs"
+                    className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none shadow-xs cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Toggle: Propietario no participa */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 border border-gray-200/60">
-                <div className="space-y-0.5">
-                  <p className="text-xs font-semibold text-gray-800">
-                    El propietario no recibe parte del premio
+              {/* Toggle: ¿Te incluye? (activado por defecto) */}
+              <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p id="equal-split-include-owner" className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    ¿Te incluye?
                   </p>
-                  <p className="text-[10px] text-gray-500">
-                    Cede todo el porcentaje disponible ({availablePercentage}%) a los invitados.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!ownerParticipates}
-                  onClick={() => setOwnerParticipates(!ownerParticipates)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                    !ownerParticipates ? 'bg-lottery' : 'bg-gray-300'
-                  }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      !ownerParticipates ? 'translate-x-5' : 'translate-x-0'
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-labelledby="equal-split-include-owner"
+                    aria-checked={ownerParticipates}
+                    onClick={() => setOwnerParticipates(!ownerParticipates)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                      ownerParticipates ? 'bg-[#3A5245]' : 'bg-[#1D1D1F]/20 dark:bg-[#F5F5F7]/25'
                     }`}
-                  />
-                </button>
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-[#FFFFFF] shadow ring-0 transition duration-200 ease-in-out ${
+                        ownerParticipates ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+                {splitPreview.excludedNotice && (
+                  <p className="text-[11px] leading-relaxed text-[#73562E] dark:text-[#E5CFA9] flex items-start gap-1.5">
+                    <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <span>{splitPreview.excludedNotice}</span>
+                  </p>
+                )}
               </div>
 
-              {/* Previsualización matemática en tiempo real */}
-              <div className="rounded-2xl border border-lottery/30 bg-lottery-50/50 p-3.5 space-y-2 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-[#1D1D1F]">
-                  <span>Desglose exacto del reparto</span>
+              {/* Previsualización en tiempo real */}
+              <div className="rounded-2xl border border-[#C5A880]/40 bg-[#FCF9F3] dark:bg-[#262017] p-3.5 space-y-2 text-xs">
+                <p className="font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">Desglose exacto del reparto</p>
+
+                <div className="space-y-1 text-xs text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 bg-[#FFFFFF] dark:bg-[#1D1D1F] p-2.5 rounded-xl border border-[#C5A880]/20">
+                  <p>
+                    • Tú:{' '}
+                    <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {splitPreview.ownerPart}%
+                    </strong>
+                  </p>
+                  <p>
+                    • {splitPreview.participationCount}{' '}
+                    {splitPreview.participationCount === 1 ? 'Participación' : 'Participaciones'} de:{' '}
+                    <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {splitPreview.basePart}%
+                    </strong>{' '}
+                    cada una
+                  </p>
                 </div>
 
-                <div className="space-y-1 font-mono text-[11px] text-gray-700 bg-white/80 p-2.5 rounded-xl border border-lottery/15">
-                  {ownerParticipates ? (
-                    <>
-                      <p>
-                        • Propietario (absorbe redondeo):{' '}
-                        <strong className="text-lottery-800">{ownerPart}%</strong>
-                      </p>
-                      <p>
-                        • {partsCount - 1} {partsCount - 1 > 1 ? 'Invitaciones' : 'Invitación'} de:{' '}
-                        <strong className="text-gray-900">{basePart}%</strong> cada una
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p>• Propietario: <strong className="text-gray-500">0.00%</strong></p>
-                      <p>
-                        • {partsCount} Invitaciones de:{' '}
-                        <strong className="text-lottery-800">{basePart}%</strong> cada una
-                      </p>
-                    </>
-                  )}
-                </div>
-
-                <p className="text-[10px] text-gray-500 flex items-center gap-1">
-                  <Info className="h-3 w-3 text-gray-400 shrink-0" />
-                  <span>
-                    Las invitaciones pendientes previas se cancelarán para consolidar el reparto.
-                  </span>
+                <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 flex items-center gap-1">
+                  <Info className="h-3 w-3 shrink-0" />
+                  <span>Las invitaciones pendientes previas se cancelarán.</span>
                 </p>
               </div>
             </div>
@@ -438,7 +435,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                   <span>Generando {partsCount} partes...</span>
                 </>
               ) : (
-                <span>Crear participaciones a partes iguales</span>
+                <span>Crear participaciones</span>
               )}
             </button>
           ) : (
