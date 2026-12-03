@@ -4,10 +4,8 @@ import { supabase } from '../../lib/supabase'
 import { safeImageUrl } from '../../lib/sanitize'
 import { useAndroidBackNavigation, parseRouteFromPath } from '../../hooks/useAndroidBackNavigation'
 import { usePushPermissionPrompt } from '../../hooks/usePushPermissionPrompt'
-import { usePwaInstallPrompt } from '../../hooks/usePwaInstallPrompt'
 import { usePwaInstall } from '../../hooks/usePwaInstall'
 import { buildAppSharePayload } from '../../lib/shareHelper'
-import { PwaInstallBanner } from '../pwa/PwaInstallBanner'
 import { PushPermissionModal } from '../pwa/PushPermissionModal'
 import { syncPushSubscription } from '../../lib/pushNotifications'
 import { TicketsPage } from '../../pages/TicketsPage'
@@ -40,7 +38,6 @@ export const AppShell: React.FC = () => {
   const alertDotColorClass = getAlertDotColorClass(alertDotPriority)
 
   // Estado del modal de push para coordinar exclusividad mutua con el instalador PWA
-  const [isPushModalOpen, setIsPushModalOpen] = useState(false)
   const [homeResetCounter, setHomeResetCounter] = useState(0)
   const [shareToastMsg, setShareToastMsg] = useState<string | null>(null)
   const { isStandalone } = usePwaInstall()
@@ -78,11 +75,8 @@ export const AppShell: React.FC = () => {
     return () => clearTimeout(t)
   }, [shareToastMsg])
 
-  // Instalador y guía PWA multiplataforma (evita solapamiento con modal push o detalle de ticket)
-  const pwaPrompt = usePwaInstallPrompt({
-    isBlocked: isPushModalOpen || !!selectedTicketId,
-    isPushPromptOpen: isPushModalOpen,
-  })
+  // La instalación de la app se ofrece en el login (modal al pulsar «Verificar y entrar»);
+  // dentro de la app ya no se muestra el aviso automático de instalación.
 
   // Onboarding inteligente de permisos de notificaciones push (evita solapamiento con modal PWA o ticket)
   const {
@@ -98,13 +92,8 @@ export const AppShell: React.FC = () => {
     profile,
     unreadCount: unreadAlertsCount,
     refreshProfile,
-    isBlocked: pwaPrompt.isOpen || !!selectedTicketId,
+    isBlocked: !!selectedTicketId,
   })
-
-  // Sincronizar estado para el detector de bloqueo
-  useEffect(() => {
-    setIsPushModalOpen(isPromptOpen)
-  }, [isPromptOpen])
 
   // Sincronización silenciosa de la suscripción Web Push al iniciar sesión o abrir la PWA
   useEffect(() => {
@@ -363,16 +352,6 @@ export const AppShell: React.FC = () => {
         isActivating={isActivating}
         onActivate={handleActivate}
         onDismiss={handleDismiss}
-      />
-
-      {/* 6. Modal / Sheet Flotante de Instalación PWA Multiplataforma */}
-      <PwaInstallBanner
-        isOpen={pwaPrompt.isOpen}
-        platform={pwaPrompt.platform}
-        hasNativePrompt={pwaPrompt.hasNativePrompt}
-        onInstall={pwaPrompt.install}
-        onDismiss={pwaPrompt.dismiss}
-        onNeverShowAgain={pwaPrompt.neverShowAgain}
       />
 
       {/* 7. Toast informativo al descartar notificaciones push (5s con enlace a Perfil) */}

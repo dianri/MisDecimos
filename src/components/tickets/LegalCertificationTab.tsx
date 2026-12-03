@@ -822,7 +822,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
         <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-4 space-y-2.5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-              Anverso del décimo #{ticket.number}
+              Anverso del décimo {ticket.number}
             </span>
             {sharedPhotoSha256 && (
               <span className="text-[10px] font-mono text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
@@ -882,12 +882,12 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Certificado Digital
+                Certificado Digital (Opcional)
               </h3>
               <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 break-words">
                 {certification
                   ? `Validez jurídica plena · Verificación: ${certification.verification_code}`
-                  : 'Validez jurídica plena · AutoFirma o archivo .p12 / .pfx'}
+                  : 'Validez jurídica plena'}
               </p>
             </div>
           </div>
@@ -937,7 +937,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               <div className="space-y-3.5 pt-2">
                 <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[11px] text-[#1D1D1F]/75 dark:text-[#F5F5F7]/75 leading-relaxed">
                   Al certificar la custodia declaras bajo tu responsabilidad que posees físicamente el
-                  décimo <strong>#{ticket.number}</strong> y custodias las participaciones asignadas.
+                  décimo <strong>{ticket.number}</strong> y custodias las participaciones.
                 </div>
 
                 {/* Input oculto para galería/archivo (sin capture) */}
@@ -961,10 +961,11 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsCameraModalOpen(true)}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+                      aria-label="Adjuntar o capturar la foto del anverso del décimo (cara frontal donde se ve el número)"
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-dashed border-[#C5A880]/70 bg-[#FCF9F3] dark:bg-[#262017] hover:bg-[#C5A880]/15 active:scale-[0.98] transition cursor-pointer text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
                     >
                       <Camera className="w-4 h-4 text-[#C5A880] shrink-0" />
-                      <span>Adjuntar o capturar foto del anverso (cara frontal donde se ve el número)</span>
+                      <span>Adjuntar o capturar foto</span>
                     </button>
                   </div>
                 )}
@@ -976,7 +977,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                   className="w-full py-3 px-4 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-45 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Certificar custodia con certificado digital</span>
+                  <span>Certificar</span>
                 </button>
               </div>
             ) : (

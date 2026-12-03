@@ -1,6 +1,6 @@
 import React from 'react'
 import type { Database } from '../../types/database.types'
-import { Banknote, Clover, Calendar, Share2, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
 import {
   formatDrawLabel,
   resolvePrizeBannerTypography,
@@ -96,11 +96,40 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
           <p className={`text-[10px] font-semibold uppercase tracking-widest mb-1 ${secondaryTextClass}`}>
             Número
           </p>
-          <p
-            className={`text-4xl sm:text-[42px] font-black tracking-tight tabular-nums leading-none ${primaryTextClass}`}
-          >
-            {ticket.number}
-          </p>
+          <div className="flex items-center gap-1">
+            <p
+              className={`text-4xl sm:text-[42px] font-black tracking-tight tabular-nums leading-none ${primaryTextClass}`}
+            >
+              {ticket.number}
+            </p>
+            {sealStatus && (
+              <button
+                type="button"
+                data-no-card-nav="true"
+                onTouchStart={(e) => e.stopPropagation()}
+                onTouchEnd={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onSealClick?.(ticket.id)
+                }}
+                aria-label={
+                  sealStatus.isSigned ? 'Firmado · Abrir certificación' : 'Sin firmar · Abrir certificación'
+                }
+                title={`${sealStatus.title} · Abrir Certificación Legal`}
+                className="p-2 -m-1 rounded-full shrink-0 transition active:scale-90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
+              >
+                <ShieldCheck
+                  className={`w-6 h-6 ${
+                    sealStatus.isSigned
+                      ? 'text-[#3A5245] dark:text-[#7FB08F]'
+                      : 'text-[#1D1D1F]/30 dark:text-[#F5F5F7]/35'
+                  }`}
+                  strokeWidth={2.25}
+                />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className={`text-right text-xs tabular-nums space-y-0.5 ${secondaryTextClass}`}>
@@ -181,28 +210,6 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
             <Calendar className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{formatDrawLabel(ticket.draw_date)}</span>
-            {sealStatus && (
-              <button
-                type="button"
-                data-no-card-nav="true"
-                onTouchStart={(e) => e.stopPropagation()}
-                onTouchEnd={(e) => e.stopPropagation()}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onSealClick?.(ticket.id)
-                }}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide shrink-0 transition active:scale-95 cursor-pointer ${
-                  sealStatus.isSigned
-                    ? 'bg-[#3A5245] hover:bg-[#2F4338] text-white border border-[#C5A880]/70'
-                    : 'bg-[#1D1D1F]/[0.06] hover:bg-[#1D1D1F]/[0.12] dark:bg-[#F5F5F7]/[0.08] dark:hover:bg-[#F5F5F7]/[0.15] text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65'
-                }`}
-                title={`${sealStatus.title} · Abrir Certificación Legal`}
-              >
-                <ShieldCheck className={`w-3 h-3 ${sealStatus.isSigned ? 'text-[#C5A880]' : ''}`} />
-                <span>{sealStatus.isSigned ? 'Firmado' : 'Sin firmar'}</span>
-              </button>
-            )}
           </div>
 
           {isOwner ? (
@@ -218,7 +225,6 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] bg-[#C5A880]/18 hover:bg-[#C5A880]/28 active:scale-[0.98] text-[#73562E] dark:bg-[#C5A880]/18 dark:hover:bg-[#C5A880]/28 dark:text-[#E5CFA9] border border-[#C5A880]/45 font-semibold transition-all shrink-0 cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5" />
               <span>Compartir</span>
             </button>
           ) : (

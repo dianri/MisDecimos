@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.17.0` (Producción estable)  
-**Última actualización:** 2026-12-02  
-**Rama de producción:** `main` (tag `v1.17.0`)  
+**Versión actual:** `1.17.1` (Producción estable)  
+**Última actualización:** 2026-12-03  
+**Rama de producción:** `main` (tag `v1.17.1`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -57,6 +57,9 @@
 **Verificado en dispositivo real (v1.14.2):**
 - Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.
 - Pendiente: las llaves creadas antes de la v1.14 pueden acumularse en el gestor (una por cada activación); se pueden borrar a mano.
+
+**Textos e instalación (v1.17.1):**
+- Oferta de instalación al pulsar «Verificar y entrar» (sustituye al aviso tras iniciar sesión), escudo de firma en el listado, textos de certificación y escáner, y números sin «#». Migración `20261203100000_notification_texts_without_hash` (solo textos de 3 funciones de avisos; reversible con su bloque `-- ROLLBACK:`), comprobada en transacción revertida: los avisos se siguen creando y el trigger de Web Push no cambia.
 
 **Acceso con Google (v1.17.0):**
 - Configurado en Google Cloud y Supabase (proveedor activo, comprobado el 02-12-2026). La pantalla de Google muestra el dominio del proyecto de Supabase (`xmdghpyfrblmtjtevtru.supabase.co`) salvo que se contrate un dominio propio para Supabase Auth.
