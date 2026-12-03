@@ -9,6 +9,7 @@ import {
 } from '../../lib/scannedPhotoHelper'
 import {
   availableZoomLevels,
+  cameraStartErrorMessage,
   computeHighResScanRegion,
   computeInitialZoom,
   formatZoomLabel,
@@ -489,15 +490,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         await forceReleaseCamera()
         setIsInitializing(false)
 
-        if (isPermissionError) {
-          setErrorMsg(
-            'Permiso de cámara denegado. Actívalo en los ajustes del navegador o sube una foto del décimo.'
-          )
-        } else {
-          setErrorMsg(
-            'La cámara se pausó al cambiar de aplicación. Pulsa reintentar para reactivarla.'
-          )
-        }
+        setErrorMsg(cameraStartErrorMessage(err, isPermissionError))
       } finally {
         isTransitioningRef.current = false
       }
