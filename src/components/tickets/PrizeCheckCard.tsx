@@ -478,7 +478,8 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                 </div>
                 <div>
                   <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-800 font-mono">
-                    Resultado Oficial{displayPrizeCategory ? ` · ${displayPrizeCategory}` : ''}
+                    {ticket.check_source === 'simulacion' ? 'Resultado simulado · Prueba' : 'Resultado Oficial'}
+                    {displayPrizeCategory ? ` · ${displayPrizeCategory}` : ''}
                   </span>
                   <h4 className="text-base sm:text-lg font-black text-emerald-950 tracking-tight">
                     ¡Premiado con {formattedTotalPrize} €!

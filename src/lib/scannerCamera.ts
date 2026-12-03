@@ -174,3 +174,22 @@ export function computeHighResScanRegion(
     outHeight: Math.max(1, Math.round(sHeight * scale)),
   }
 }
+
+/**
+ * Mensaje para el usuario cuando la cámara no arranca tras los reintentos. html5-qrcode a veces
+ * entrega el error como texto («Error getting userMedia, error = NotFoundError: …»), así que el
+ * tipo se busca también dentro del mensaje.
+ */
+export function cameraStartErrorMessage(err: unknown, isPermissionError: boolean): string {
+  if (isPermissionError) {
+    return 'Permiso de cámara denegado. Actívalo en los ajustes del navegador o sube una foto del décimo.'
+  }
+  const raw = `${err instanceof Error ? `${err.name} ${err.message}` : String(err)}`
+  if (/NotFoundError|DevicesNotFoundError|Requested device not found/i.test(raw)) {
+    return 'No se ha encontrado ninguna cámara en este dispositivo. Puedes subir una foto del décimo o introducirlo a mano.'
+  }
+  if (/NotReadableError|TrackStartError|Could not start video source/i.test(raw)) {
+    return 'La cámara está ocupada por otra aplicación. Ciérrala y pulsa reintentar.'
+  }
+  return 'No se ha podido activar la cámara. Pulsa reintentar para volver a intentarlo.'
+}

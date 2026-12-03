@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.18.3` (Producción estable)  
+**Versión actual:** `1.18.4` (Producción estable)  
 **Última actualización:** 2026-12-03  
-**Rama de producción:** `main` (tag `v1.18.3`)  
+**Rama de producción:** `main` (tag `v1.18.4`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -51,7 +51,8 @@
 
 **Seguridad:**
 - Hecho en v1.15.2: guardas de servidor en el anexo legal, certificaciones y firmas inmutables, `EXECUTE` retirado a `anon`, permisos transitorios eliminados y `search_path` fijado. Quedan en el análisis de Supabase avisos informativos esperados: RPC ejecutables por `authenticated` (las usa la app), `pg_net` en el esquema `public`, `autofirma_sessions` sin políticas (solo la usa el servidor) y protección de contraseñas filtradas (la app no usa contraseñas).
-- La simulación de premio (solo depositario) sigue avisando a los partícipes (`PRIZE_WON`), pero desde la v1.18.3 el aviso y el push empiezan por «🧪 Simulación:» y llevan `metadata.simulated = true` (migración `20261203190000_prize_simulation_notification_label`, probada en transacción revertida: la comprobación real no cambia).
+- La simulación de premio (solo depositario) sigue avisando a los partícipes (`PRIZE_WON`), pero desde la v1.18.3 el aviso y el push empiezan por «🧪 Simulación:» y llevan `metadata.simulated = true` (migración `20261203190000_prize_simulation_notification_label`, probada en transacción revertida: la comprobación real no cambia). Desde la v1.18.4 también la solicitud y el recordatorio de cobro de un premio simulado (migración `20261203200000_payout_notifications_simulation_label`, que además escribe los importes como 1.000,00 €) y la tarjeta muestra «Resultado simulado · Prueba».
+- Prueba completa en producción con dianrie@gmail.com y dianrie@hotmail.com (03-12-2026, v1.18.3): alta por escáner, invitación y reclamación por código, simulación con avisos y push, firma `.p12` de autoridad no admitida rechazada por el servidor, firma manuscrita, PDF legal, solicitud y confirmación de cobro y restablecimiento. Sin errores de consola ni de CSP. Queda el décimo de prueba 87671 (gmail, 50 % hotmail).
 
 **Verificado en dispositivo real (v1.14.2):**
 - Android + Bitwarden (autocompletado activo y como servicio preferido): registro y desbloqueo con huella correctos. Con el servicio en «Ninguno» Android devuelve `NotReadableError`; el mensaje explica cómo corregirlo y queda el código de 4 dígitos.

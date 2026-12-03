@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
+import { translateAuthError } from '../lib/authErrorMessages'
 import { Mail, ArrowRight, Loader2, RefreshCw, AlertCircle, Download } from 'lucide-react'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { detectPwaPlatform } from '../hooks/usePwaInstallPrompt'
@@ -169,9 +170,7 @@ export const LoginPage: React.FC = () => {
       }, 100)
     } catch (err: unknown) {
       console.error('Error al solicitar OTP:', err)
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Error al enviar el código de verificación.'
-      )
+      setErrorMsg(translateAuthError(err, 'No se ha podido enviar el código. Inténtalo de nuevo en unos segundos.'))
     } finally {
       setIsLoading(false)
     }
@@ -280,9 +279,7 @@ export const LoginPage: React.FC = () => {
       // La sesión se actualiza automáticamente y AuthContext detectará el cambio
     } catch (err: unknown) {
       console.error('Error al verificar OTP:', err)
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Código incorrecto o expirado. Inténtalo de nuevo.'
-      )
+      setErrorMsg(translateAuthError(err, 'Código incorrecto o expirado. Inténtalo de nuevo.'))
     } finally {
       setIsLoading(false)
     }
