@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.21.2` (Producción estable)  
+**Versión actual:** `1.21.3` (Producción estable)  
 **Última actualización:** 2026-12-04  
-**Rama de producción:** `main` (tag `v1.21.2`)  
+**Rama de producción:** `main` (tag `v1.21.3`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru`  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -64,6 +64,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Deslizar tarjetas fiable (v1.21.3):**
+- Hook compartido `useSwipeGesture` para `SwipeableTicketCard` y `SwipeableShareCard`. Causas corregidas: el gesto se ignoraba si empezaba sobre un botón interno y dejaba datos del gesto anterior; al soltar se leía la posición de un render atrasado (en móvil cerraba la tarjeta); el bloqueo horizontal exigía 1,2× más horizontal. Ahora escucha en captura, guarda la posición en una ref y decide con `resolveSwipeRelease` (posición proyectada con la velocidad; abierta solo puede quedarse o cerrarse). Reproducido y comprobado en Chromium con emulación táctil (Pixel 7): antes fallaban el gesto desde un botón, el rápido y el diagonal; ahora funcionan. Pendiente de confirmar en el móvil.
 
 **Firmas en tiempo real y ajustes de certificación (v1.21.2):**
 - Migración `20261204000000_realtime_signatures`: `ticket_certifications`, `ticket_handwritten_signatures` y `ticket_legal_events` añadidas a la publicación `supabase_realtime` (Realtime respeta su RLS de lectura). `TicketDetailPage` recarga al recibir cambios de las tres.

@@ -138,6 +138,7 @@ flowchart TD
 
 ### Acciones en Tarjetas y Botón Principal:
 - **Gestos Swipe en Tarjetas (`<SwipeableTicketCard />`):**
+  - **Comportamiento del gesto (v1.21.3, `useSwipeGesture`, compartido con `<SwipeableShareCard />`):** se puede empezar sobre cualquier parte de la tarjeta, botones incluidos; basta un gesto algo más horizontal que vertical; al soltar decide la posición y la velocidad (un gesto corto y rápido también abre); una tarjeta abierta, al deslizar al contrario, se cierra sin saltar a la otra acción; el clic que llega tras arrastrar no navega ni pulsa botones internos.
   - **Deslizar hacia la derecha:** Revela en el fondo izquierdo el botón **Archivar** / **Restaurar** (la acción se ejecuta únicamente al pulsar el botón).
   - **Deslizar hacia la izquierda:** Revela en el fondo derecho el botón **Eliminar** (o **Renunciar** en participaciones), que abre el diálogo modal propio `<ConfirmActionModal />` con botón Atrás Android integrado antes de ejecutar la acción.
   - Solo una tarjeta permanece abierta a la vez; pulsar una tarjeta abierta cierra el desplazamiento sin navegar.
