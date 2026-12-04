@@ -29,8 +29,9 @@ Este documento define las normas obligatorias de arquitectura, flujo Git, base d
 4. **Integración y cierre de release:**
    - Subir la versión en `package.json` (sección 3) y actualizar la documentación (sección 5) **dentro de la rama**, antes de fusionar.
    - Fusionar la rama en `develop` con `--no-ff` y eliminarla (local y remota).
-   - Fusionar `develop` en `main` con `--no-ff`, crear el tag anotado `vX.Y.Z` y ejecutar `git push origin develop main --tags`, dejando activa la rama `develop`.
-5. **Informe final obligatorio:** Al cerrar cada tarea, emitir en la respuesta un **Informe Técnico** con: rama creada/fusionada, versión y tag, archivos modificados/creados, cambios en BD/Edge Functions (y cómo revertirlos), pruebas realizadas y estado de la documentación.
+   - Fusionar `develop` en `main` con `--no-ff` (mensaje «Release vX.Y.Z») y ejecutar `git push origin develop main`, dejando activa la rama `develop`. **No se crea un tag por cada release.**
+   - **Un tag por jornada:** al empezar la siguiente jornada de trabajo (cuando se crea en Trello la lista del nuevo día), se crea un único tag anotado `vX.Y.Z` sobre el último «Release» de `main` de la jornada anterior y se sube con `git push origin vX.Y.Z`. Si el push del tag no es posible (agentes en la nube), se indica una sola vez en ese momento con el comando para ejecutarlo; no se recuerda en cada tarea.
+5. **Informe final obligatorio:** Al cerrar cada tarea, emitir en la respuesta un **Informe Técnico** con: rama creada/fusionada, versión, archivos modificados/creados, cambios en BD/Edge Functions (y cómo revertirlos), pruebas realizadas y estado de la documentación.
 
 ## 3. Control de Versiones y Sistema Anti-Caché
 1. **Incremento SemVer en `package.json`:**
