@@ -121,3 +121,22 @@ export function resolveScannerHaveCodeTransition(): {
     resetClaimCode: true,
   }
 }
+
+/** Distancia máxima (px) que puede moverse el dedo para que cuente como toque. */
+export const TAP_MAX_MOVE_PX = 10
+/** Tras ejecutar la acción al levantar el dedo, se ignora el clic que llegue en este margen. */
+export const TAP_CLICK_DEDUP_MS = 700
+
+/**
+ * ¿Levantar el dedo cierra un toque sobre el mismo botón? Se usa en los botones que revela el
+ * deslizamiento: justo después del gesto el navegador puede no enviar el «click» (lo trata como
+ * el final del gesto), así que la acción se ejecuta al levantar el dedo.
+ */
+export function isTapRelease(
+  down: { pointerId: number; x: number; y: number } | null,
+  up: { pointerId: number; x: number; y: number },
+  maxMove: number = TAP_MAX_MOVE_PX
+): boolean {
+  if (!down || down.pointerId !== up.pointerId) return false
+  return Math.hypot(up.x - down.x, up.y - down.y) <= maxMove
+}

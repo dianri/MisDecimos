@@ -78,3 +78,12 @@ test('detectHorizontalSwipeLock - un gesto algo diagonal cuenta como horizontal'
   assert.equal(detectHorizontalSwipeLock(20, 16), 'horizontal')
   assert.equal(detectHorizontalSwipeLock(16, 20), 'vertical')
 })
+
+test('isTapRelease - toque sobre el mismo botón sin apenas moverse', async () => {
+  const { isTapRelease, TAP_MAX_MOVE_PX } = await import('../swipeCardState.ts')
+  const down = { pointerId: 3, x: 100, y: 200 }
+  assert.equal(isTapRelease(down, { pointerId: 3, x: 104, y: 203 }), true)
+  assert.equal(isTapRelease(down, { pointerId: 3, x: 100 + TAP_MAX_MOVE_PX + 1, y: 200 }), false)
+  assert.equal(isTapRelease(down, { pointerId: 4, x: 100, y: 200 }), false)
+  assert.equal(isTapRelease(null, { pointerId: 3, x: 100, y: 200 }), false)
+})
