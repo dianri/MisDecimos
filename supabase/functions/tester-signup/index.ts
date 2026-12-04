@@ -46,6 +46,15 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 
+/** Mensaje para que el propietario se lo envíe al tester cuando ya le haya añadido en Play Console. */
+function buildTesterReadyMessage(name: string, email: string): string {
+  const greeting = name ? `¡Hola ${name}! 👋` : '¡Hola! 👋'
+  return `${greeting} Ya te he añadido como tester de Mis Décimos, así que ya puedes activarla y descargarla. ` +
+    `Sigue los pasos de esta página (apartado «Instálala así»): https://www.misdecimos.es/testers\n\n` +
+    `Recuerda: entra en Google Play con este mismo correo (${email}) y no desinstales la app durante 14 días. ` +
+    `¡Muchas gracias por ayudarme! 🙌`
+}
+
 async function sha256Hex(input: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -119,15 +128,19 @@ Deno.serve(async (req: Request) => {
     const to = Deno.env.get('TESTER_SIGNUP_TO') || 'testers@misdecimos.es'
     const from = Deno.env.get('TESTER_SIGNUP_FROM') || 'Mis Décimos <noreply@misdecimos.es>'
     const who = name ? `${name} <${email}>` : email
+    const ready = buildTesterReadyMessage(name, email)
+    const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Ya puedes instalar Mis Décimos')}&body=${encodeURIComponent(ready)}`
     const html = `
       <p>Nueva persona apuntada como tester de <strong>Mis Décimos</strong> (Android):</p>
       <ul>
         <li><strong>Nombre:</strong> ${escapeHtml(name || '(sin nombre)')}</li>
         <li><strong>Correo de Google:</strong> ${escapeHtml(email)}</li>
       </ul>
-      <p>Añádelo en Google Play Console → Prueba cerrada → Testers y después mándale la página
-      <a href="https://www.misdecimos.es/testers">www.misdecimos.es/testers</a>.</p>
-      <p style="color:#888;font-size:12px">Puedes responder a este correo para escribirle directamente.</p>`
+      <p>Añádelo en Google Play Console → Prueba cerrada → Testers.</p>
+      <p style="margin:18px 0 6px"><strong>Mensaje para enviarle cuando le hayas añadido</strong> (cópialo y pégalo en WhatsApp o en un correo):</p>
+      <div style="border:1px solid #C5A880;background:#FBF7F0;border-radius:12px;padding:14px;font-size:15px;line-height:1.5;white-space:pre-wrap">${escapeHtml(ready)}</div>
+      <p style="margin:14px 0"><a href="${escapeHtml(mailto)}" style="display:inline-block;background:#3A5245;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:bold">Responder con este mensaje</a></p>
+      <p style="color:#888;font-size:12px">También puedes responder a este correo para escribirle directamente.</p>`
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -138,7 +151,7 @@ Deno.serve(async (req: Request) => {
         reply_to: email,
         subject: `Nuevo tester: ${who}`.slice(0, 200),
         html,
-        text: `Nuevo tester de Mis Décimos\nNombre: ${name || '(sin nombre)'}\nCorreo: ${email}\n\nAñádelo en Play Console → Prueba cerrada → Testers.`,
+        text: `Nuevo tester de Mis Décimos\nNombre: ${name || '(sin nombre)'}\nCorreo: ${email}\n\nAñádelo en Play Console → Prueba cerrada → Testers.\n\nMensaje para enviarle cuando le hayas añadido:\n----------\n${ready}\n----------`,
       }),
     })
     if (!res.ok) {
