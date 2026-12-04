@@ -1,11 +1,16 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "es.misdecimos.app",
       "sha256_cert_fingerprints": [
-        "7B:3D:D6:25:19:CA:2A:4C:F2:CD:A9:5E:A1:93:19:8B:DD:AF:70:09:B3:C8:76:1B:F2:70:71:C0:EF:4E:69:1B"
+        "7B:3D:D6:25:19:CA:2A:4C:F2:CD:A9:5E:A1:93:19:8B:DD:AF:70:09:B3:C8:76:1B:F2:70:71:C0:EF:4E:69:1B",
+        "B5:0D:C2:5B:88:94:E9:AA:65:82:CB:5F:8B:C0:3C:C9:72:92:49:17:B1:57:F3:FF:92:28:42:9C:A5:CF:01:8C",
+        "65:4C:3A:71:B6:3F:E1:A2:0D:18:80:2C:9D:8A:72:25:5E:9E:6A:46:FF:F6:CA:DC:D7:AA:04:86:F3:91:B4:84",
+        "77:CA:B1:2F:1A:10:9B:7A:12:F9:33:31:28:3A:D0:B0:BE:93:37:C8:5D:21:AD:BD:FB:11:11:EA:1A:5A:CA:8D"
       ]
     }
   }

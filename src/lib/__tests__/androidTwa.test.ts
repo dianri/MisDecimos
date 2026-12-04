@@ -34,7 +34,10 @@ test('assetlinks.json - autoriza el paquete de la app Android con una huella SHA
   assert.ok(android, 'falta la entrada android_app')
   assert.deepEqual(android.relation, ['delegate_permission/common.handle_all_urls'])
   assert.equal(android.target.package_name, twa.packageId)
-  assert.ok(android.target.sha256_cert_fingerprints.length > 0)
+  const fps = android.target.sha256_cert_fingerprints
+  // Clave de subida (APK manual) + claves de firma de Google Play (app de la tienda)
+  assert.ok(fps.length >= 2, 'faltan las huellas de la firma de Google Play')
+  assert.equal(new Set(fps).size, fps.length, 'huellas duplicadas')
   for (const fp of android.target.sha256_cert_fingerprints) {
     assert.match(fp, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
   }
