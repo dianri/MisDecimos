@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "es.misdecimos.app",
+      "sha256_cert_fingerprints": [
+        "7B:3D:D6:25:19:CA:2A:4C:F2:CD:A9:5E:A1:93:19:8B:DD:AF:70:09:B3:C8:76:1B:F2:70:71:C0:EF:4E:69:1B"
+      ]
+    }
+  }
+]

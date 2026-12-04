@@ -524,3 +524,11 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
   - CSP (`vercel.json`): `connect-src` e `img-src` admiten los dos proyectos.
 - **Flujo futuro (cuando se active):** probar en previews / `dev.misdecimos.es` contra staging aplicando allí primero las migraciones; al publicar en `main`, aplicar las mismas migraciones en producción. Hoy el flujo sigue siendo el de `AGENTS.md` (migraciones directamente en producción); toda migración nueva se aplica también en staging para mantener la paridad.
 
+## App Android: Trusted Web Activity (v1.22.0)
+
+- `android/` contiene el proyecto Gradle generado por Bubblewrap (`@bubblewrap/core`) a partir de `android/twa-manifest.json`: paquete `es.misdecimos.app`, `launchUrl` `https://www.misdecimos.es/`, orientación vertical, colores e iconos de la PWA y `enableNotifications: true`.
+- La app no contiene la web: `LauncherActivity` (androidbrowserhelper) abre el sitio en Chrome como TWA. Comparte el service worker, la caché, el push VAPID y la sesión de Supabase con la PWA; las actualizaciones siguen el mecanismo de `useAutoAppUpdate`.
+- **Notificaciones:** con la delegación activa, Chrome entrega los avisos push a la app Android (icono `ic_notification_icon`, generado desde `badge-mono.png`), que pide el permiso de notificaciones en Android 13+.
+- **Verificación del dominio:** `public/.well-known/assetlinks.json` (servido como `application/json` por `vercel.json`; los archivos estáticos tienen prioridad sobre el rewrite de la SPA) autoriza el paquete con la huella SHA-256 del certificado. Si falta o no coincide, Chrome abre la app como Custom Tab con barra de direcciones.
+- **Firma:** keystore RSA 2048 (alias `misdecimos`) fuera del repositorio (`android/.gitignore`). Cambiar de clave obliga a añadir la nueva huella a `assetlinks.json` y a desinstalar la app anterior.
+- **Tests:** `androidTwa.test.ts` comprueba que el TWA apunta a `APP_PUBLIC_ORIGIN`, que `assetlinks.json` autoriza el mismo paquete con una huella válida y que las claves están ignoradas en Git.
