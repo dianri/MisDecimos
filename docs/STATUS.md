@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.25.1` (Producción estable)  
+**Versión actual:** `1.25.2` (Producción estable)  
 **Última actualización:** 2026-12-04  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Hasta 3 avisos por correo de tester (v1.25.2):**
+- Un mismo correo puede enviar el formulario de `/testers` hasta 3 veces (cada vez llega un aviso, marcado «2.º aviso» o «3.er aviso»); el 4.º intento responde 409 con el mensaje de esperar y revisar el correo no deseado. Migración `20261204170000_tester_signup_attempts` (columnas `attempts`, `last_attempt_at` y RPC `bump_tester_signup`, solo `service_role`) en producción y staging.
 
 **Mensaje listo para el tester (v1.25.1):**
 - El aviso «Nuevo tester» trae el texto para enviarle cuando ya está añadido en Play Console (enlace a `/testers`, mismo correo de Google, 14 días) y el botón «Responder con este mensaje» (`mailto:` con el texto ya escrito).

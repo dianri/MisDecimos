@@ -11,6 +11,9 @@ const ALLOWED_ORIGINS = [
   'https://dev.misdecimos.es',
 ]
 const MAX_PER_IP_PER_HOUR = 5
+const MAX_NOTICES_MESSAGE =
+  'Ya has enviado tu correo varias veces y no se mandarán más avisos con este correo. ' +
+  'Espera mi respuesta y revisa también la carpeta de correo no deseado (spam).'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 function corsHeaders(origin: string | null): Record<string, string> {
@@ -113,24 +116,32 @@ Deno.serve(async (req: Request) => {
       .from('tester_signups')
       .insert({ email, name: name || null, ip_hash: ipHash, user_agent: userAgent || null })
 
+    // Número de aviso para este correo (1 en el alta; 2 y 3 si lo repite; después no se avisa más).
+    let attempt = 1
     if (insertErr) {
-      // Correo ya registrado: respondemos OK sin volver a avisar.
-      if (insertErr.code === '23505') return json({ ok: true, duplicate: true }, 200, headers)
-      throw insertErr
+      if (insertErr.code !== '23505') throw insertErr
+      const { data: bumped, error: bumpErr } = await supabase.rpc('bump_tester_signup', { p_email: email })
+      if (bumpErr) throw bumpErr
+      if (typeof bumped !== 'number') {
+        return json({ error: MAX_NOTICES_MESSAGE }, 409, headers)
+      }
+      attempt = bumped
     }
 
     const resendKey = Deno.env.get('RESEND_API_KEY')
     if (!resendKey) {
       console.error('RESEND_API_KEY no configurada: la solicitud se ha guardado pero no se ha avisado.')
-      return json({ ok: true }, 200, headers)
+      return json({ ok: true, attempt }, 200, headers)
     }
 
     const to = Deno.env.get('TESTER_SIGNUP_TO') || 'testers@misdecimos.es'
     const from = Deno.env.get('TESTER_SIGNUP_FROM') || 'Mis Décimos <noreply@misdecimos.es>'
     const who = name ? `${name} <${email}>` : email
+    const noticeLabel = attempt === 1 ? '' : attempt === 2 ? ' (2.º aviso)' : ' (3.er aviso)'
     const ready = buildTesterReadyMessage(name, email)
     const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Ya puedes instalar Mis Décimos')}&body=${encodeURIComponent(ready)}`
     const html = `
+      ${attempt > 1 ? `<p style="color:#9A6B00"><strong>Ha vuelto a enviar el formulario (aviso ${attempt} de 3).</strong></p>` : ''}
       <p>Nueva persona apuntada como tester de <strong>Mis Décimos</strong> (Android):</p>
       <ul>
         <li><strong>Nombre:</strong> ${escapeHtml(name || '(sin nombre)')}</li>
@@ -149,7 +160,7 @@ Deno.serve(async (req: Request) => {
         from,
         to: [to],
         reply_to: email,
-        subject: `Nuevo tester: ${who}`.slice(0, 200),
+        subject: `Nuevo tester${noticeLabel}: ${who}`.slice(0, 200),
         html,
         text: `Nuevo tester de Mis Décimos\nNombre: ${name || '(sin nombre)'}\nCorreo: ${email}\n\nAñádelo en Play Console → Prueba cerrada → Testers.\n\nMensaje para enviarle cuando le hayas añadido:\n----------\n${ready}\n----------`,
       }),
@@ -158,7 +169,7 @@ Deno.serve(async (req: Request) => {
       console.error('Resend respondió', res.status, (await res.text()).slice(0, 300))
     }
 
-    return json({ ok: true }, 200, headers)
+    return json({ ok: true, attempt }, 200, headers)
   } catch (err) {
     console.error('Error en tester-signup:', err)
     return json({ error: 'No se ha podido enviar. Inténtalo de nuevo en unos minutos.' }, 500, headers)
