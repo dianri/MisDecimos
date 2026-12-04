@@ -23,6 +23,9 @@ export function translateAuthError(err: unknown, fallback: string): string {
   if (code === 'over_email_send_rate_limit' || lower.includes('email rate limit') || lower.includes('rate limit')) {
     return 'Se han enviado demasiados códigos. Espera unos minutos y vuelve a intentarlo.'
   }
+  if (code === 'invalid_credentials' || lower.includes('invalid login credentials')) {
+    return 'Correo o contraseña incorrectos.'
+  }
   if (code === 'otp_expired' || lower.includes('token has expired') || lower.includes('expired or is invalid')) {
     return 'Código incorrecto o caducado. Usa el código del último correo o pide uno nuevo.'
   }
