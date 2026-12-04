@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
+  ACCOUNT_DELETION_SUBJECT,
   LEGAL_CONTACT_EMAIL,
+  buildAccountDeletionMailto,
   getLegalPageContent,
   getLegalPageFromPath,
 } from '../legalPages.ts'
@@ -37,4 +39,26 @@ test('getLegalPageContent - la política de privacidad menciona Google, proveedo
 test('App - las páginas legales se muestran antes de exigir sesión', () => {
   const app = readFileSync(resolve(import.meta.dirname, '../../App.tsx'), 'utf8')
   assert.ok(app.indexOf('getLegalPageFromPath') < app.indexOf('<LoginPage />'))
+})
+
+test('eliminar-cuenta - ruta pública con pasos, datos borrados, conservados y plazos', () => {
+  assert.equal(getLegalPageFromPath('/eliminar-cuenta'), 'eliminar-cuenta')
+  assert.equal(getLegalPageFromPath('/borrar-cuenta/'), 'eliminar-cuenta')
+  const page = getLegalPageContent('eliminar-cuenta')
+  assert.match(page.title, /Mis Décimos/)
+  const text = page.sections.map((s) => s.body).join(' ')
+  for (const word of ['Perfil', 'Eliminar mi cuenta', LEGAL_CONTACT_EMAIL, '30 días', '5 años']) {
+    assert.ok(text.includes(word), `falta «${word}»`)
+  }
+  assert.ok(page.sections.some((s) => s.id === 'se-borra'))
+  assert.ok(page.sections.some((s) => s.id === 'se-conserva'))
+})
+
+test('buildAccountDeletionMailto - correo a privacidad con asunto y el correo de la cuenta', () => {
+  const url = buildAccountDeletionMailto('ana@example.com')
+  assert.ok(url.startsWith(`mailto:${LEGAL_CONTACT_EMAIL}?subject=`))
+  const params = new URLSearchParams(url.split('?')[1])
+  assert.equal(params.get('subject'), ACCOUNT_DELETION_SUBJECT)
+  assert.match(params.get('body') ?? '', /Correo de la cuenta: ana@example\.com/)
+  assert.match(new URLSearchParams(buildAccountDeletionMailto(null).split('?')[1]).get('body') ?? '', /indícalo/)
 })

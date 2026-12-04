@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.23.0` (Producción estable)  
+**Versión actual:** `1.24.0` (Producción estable)  
 **Última actualización:** 2026-12-04  
-**Rama de producción:** `main` (tag `v1.23.0`)  
+**Rama de producción:** `main` (tag `v1.24.0`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru` (producción) · `lpwhggayqccsmszijmqj` (pre-producción, preparado)  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -65,6 +65,11 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Eliminación de cuenta por solicitud (v1.24.0):**
+- Página pública `/eliminar-cuenta` (`LegalPage`, contenido en `legalPages.ts`) y bloque «Eliminar mi cuenta» en Perfil que abre un `mailto:` a `privacidad@misdecimos.es` con asunto fijo y el correo de la cuenta. Es la URL de eliminación declarada en Google Play (Seguridad de los datos).
+- Plazo comprometido: 30 días. Se borran cuenta, perfil, décimos no compartidos, notas, suscripciones push, avisos e invitaciones pendientes; los datos de décimos compartidos (porcentaje, auditoría, cobros, firmas y certificados) se conservan bloqueados hasta 5 años y el nombre se muestra como «Usuario eliminado».
+- Pendiente: `privacidad@misdecimos.es` no recibía correo (sin MX). Activar Cloudflare Email Routing con reenvío al correo del propietario (el conector MCP no tiene permisos de Email Routing). Definir el procedimiento SQL de borrado/anonimización cuando llegue la primera solicitud (migración/RPC de administración).
 
 **Entrar con contraseña (v1.23.0):**
 - Paso `password` en `LoginPage` con `signInWithPassword`, para la cuenta de revisión de Google Play (Play Console → «Datos de inicio de sesión»). La cuenta la crea el propietario en Supabase (*Authentication → Users → Add user*, *Auto Confirm*); su contraseña no está en el repositorio. Comprobado que el acceso con contraseña está activo en producción (responde `invalid_credentials` con datos falsos) y la pantalla con Playwright.
