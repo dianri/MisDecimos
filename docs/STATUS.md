@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.21.4` (Producción estable)  
+**Versión actual:** `1.21.5` (Producción estable)  
 **Última actualización:** 2026-12-04  
-**Rama de producción:** `main` (tag `v1.21.4`)  
+**Rama de producción:** `main` (tag `v1.21.5`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru` (producción) · `lpwhggayqccsmszijmqj` (pre-producción, preparado)  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -64,6 +64,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Botones del deslizamiento al primer toque (v1.21.5):**
+- Un toque poco después de soltar el deslizamiento llegaba al botón (`pointerdown`/`pointerup`) pero Chrome no generaba el `click`, así que «Eliminar» no respondía a la primera. Reproducido con emulación táctil (Pixel 7): fallaba si se tocaba antes de ~200 ms. Hook `useReliableTap` (acción al levantar el dedo si no se ha movido más de 10 px, sin doble ejecución con el clic posterior; ratón y teclado siguen con el clic) en los botones de `SwipeableTicketCard` y `SwipeableShareCard`. Pendiente de confirmar en el móvil.
 
 **Entorno de pre-producción preparado (v1.21.4):**
 - Proyecto Supabase `lpwhggayqccsmszijmqj` (plan gratuito; se pausa tras 7 días sin uso) con las 45 migraciones y las 4 Edge Functions de producción. Vercel: las variables `VITE_SUPABASE_*` de *Preview* apuntan a staging (Production y Development siguen en producción) y `dev.misdecimos.es` sirve la rama `develop`.
