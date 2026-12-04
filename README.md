@@ -124,6 +124,7 @@ La app de Android es una **Trusted Web Activity** (TWA) generada con [Bubblewrap
 - Proyecto Gradle en `android/`; la configuración está en `android/twa-manifest.json` (paquete `es.misdecimos.app`).
 - `public/.well-known/assetlinks.json` contiene la huella SHA-256 de la clave de firma. Si no coincide, la app muestra la barra de direcciones.
 - En Google Play la app la firma Google (firma de aplicaciones de Play) y nuestro keystore es la clave de subida: `assetlinks.json` incluye las huellas de ambas.
+- Páginas públicas que pide Google Play: `/privacidad` (política) y `/eliminar-cuenta` (eliminación de cuenta y datos).
 - La clave de firma (`*.keystore`) y su contraseña **no se versionan**. Sin ellas no se puede actualizar la app instalada ni publicarla en Google Play.
 
 Compilar (requiere JDK 17+, Android SDK con la plataforma 36 y build-tools 35):

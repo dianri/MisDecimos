@@ -5,16 +5,16 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-> Solo se mantienen aquí `[Unreleased]`, la versión actual y la anterior. Versiones antiguas: [1.22.0 – 1.22.1](docs/changelog/1.22.md) · [1.21.0 – 1.21.5](docs/changelog/1.21.md) · [1.20.x](docs/changelog/1.20.md) · [1.19.x](docs/changelog/1.19.md) · [1.18.0 – 1.18.6](docs/changelog/1.18.md) · [1.17.x](docs/changelog/1.17.md) · [1.16.x](docs/changelog/1.16.md) · [1.15.x](docs/changelog/1.15.md) · [1.13 – 1.14](docs/changelog/1.13-1.14.md) · [1.10 – 1.12.2](docs/changelog/1.10-1.12.md) · [1.1 – 1.9](docs/changelog/1.1-1.9.md) · [1.0.x](docs/changelog/1.0.x.md) · [0.x](docs/changelog/0.x.md).
+> Solo se mantienen aquí `[Unreleased]`, la versión actual y la anterior. Versiones antiguas: [1.22.0 – 1.22.2](docs/changelog/1.22.md) · [1.21.0 – 1.21.5](docs/changelog/1.21.md) · [1.20.x](docs/changelog/1.20.md) · [1.19.x](docs/changelog/1.19.md) · [1.18.0 – 1.18.6](docs/changelog/1.18.md) · [1.17.x](docs/changelog/1.17.md) · [1.16.x](docs/changelog/1.16.md) · [1.15.x](docs/changelog/1.15.md) · [1.13 – 1.14](docs/changelog/1.13-1.14.md) · [1.10 – 1.12.2](docs/changelog/1.10-1.12.md) · [1.1 – 1.9](docs/changelog/1.1-1.9.md) · [1.0.x](docs/changelog/1.0.x.md) · [0.x](docs/changelog/0.x.md).
 
 ## [Unreleased]
+
+## [1.24.0] - 2026-12-04
+
+### Added
+- **Eliminar la cuenta:** nueva página pública `/eliminar-cuenta` con los pasos, los datos que se borran, los que se conservan y los plazos, y en Perfil la opción «Eliminar mi cuenta», que prepara la solicitud por correo a privacidad@misdecimos.es (atendida en un máximo de 30 días). Requisito de Google Play.
 
 ## [1.23.0] - 2026-12-04
 
 ### Added
 - **Entrar con contraseña:** nuevo acceso con correo y contraseña en la pantalla de inicio, para cuentas a las que el administrador asigna contraseña (como la de los revisores de Google Play). Los usuarios normales siguen entrando con código por correo o con Google.
-
-## [1.22.2] - 2026-12-04
-
-### Fixed
-- **`assetlinks.json` sin caché:** el navegador ya no guarda una copia antigua durante una hora, así que un cambio de huellas (por ejemplo, al firmar Google Play la app) se aplica al momento y la app deja de abrirse con barra de direcciones.
