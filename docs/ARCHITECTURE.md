@@ -502,6 +502,11 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 
 
 
+## Acceso con contraseña para revisores (v1.23.0)
+
+- `LoginPage` (paso `password`) → `supabase.auth.signInWithPassword`. Validación pura en `src/lib/passwordLogin.ts` (correo normalizado, contraseña sin recortar, Términos aceptados) y error `invalid_credentials` traducido en `authErrorMessages.ts`.
+- El proveedor «Email» de Supabase Auth ya admite contraseña; solo la tienen las cuentas creadas en *Authentication → Users → Add user* (con *Auto Confirm*). Sin cambios en la base de datos: `handle_new_user` crea el perfil igual que con el código por correo.
+
 ## Acceso con Google (v1.17.0)
 
 - **Flujo:** `LoginPage` → `supabase.auth.signInWithOAuth({ provider: 'google' })` con `redirectTo` = misma ruta (`buildOAuthRedirectTo` en `src/lib/oauthHelper.ts`). Se mantiene el **flujo implícito** del cliente (`detectSessionInUrl: true`): con PKCE, el enlace del correo dejaría de funcionar si se abre en otro navegador (habitual con el navegador interno de Gmail).

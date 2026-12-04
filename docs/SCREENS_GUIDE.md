@@ -63,6 +63,9 @@ flowchart TD
    - Si se cancela o falla, la URL trae `error`/`error_description`: se muestra un mensaje en español en el recuadro rojo (*«Has cancelado el acceso con Google…»*, *«No se ha podido iniciar sesión con Google…»*) y se limpia la URL.
    - **Oculto en la app instalada en iPhone/iPad** (modo *standalone* de iOS): allí el acceso con Google se abriría en Safari y la sesión no volvería a la app. En Safari normal y en Android sí aparece.
    - Si el correo de Google ya tenía cuenta, Supabase vincula ambas identidades al mismo usuario. En **Perfil**, bajo el correo, se muestran los **Métodos de acceso** vinculados (*Código por correo · Google*).
+5 bis. **Entrar con contraseña (v1.23.0):**
+   - Enlace discreto subrayado **`Entrar con contraseña`** al final de la tarjeta. Abre un paso con **Correo electrónico**, **Contraseña**, la nota *«Solo para cuentas con contraseña asignada. Si no tienes una, entra con el código por correo.»*, el mismo *checkbox* de Términos, el botón dorado **`Entrar`** y **`Volver al acceso con código`**.
+   - Llama a `signInWithPassword`. Con datos erróneos muestra *«Correo o contraseña incorrectos.»*. No hay registro ni recuperación de contraseña: sirve para cuentas creadas por el administrador en Supabase (la de los revisores de Google Play).
 6. **Enlaces legales:** el pie de la tarjeta solo contiene los enlaces **`Privacidad`** y **`Términos`** a las páginas públicas `/privacidad` y `/terminos` (tarjeta con el estilo de la app, botón **`Volver a Mis Décimos`** y enlace cruzado entre ambas). Se muestran con o sin sesión iniciada; los Términos son exactamente los que se aceptan al entrar.
 7. **Versión:** la versión en ejecución se consulta en el `<VersionBadge />` fijo (ya no hay pie «Plataforma segura» en el acceso).
 
