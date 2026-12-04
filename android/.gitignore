@@ -1,0 +1,12 @@
+# Compilación local
+.gradle/
+build/
+app/build/
+local.properties
+dist-apk/
+*.apk
+*.aab
+*.idsig
+# Claves de firma: NUNCA en Git
+*.keystore
+*.jks

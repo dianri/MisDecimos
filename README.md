@@ -117,6 +117,28 @@ La aplicación está completamente optimizada para desplegarse en **Vercel** com
 
 ---
 
+## 🤖 App Android (APK)
+
+La app de Android es una **Trusted Web Activity** (TWA) generada con [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap). Abre `https://www.misdecimos.es` a pantalla completa con el motor de Chrome, así que cada despliegue en Vercel llega a la app sin publicar otro APK.
+
+- Proyecto Gradle en `android/`; la configuración está en `android/twa-manifest.json` (paquete `es.misdecimos.app`).
+- `public/.well-known/assetlinks.json` contiene la huella SHA-256 de la clave de firma. Si no coincide, la app muestra la barra de direcciones.
+- La clave de firma (`*.keystore`) y su contraseña **no se versionan**. Sin ellas no se puede actualizar la app instalada ni publicarla en Google Play.
+
+Compilar (requiere JDK 17+, Android SDK con la plataforma 36 y build-tools 35):
+
+```bash
+cd android
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew assembleRelease
+zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+apksigner sign --ks /ruta/misdecimos-release.keystore --ks-key-alias misdecimos --out MisDecimos.apk aligned.apk
+```
+
+Al cambiar `twa-manifest.json` (nombre, colores, iconos), regenerar el proyecto con `npx @bubblewrap/cli update` y subir `appVersionCode`.
+
+---
+
 ## 🚀 Scripts Disponibles
 
 ```bash
