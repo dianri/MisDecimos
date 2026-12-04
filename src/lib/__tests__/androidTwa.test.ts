@@ -50,6 +50,8 @@ test('vercel.json - sirve assetlinks.json como JSON', () => {
   const rule = config.headers.find((h) => h.source === '/.well-known/assetlinks.json')
   assert.ok(rule)
   assert.equal(rule.headers.find((h) => h.key === 'Content-Type')?.value, 'application/json')
+  // Sin caché: si cambian las huellas, Chrome debe ver la versión nueva al momento
+  assert.match(rule.headers.find((h) => h.key === 'Cache-Control')?.value ?? '', /max-age=0/)
 })
 
 test('la clave de firma de Android no se versiona', () => {
