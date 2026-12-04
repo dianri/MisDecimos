@@ -21,6 +21,7 @@ import { resetPushPromptDismissals } from '../hooks/usePushPermissionPrompt'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { useModalBackHandler } from '../hooks/useModalBackHandler'
 import { useTheme, type ThemeMode } from '../context/ThemeContext'
+import { HELP_PAGE_PATH } from '../lib/supportMessage'
 import { VersionBadge } from '../components/common/VersionBadge'
 import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
 import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
@@ -68,6 +69,7 @@ import {
   Fingerprint,
   Lock,
   UserX,
+  MessageCircleQuestion,
 } from 'lucide-react'
 import {
   ACCOUNT_DELETION_MAX_DAYS,
@@ -1205,6 +1207,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         )}
       </div>
+
+      {/* Ayuda, preguntas frecuentes y dudas o sugerencias (/ayuda) */}
+      <a
+        href={HELP_PAGE_PATH}
+        className="flex items-center gap-2.5 bg-white dark:bg-[#1D1D1F] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-90 transition"
+      >
+        <MessageCircleQuestion className="h-4 w-4 shrink-0 text-[#3A5245] dark:text-[#C5A880]" />
+        <span className="flex-1">Ayuda, dudas y sugerencias</span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40" />
+      </a>
 
       {/* Eliminar la cuenta (por solicitud a privacidad@; requisito de Google Play) */}
       <div className="bg-white dark:bg-[#1D1D1F] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">

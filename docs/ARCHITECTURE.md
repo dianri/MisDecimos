@@ -509,6 +509,13 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Ayuda y sugerencias: pantalla `/ayuda` y Edge Function `support-message` (v1.26.0)
+
+- `App.tsx` sirve `HelpPage` cuando `isHelpPagePath` (`src/lib/supportMessage.ts`) reconoce `/ayuda`, `/soporte` o `/contacto`, antes del login pero después de cargar la sesión: las preguntas frecuentes (`HELP_FAQ`) y el contacto son públicos; el formulario solo aparece con sesión. Perfil enlaza la pantalla con «Ayuda, dudas y sugerencias».
+- El formulario valida con `validateSupportMessage` (categoría de una lista cerrada, asunto 3-100 caracteres en una línea, mensaje 10-2000 con saltos de línea, saneado con `sanitizeText`) y llama a **`support-message`** con `invokeEdgeFunction` (JWT del usuario).
+- La función (`verify_jwt: true`): solo `POST`; CORS limitado como `tester-signup`; obtiene el usuario con `auth.getUser(token)` y nunca acepta identidad ni correo del cuerpo; campo trampa `website`; repite validación y saneado (el asunto sin saltos de línea evita inyección de cabeceras); máximo **3 mensajes por hora y 10 por día** por usuario (429); inserta con el cliente parametrizado de supabase-js en `public.support_messages`; envía con Resend a `SUPPORT_TO` (por defecto `soporte@misdecimos.es`, reenviado por Cloudflare Email Routing) con `reply_to` el correo de la cuenta y todo el contenido escapado con `escapeHtml`. No envía nada al usuario.
+- Tabla `public.support_messages` (`id`, `user_id` → `auth.users` `ON DELETE CASCADE`, `category`, `subject`, `message`, `app_version`, `user_agent`, `created_at`, con `CHECK` de longitudes y categorías): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`. Migración `20261204180000_support_messages`.
+
 ## Eliminación de cuenta por solicitud (v1.24.0)
 
 - `/eliminar-cuenta` es una página legal pública más (`getLegalPageFromPath` → `LegalPage`), servida antes de exigir sesión. Su contenido (`ACCOUNT_DELETION_SECTIONS`) y el enlace `buildAccountDeletionMailto` están en `src/lib/legalPages.ts`.

@@ -22,6 +22,7 @@ Este documento proporciona una guía detallada y exhaustiva sobre el funcionamie
 - **Contexto de Estado:** [`src/context/AuthContext.tsx`](../src/context/AuthContext.tsx)
 - **Librería de Backend:** Supabase Auth (`auth.signInWithOtp`, `auth.verifyOtp`, `auth.signInWithOAuth` con Google)
 - **Páginas legales públicas:** [`src/pages/LegalPage.tsx`](../src/pages/LegalPage.tsx) en `/privacidad` y `/terminos`
+- **Ayuda y sugerencias:** [`src/pages/HelpPage.tsx`](../src/pages/HelpPage.tsx) en `/ayuda` (alias `/soporte` y `/contacto`)
 - **Hazte tester:** [`src/pages/TesterSignupPage.tsx`](../src/pages/TesterSignupPage.tsx) en `/testers` (alias `/tester` y `/probar`)
 
 ```mermaid
@@ -75,6 +76,11 @@ flowchart TD
    - **«¿Aún no estás en la lista? Apúntate»:** correo de Google (aviso si no es Gmail), nombre opcional, casillas **Tengo un móvil Android** y aceptación de la Política de Privacidad, y botón **`Apuntarme como tester`**. Al enviarlo muestra «¡Enviado! Ya tengo tu correo…» con la recomendación de mirar el correo no deseado. Con el mismo correo se puede enviar hasta 3 veces; al cuarto intento aparece en rojo «Ya has enviado tu correo varias veces y no se mandarán más avisos con este correo. Espera mi respuesta y revisa también la carpeta de correo no deseado (spam).» y el formulario se conserva.
    - **«¿Tienes iPhone?»:** no hay app nativa; se usa la web y se puede instalar desde Safari en 4 pasos (abrir la web, **Compartir**, **«Añadir a pantalla de inicio»**, **«Añadir»**).
    - **Preguntas rápidas** y enlaces a Privacidad y Términos.
+6 ter. **Ayuda y sugerencias (v1.26.0):** desde **Perfil**, la fila **`Ayuda, dudas y sugerencias`** (encima de «Eliminar mi cuenta») abre `/ayuda`. De arriba abajo:
+   - Enlace **`Volver a Mis Décimos`** y cabecera «Ayuda y sugerencias».
+   - **Preguntas frecuentes:** acordeón (qué es la app, añadir décimos, compartir, comprobar premios, quién cobra, «Certificar», avisos, iPhone, privacidad y borrar la cuenta).
+   - **«Envíame tu duda o sugerencia»:** con sesión, píldoras de tipo (**Duda**, **Sugerencia**, **Algo no funciona**, **Otro**), **Asunto**, **Mensaje** con contador `0/2000` y botón **`Enviar`**. Al enviarlo: «¡Enviado! Gracias por escribirme…» y **`Enviar otro mensaje`**. Los errores (texto corto, demasiados envíos seguidos) aparecen en un recuadro ámbar. Sin sesión se muestra el botón **`Iniciar sesión`** y el correo de contacto.
+   - **Contacto:** `soporte@misdecimos.es` y `privacidad@misdecimos.es`, y enlaces a la app de Android (`/testers`), Privacidad, Términos y Eliminar cuenta.
 7. **Enlaces legales:** el pie de la tarjeta solo contiene los enlaces **`Privacidad`** y **`Términos`** a las páginas públicas `/privacidad` y `/terminos` (tarjeta con el estilo de la app, botón **`Volver a Mis Décimos`** y enlace cruzado entre ambas). Se muestran con o sin sesión iniciada; los Términos son exactamente los que se aceptan al entrar.
 8. **Versión:** la versión en ejecución se consulta en el `<VersionBadge />` fijo (ya no hay pie «Plataforma segura» en el acceso).
 
