@@ -1,8 +1,8 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.22.1` (Producción estable)  
+**Versión actual:** `1.22.2` (Producción estable)  
 **Última actualización:** 2026-12-04  
-**Rama de producción:** `main` (tag `v1.22.1`)  
+**Rama de producción:** `main` (tag `v1.22.2`)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru` (producción) · `lpwhggayqccsmszijmqj` (pre-producción, preparado)  
 **Dominio de producción:** `https://www.misdecimos.es`
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**`assetlinks.json` sin caché (v1.22.2):**
+- La app de Play (firmada con `77:CA…`, comprobado en el APK universal de Play y en el móvil) seguía con barra: Chrome tenía en caché el `assetlinks.json` anterior (solo con `7B:3D…`) por el `max-age=3600`. Ahora se sirve con `max-age=0, must-revalidate`.
 
 **App Android en Google Play (v1.22.1):**
 - La app `es.misdecimos.app` está en la prueba interna de Google Play con la firma de aplicaciones de Play: Google vuelve a firmarla con su propia clave y nuestro keystore pasa a ser la clave de subida. `assetlinks.json` incluye las tres huellas SHA-256 de firma de Google (clásica, poscuántica y anterior) además de la nuestra (APK instalado a mano).
