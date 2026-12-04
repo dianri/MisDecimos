@@ -234,5 +234,6 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 ## 12. Métodos de Acceso y Textos Legales
 
 - **Métodos de acceso:** código de 6 dígitos por correo y **Continuar con Google**. Ambos exigen aceptar los Términos y Condiciones vigentes. Una misma persona con el mismo correo es un único usuario aunque use los dos métodos. El bloqueo con huella o código de 4 dígitos es una protección local adicional, no un método de acceso.
+- **Acceso con contraseña (v1.23.0):** solo para cuentas a las que el administrador asigna contraseña en Supabase (p. ej. la cuenta de revisión de Google Play). La app no permite crear ni cambiar contraseñas, así que los usuarios normales siguen entrando con código o con Google. Exige aceptar los Términos igual que los otros métodos.
 - **Google en la app instalada de iPhone:** no se ofrece (la sesión se quedaría en Safari); se usa el código por correo.
 - **Textos legales públicos:** `/privacidad` (Política de Privacidad, contacto `privacidad@misdecimos.es`) y `/terminos` (los mismos Términos que se aceptan al entrar).

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { translateAuthError } from '../lib/authErrorMessages'
-import { Mail, ArrowRight, Loader2, RefreshCw, AlertCircle, Download } from 'lucide-react'
+import { Mail, ArrowRight, Loader2, RefreshCw, AlertCircle, Download, Lock } from 'lucide-react'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { detectPwaPlatform } from '../hooks/usePwaInstallPrompt'
 import {
@@ -27,6 +27,7 @@ import {
   stripOAuthErrorParams,
 } from '../lib/oauthHelper'
 import { LEGAL_PATHS } from '../lib/legalPages'
+import { validatePasswordLogin } from '../lib/passwordLogin'
 
 /** Logotipo oficial multicolor de Google («G»). */
 const GoogleLogo: React.FC = () => (
@@ -51,8 +52,9 @@ const GoogleLogo: React.FC = () => (
 )
 
 export const LoginPage: React.FC = () => {
-  const [step, setStep] = useState<'email' | 'otp'>('email')
+  const [step, setStep] = useState<'email' | 'otp' | 'password'>('email')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [isLoading, setIsLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -119,6 +121,33 @@ export const LoginPage: React.FC = () => {
       console.error('Error al iniciar sesión con Google:', err)
       setErrorMsg('No se ha podido abrir el acceso con Google. Inténtalo de nuevo o entra con el código por correo.')
       setIsGoogleLoading(false)
+    }
+  }
+
+  // Manejador: acceso con correo y contraseña (solo cuentas creadas por el administrador,
+  // p. ej. la de los revisores de Google Play; la app no permite crear contraseñas)
+  const handlePasswordSignIn = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    setErrorMsg(null)
+    setSuccessMsg(null)
+    const result = validatePasswordLogin({ email, password, acceptedTerms })
+    if (!result.ok) {
+      setErrorMsg(result.error)
+      return
+    }
+    try {
+      setIsLoading(true)
+      const { error } = await supabase.auth.signInWithPassword({
+        email: result.email,
+        password: result.password,
+      })
+      if (error) throw error
+      setPassword('')
+    } catch (err: unknown) {
+      console.error('Error al iniciar sesión con contraseña:', err)
+      setErrorMsg(translateAuthError(err, 'No se ha podido iniciar sesión. Inténtalo de nuevo.'))
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -317,6 +346,43 @@ export const LoginPage: React.FC = () => {
     }
   }
 
+
+  // Casilla de Términos, común al acceso con código y al acceso con contraseña
+  const termsCheckbox = (
+    <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-left text-xs text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 cursor-pointer select-none">
+      <input
+        type="checkbox"
+        checked={acceptedTerms}
+        onChange={(e) => {
+          const checked = e.target.checked
+          setAcceptedTerms(checked)
+          if (checked) {
+            setErrorMsg(null)
+            saveLocalAcceptedTermsVersion(CURRENT_TERMS_VERSION)
+          } else if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem(TERMS_ACCEPTED_STORAGE_KEY)
+          }
+        }}
+        className="mt-0.5 h-4 w-4 rounded border-black/20 accent-[#3A5245] shrink-0 cursor-pointer"
+      />
+      <span className="leading-relaxed">
+        He leído y acepto los{' '}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setIsTermsModalOpen(true)
+          }}
+          className="underline font-semibold text-[#3A5245] dark:text-[#C5A880] hover:opacity-80 cursor-pointer"
+        >
+          Términos y Condiciones de uso
+        </button>
+        .
+      </span>
+    </label>
+  )
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] flex flex-col items-center justify-center p-4 transition-colors">
       <div className="w-full max-w-md bg-white dark:bg-[#1D1D1F] rounded-[22px] shadow-xl shadow-black/5 dark:shadow-black/40 border border-black/[0.06] dark:border-white/[0.08] p-8 space-y-6">
@@ -381,38 +447,7 @@ export const LoginPage: React.FC = () => {
               </p>
             </div>
 
-            <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-left text-xs text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => {
-                  const checked = e.target.checked
-                  setAcceptedTerms(checked)
-                  if (checked) {
-                    setErrorMsg(null)
-                    saveLocalAcceptedTermsVersion(CURRENT_TERMS_VERSION)
-                  } else if (typeof localStorage !== 'undefined') {
-                    localStorage.removeItem(TERMS_ACCEPTED_STORAGE_KEY)
-                  }
-                }}
-                className="mt-0.5 h-4 w-4 rounded border-black/20 accent-[#3A5245] shrink-0 cursor-pointer"
-              />
-              <span className="leading-relaxed">
-                He leído y acepto los{' '}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setIsTermsModalOpen(true)
-                  }}
-                  className="underline font-semibold text-[#3A5245] dark:text-[#C5A880] hover:opacity-80 cursor-pointer"
-                >
-                  Términos y Condiciones de uso
-                </button>
-                .
-              </span>
-            </label>
+            {termsCheckbox}
 
             <button
               type="submit"
@@ -462,6 +497,103 @@ export const LoginPage: React.FC = () => {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setStep('password')
+                setErrorMsg(null)
+                setSuccessMsg(null)
+              }}
+              className="w-full pt-1 text-[11px] font-medium text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 hover:text-[#3A5245] dark:hover:text-[#C5A880] underline transition cursor-pointer"
+            >
+              Entrar con contraseña
+            </button>
+          </form>
+        ) : step === 'password' ? (
+          /* Acceso con contraseña (cuentas creadas por el administrador) */
+          <form onSubmit={handlePasswordSignIn} className="space-y-4">
+            <div className="space-y-1.5 text-left">
+              <label
+                htmlFor="password-email"
+                className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                Correo electrónico
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40">
+                  <Mail className="h-4 w-4" />
+                </div>
+                <input
+                  id="password-email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  placeholder="tu@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#000000] text-sm text-[#1D1D1F] dark:text-[#F5F5F7] placeholder-[#1D1D1F]/40 dark:placeholder-[#F5F5F7]/40 focus:outline-none focus:ring-2 focus:ring-[#C5A880]/60 focus:border-[#C5A880] transition"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-left">
+              <label
+                htmlFor="password"
+                className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                Contraseña
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40">
+                  <Lock className="h-4 w-4" />
+                </div>
+                <input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#000000] text-sm text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/60 focus:border-[#C5A880] transition"
+                />
+              </div>
+              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 pt-0.5">
+                Solo para cuentas con contraseña asignada. Si no tienes una, entra con el código por correo.
+              </p>
+            </div>
+
+            {termsCheckbox}
+
+            <button
+              type="submit"
+              disabled={isLoading || !email.trim() || !password}
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Entrando...</span>
+                </>
+              ) : (
+                <>
+                  <span>Entrar</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStep('email')
+                setPassword('')
+                setErrorMsg(null)
+              }}
+              className="w-full text-xs font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#C5A880] transition cursor-pointer"
+            >
+              Volver al acceso con código
+            </button>
           </form>
         ) : (
           /* Paso 2: Código OTP de 6 dígitos */
