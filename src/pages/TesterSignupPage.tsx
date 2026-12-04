@@ -232,8 +232,9 @@ export const TesterSignupPage: React.FC = () => {
             <div className="flex gap-3 items-start p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/40">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" />
               <p className="text-[13px] leading-relaxed text-emerald-900 dark:text-emerald-200">
-                <strong>¡Gracias!</strong> Ya tengo tu correo. Cuando te haya añadido a la lista, sigue los pasos de{' '}
-                <a href="#instalar" className="underline font-semibold">«Instálala así»</a>.
+                <strong>¡Enviado!</strong> Ya tengo tu correo. Cuando te haya añadido a la lista, sigue los pasos de{' '}
+                <a href="#instalar" className="underline font-semibold">«Instálala así»</a>. Si tardo en responder, mira
+                también en la carpeta de correo no deseado.
               </p>
             </div>
           ) : (
