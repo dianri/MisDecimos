@@ -363,26 +363,32 @@ export type Database = {
       }
       tester_signups: {
         Row: {
+          attempts: number
           created_at: string
           email: string
           id: string
           ip_hash: string | null
+          last_attempt_at: string
           name: string | null
           user_agent: string | null
         }
         Insert: {
+          attempts?: number
           created_at?: string
           email: string
           id?: string
           ip_hash?: string | null
+          last_attempt_at?: string
           name?: string | null
           user_agent?: string | null
         }
         Update: {
+          attempts?: number
           created_at?: string
           email?: string
           id?: string
           ip_hash?: string | null
+          last_attempt_at?: string
           name?: string | null
           user_agent?: string | null
         }
@@ -838,6 +844,7 @@ export type Database = {
       }
     }
     Functions: {
+      bump_tester_signup: { Args: { p_email: string }; Returns: number }
       _audit_actor_name: { Args: { p_user_id: string }; Returns: string }
       accept_pending_invite: {
         Args: { p_code_or_token: string; p_confirm?: boolean }

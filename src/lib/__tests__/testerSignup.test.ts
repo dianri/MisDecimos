@@ -57,3 +57,15 @@ test('el aviso de nuevo tester incluye un mensaje listo para enviarle', () => {
   assert.match(src, /mailto:\$\{encodeURIComponent\(email\)\}/)
   assert.match(src, /Responder con este mensaje/)
 })
+
+test('tester-signup admite hasta 3 avisos por correo y después responde 409', () => {
+  const src = readFileSync('supabase/functions/tester-signup/index.ts', 'utf8')
+  assert.match(src, /rpc\('bump_tester_signup'/)
+  assert.match(src, /MAX_NOTICES_MESSAGE \}, 409/)
+  assert.match(src, /correo no deseado/)
+  assert.match(src, /2\.º aviso/)
+  const sql = readFileSync('supabase/migrations/20261204170000_tester_signup_attempts.sql', 'utf8')
+  assert.match(sql, /attempts < 3/)
+  assert.match(sql, /REVOKE EXECUTE ON FUNCTION public\.bump_tester_signup\(text\) FROM PUBLIC, anon, authenticated/)
+  assert.match(sql, /-- ROLLBACK:/)
+})
