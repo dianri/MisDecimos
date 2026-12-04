@@ -22,6 +22,7 @@ Este documento proporciona una guía detallada y exhaustiva sobre el funcionamie
 - **Contexto de Estado:** [`src/context/AuthContext.tsx`](../src/context/AuthContext.tsx)
 - **Librería de Backend:** Supabase Auth (`auth.signInWithOtp`, `auth.verifyOtp`, `auth.signInWithOAuth` con Google)
 - **Páginas legales públicas:** [`src/pages/LegalPage.tsx`](../src/pages/LegalPage.tsx) en `/privacidad` y `/terminos`
+- **Hazte tester:** [`src/pages/TesterSignupPage.tsx`](../src/pages/TesterSignupPage.tsx) en `/testers` (alias `/tester` y `/probar`)
 
 ```mermaid
 flowchart TD
@@ -67,6 +68,13 @@ flowchart TD
    - Enlace discreto subrayado **`Entrar con contraseña`** al final de la tarjeta. Abre un paso con **Correo electrónico**, **Contraseña**, la nota *«Solo para cuentas con contraseña asignada. Si no tienes una, entra con el código por correo.»*, el mismo *checkbox* de Términos, el botón dorado **`Entrar`** y **`Volver al acceso con código`**.
    - Llama a `signInWithPassword`. Con datos erróneos muestra *«Correo o contraseña incorrectos.»*. No hay registro ni recuperación de contraseña: sirve para cuentas creadas por el administrador en Supabase (la de los revisores de Google Play).
 6. **Eliminar la cuenta (v1.24.0):** la página pública `/eliminar-cuenta` (mismo diseño que Privacidad y Términos, icono `UserX`) explica cómo solicitarlo, qué datos se eliminan, cuáles se conservan y durante cuánto tiempo, y cómo borrar solo algunos datos. Desde **Perfil**, el bloque **`Eliminar mi cuenta`** (texto rojo, se despliega al tocarlo) resume el plazo de 30 días, enlaza **`Ver qué se borra y qué se conserva`** y el botón rojo **`Solicitar la eliminación`** abre un correo ya redactado a `privacidad@misdecimos.es`.
+6 bis. **Hazte tester (v1.25.0):** página pública `/testers`, sin sesión, para pasar a quien quiera probar la app Android. De arriba abajo:
+   - Cabecera con el logo, qué es la app y tres accesos rápidos: **`Ya me has añadido: instalar`**, **`Quiero apuntarme`** y **`Tengo iPhone`**.
+   - **«¿Ya te he añadido como tester? Instálala así»:** 4 pasos numerados. 1) botón **`Unirme a la prueba`** (enlace de pruebas de Google Play) y captura de «Become a tester»; 2) captura de «You are a tester»; 3) botón **`Instalar desde Google Play`** y captura de «Mis Décimos (acceso anticipado)»; 4) no desinstalarla en 14 días. Aviso ámbar: si el paso 1 da error, el correo aún no está en la lista.
+   - **«¿Para qué sirve Mis Décimos?»:** 4 ventajas con iconos y dos capturas de la app con datos de ejemplo.
+   - **«¿Aún no estás en la lista? Apúntate»:** correo de Google (aviso si no es Gmail), nombre opcional, casillas **Tengo un móvil Android** y aceptación de la Política de Privacidad, y botón **`Apuntarme como tester`**. Al enviarlo muestra «¡Gracias! Ya tengo tu correo…».
+   - **«¿Tienes iPhone?»:** no hay app nativa; se usa la web y se puede instalar desde Safari en 4 pasos (abrir la web, **Compartir**, **«Añadir a pantalla de inicio»**, **«Añadir»**).
+   - **Preguntas rápidas** y enlaces a Privacidad y Términos.
 7. **Enlaces legales:** el pie de la tarjeta solo contiene los enlaces **`Privacidad`** y **`Términos`** a las páginas públicas `/privacidad` y `/terminos` (tarjeta con el estilo de la app, botón **`Volver a Mis Décimos`** y enlace cruzado entre ambas). Se muestran con o sin sesión iniciada; los Términos son exactamente los que se aceptan al entrar.
 8. **Versión:** la versión en ejecución se consulta en el `<VersionBadge />` fijo (ya no hay pie «Plataforma segura» en el acceso).
 

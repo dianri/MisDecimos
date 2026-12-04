@@ -3,7 +3,9 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { LoginPage } from './pages/LoginPage'
 import { LegalPage } from './pages/LegalPage'
+import { TesterSignupPage } from './pages/TesterSignupPage'
 import { getLegalPageFromPath } from './lib/legalPages'
+import { isTesterPagePath } from './lib/testerSignup'
 import { AppShell } from './components/layout/AppShell'
 import { BiometricLockScreen } from './components/auth/BiometricLockScreen'
 import { registerVisibilitySessionRefresh } from './lib/sessionManager'
@@ -97,6 +99,11 @@ const AppContent: React.FC = () => {
   const legalPage = typeof window !== 'undefined' ? getLegalPageFromPath(window.location.pathname) : null
   if (legalPage) {
     return <LegalPage kind={legalPage} />
+  }
+
+  // Página pública /testers (programa de testers de Android e instalación en iPhone)
+  if (typeof window !== 'undefined' && isTesterPagePath(window.location.pathname)) {
+    return <TesterSignupPage />
   }
 
   if (isLoading) {
