@@ -23,6 +23,7 @@
 | :--- | :--- | :--- |
 | **Login y OTP** | [`src/pages/LoginPage.tsx`](./src/pages/LoginPage.tsx) · [`src/context/AuthContext.tsx`](./src/context/AuthContext.tsx) · [`src/lib/oauthHelper.ts`](./src/lib/oauthHelper.ts) | Autenticación OTP por email (reintento `email`/`signup`), **Continuar con Google** (Supabase OAuth, oculto en la app instalada de iPhone) y gestión de tokens. |
 | **Páginas legales** | [`src/pages/LegalPage.tsx`](./src/pages/LegalPage.tsx) · [`src/lib/legalPages.ts`](./src/lib/legalPages.ts) | Páginas públicas `/privacidad` y `/terminos` (con y sin sesión). |
+| **Hazte tester** | [`src/pages/TesterSignupPage.tsx`](./src/pages/TesterSignupPage.tsx) · [`src/lib/testerSignup.ts`](./src/lib/testerSignup.ts) | Página pública `/testers`: cómo instalar la app de prueba de Google Play, cómo usarla en iPhone y formulario para apuntarse como tester. |
 | **Shell y Navegación** | [`src/components/layout/AppShell.tsx`](./src/components/layout/AppShell.tsx) | Cabecera unificada con logotipo **4 MILLS**, BottomNav de 3 pestañas (`Décimos`, `Premios`, `Alertas`) y campana de alertas con punto de prioridad. |
 | **Anti-Caché PWA** | [`src/components/common/VersionBadge.tsx`](./src/components/common/VersionBadge.tsx) | Badge visual dinámico, diagnóstico y purga de caché/SW en 1 clic. |
 | **Dashboard (Décimos)** | [`src/pages/TicketsPage.tsx`](./src/pages/TicketsPage.tsx) | Listado unificado de **Décimos** y **Participaciones** activas con gestos swipe y botón flotante `Añadir`. |
@@ -46,7 +47,7 @@
 | **Perfil y Ajustes** | [`src/pages/ProfilePage.tsx`](./src/pages/ProfilePage.tsx) | Edición de perfil, avatar WebP, interruptor Push y test de notificación. |
 | **Servicio Web Push** | [`src/services/push/pushSubscription.ts`](./src/services/push/pushSubscription.ts) · [`public/push-sw.js`](./public/push-sw.js) | Suscripción VAPID y manejador de notificaciones del Service Worker. |
 | **Instalador PWA** | [`src/components/pwa/PwaInstallBanner.tsx`](./src/components/pwa/PwaInstallBanner.tsx) | Prompt nativo en Android y tutorial guiado en iOS Safari. |
-| **Edge Functions y Motor** | [`supabase/functions/autofirma-relay/`](./supabase/functions/autofirma-relay/index.ts) · [`supabase/functions/verify-signature/`](./supabase/functions/verify-signature/index.ts) · [`supabase/functions/check-prizes/`](./supabase/functions/check-prizes/) · [`send-push/`](./supabase/functions/send-push/index.ts) · [`src/lib/historicalDraws.ts`](./src/lib/historicalDraws.ts) | Relay AutoFirma efímero, verificación en servidor de las firmas con certificado digital, comprobación oficial con motor histórico 2020-2025 y Web Push asíncrono. |
+| **Edge Functions y Motor** | [`supabase/functions/autofirma-relay/`](./supabase/functions/autofirma-relay/index.ts) · [`supabase/functions/verify-signature/`](./supabase/functions/verify-signature/index.ts) · [`supabase/functions/check-prizes/`](./supabase/functions/check-prizes/) · [`send-push/`](./supabase/functions/send-push/index.ts) · [`tester-signup/`](./supabase/functions/tester-signup/index.ts) · [`src/lib/historicalDraws.ts`](./src/lib/historicalDraws.ts) | Relay AutoFirma efímero, verificación en servidor de las firmas con certificado digital, comprobación oficial con motor histórico 2020-2025 Web Push asíncrono y avisos de nuevos testers. |
 | **Migraciones SQL** | [`supabase/migrations/`](./supabase/migrations/) | Migraciones PostgreSQL (tablas, RLS, triggers y RPCs transaccionales). |
 
 ---
@@ -125,6 +126,7 @@ La app de Android es una **Trusted Web Activity** (TWA) generada con [Bubblewrap
 - `public/.well-known/assetlinks.json` contiene la huella SHA-256 de la clave de firma. Si no coincide, la app muestra la barra de direcciones.
 - En Google Play la app la firma Google (firma de aplicaciones de Play) y nuestro keystore es la clave de subida: `assetlinks.json` incluye las huellas de ambas.
 - Páginas públicas que pide Google Play: `/privacidad` (política) y `/eliminar-cuenta` (eliminación de cuenta y datos).
+- `/testers`: página para pasar a quien quiera probar la app (pasos para unirse a la prueba cerrada e instalarla, instalación en iPhone desde la web y formulario para apuntarse). El formulario llama a la Edge Function `tester-signup`, que guarda el correo en `tester_signups` y avisa por correo con Resend. Secretos en Supabase: `RESEND_API_KEY` (obligatorio), `TESTER_SIGNUP_TO` (destino, por defecto `testers@misdecimos.es`) y opcionalmente `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`. Se despliega con `verify_jwt` desactivado.
 - La clave de firma (`*.keystore`) y su contraseña **no se versionan**. Sin ellas no se puede actualizar la app instalada ni publicarla en Google Play.
 
 Compilar (requiere JDK 17+, Android SDK con la plataforma 36 y build-tools 35):

@@ -41,7 +41,7 @@ export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
   {
     id: 'datos',
     title: '2. Qué datos tratamos',
-    body: 'Datos de cuenta: correo electrónico y, si entras con Google, el nombre, el correo y la foto de perfil que Google comparte con tu autorización. Datos que tú añades: nombre visible, foto de perfil, décimos (número, sorteo, fotografía del anverso), participaciones, notas privadas y, si decides firmar, la firma manuscrita, el DNI/NIE o los datos del certificado digital. Datos técnicos: registros de actividad necesarios para la trazabilidad de las participaciones y, si activas las notificaciones, el identificador de suscripción de tu dispositivo.',
+    body: 'Datos de cuenta: correo electrónico y, si entras con Google, el nombre, el correo y la foto de perfil que Google comparte con tu autorización. Datos que tú añades: nombre visible, foto de perfil, décimos (número, sorteo, fotografía del anverso), participaciones, notas privadas y, si decides firmar, la firma manuscrita, el DNI/NIE o los datos del certificado digital. Datos técnicos: registros de actividad necesarios para la trazabilidad de las participaciones y, si activas las notificaciones, el identificador de suscripción de tu dispositivo. Si te apuntas como tester de la app Android en https://www.misdecimos.es/testers, guardamos el correo y el nombre que indiques solo para invitarte a la prueba de Google Play; puedes pedir que los borremos en cualquier momento.',
   },
   {
     id: 'finalidades',
