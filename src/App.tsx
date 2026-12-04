@@ -4,8 +4,10 @@ import { ThemeProvider } from './context/ThemeContext'
 import { LoginPage } from './pages/LoginPage'
 import { LegalPage } from './pages/LegalPage'
 import { TesterSignupPage } from './pages/TesterSignupPage'
+import { HelpPage } from './pages/HelpPage'
 import { getLegalPageFromPath } from './lib/legalPages'
 import { isTesterPagePath } from './lib/testerSignup'
+import { isHelpPagePath } from './lib/supportMessage'
 import { AppShell } from './components/layout/AppShell'
 import { BiometricLockScreen } from './components/auth/BiometricLockScreen'
 import { registerVisibilitySessionRefresh } from './lib/sessionManager'
@@ -104,6 +106,12 @@ const AppContent: React.FC = () => {
   // Página pública /testers (programa de testers de Android e instalación en iPhone)
   if (typeof window !== 'undefined' && isTesterPagePath(window.location.pathname)) {
     return <TesterSignupPage />
+  }
+
+  // Ayuda, preguntas frecuentes y contacto (/ayuda): pública; el formulario requiere sesión
+  if (typeof window !== 'undefined' && isHelpPagePath(window.location.pathname)) {
+    if (isLoading) return null
+    return <HelpPage />
   }
 
   if (isLoading) {

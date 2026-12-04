@@ -361,6 +361,39 @@ export type Database = {
         }
         Relationships: []
       }
+      support_messages: {
+        Row: {
+          app_version: string | null
+          category: string
+          created_at: string
+          id: string
+          message: string
+          subject: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          category: string
+          created_at?: string
+          id?: string
+          message: string
+          subject: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          message?: string
+          subject?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       tester_signups: {
         Row: {
           attempts: number
