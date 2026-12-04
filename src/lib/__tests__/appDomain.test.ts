@@ -68,3 +68,20 @@ test('vercel.json - envía cabeceras de seguridad en todas las rutas', () => {
   assert.equal(keys.get('Referrer-Policy'), 'strict-origin-when-cross-origin')
   assert.match(keys.get('Permissions-Policy') ?? '', /camera=\(self\)/)
 })
+
+test('vercel.json - la CSP permite el Supabase de producción y el de pre-producción (staging)', () => {
+  const config = JSON.parse(readFileSync(resolve(ROOT_DIR, 'vercel.json'), 'utf8')) as {
+    headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
+  }
+  const csp =
+    config.headers
+      .flatMap((h) => h.headers)
+      .find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
+  const directive = (name: string) =>
+    csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? ''
+  for (const ref of ['xmdghpyfrblmtjtevtru', 'lpwhggayqccsmszijmqj']) {
+    assert.ok(directive('connect-src').includes(`https://${ref}.supabase.co`), `connect-src https ${ref}`)
+    assert.ok(directive('connect-src').includes(`wss://${ref}.supabase.co`), `connect-src wss ${ref}`)
+    assert.ok(directive('img-src').includes(`https://${ref}.supabase.co`), `img-src ${ref}`)
+  }
+})

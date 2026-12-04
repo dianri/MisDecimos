@@ -103,6 +103,20 @@ La aplicación está completamente optimizada para desplegarse en **Vercel** com
 
 ---
 
+## 🧪 Entornos (producción y pre-producción)
+
+| Entorno | Web | Supabase | Uso |
+|---|---|---|---|
+| Producción | `https://www.misdecimos.es` (rama `main`) | `xmdghpyfrblmtjtevtru` | Usuarios reales |
+| Pre-producción (staging) | `https://dev.misdecimos.es` (rama `develop`) y previews de Vercel | `lpwhggayqccsmszijmqj` | Preparado; aún no forma parte del flujo |
+
+- En Vercel, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` tienen un valor para *Preview* (staging) y otro para *Production* y *Development* (producción).
+- Staging tiene el mismo esquema (mismas migraciones) y las mismas Edge Functions. La URL y la clave anon de cada proyecto se leen de Supabase Vault (`app_project_url`, `app_anon_key`); si no existen se usan las de producción.
+- Para que el push funcione en staging hay que crear allí los secretos `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`, y en Auth la *Site URL* y las *Redirect URLs* de `dev.misdecimos.es`.
+- El proyecto de staging es del plan gratuito: se pausa tras 7 días sin actividad (se reactiva desde el panel de Supabase).
+
+---
+
 ## 🚀 Scripts Disponibles
 
 ```bash

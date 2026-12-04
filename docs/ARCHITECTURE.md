@@ -510,3 +510,17 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - **iOS instalado:** `shouldShowGoogleSignIn` oculta el botón en modo *standalone* de iPhone/iPad.
 - **Páginas legales:** `App.tsx` muestra `LegalPage` para `/privacidad` y `/terminos` antes de comprobar la sesión (`getLegalPageFromPath`).
 - **Configuración externa:** cliente OAuth web en Google Cloud (redirect URI `https://xmdghpyfrblmtjtevtru.supabase.co/auth/v1/callback`) y proveedor Google activo en Supabase Auth.
+
+---
+
+## Entornos: producción y pre-producción (v1.21.4)
+
+- **Producción:** Supabase `xmdghpyfrblmtjtevtru`, web `https://www.misdecimos.es` (rama `main`).
+- **Pre-producción (staging):** Supabase `lpwhggayqccsmszijmqj`, web `https://dev.misdecimos.es` (rama `develop`, dominio asignado en Vercel) y todas las previews. Las variables `VITE_SUPABASE_*` de *Preview* en Vercel apuntan a staging.
+- **Paridad:** las mismas migraciones (registradas con el mismo nombre) y las mismas Edge Functions en ambos proyectos. El código no depende del proyecto:
+  - Cliente: `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; los enlaces de invitación usan `window.location.origin`.
+  - Base de datos: `public.app_project_url()` y `public.app_anon_key()` (`SECURITY DEFINER`) leen los secretos de Vault `app_project_url` y `app_anon_key`, con los valores de producción por defecto. Las usan `trigger_send_push_notification` (URL de `send-push`) y `guard_client_profile_write` (prefijo de los avatares). `app_anon_key()` solo la ejecuta `service_role`.
+  - Edge Functions: usan las variables `SUPABASE_*` que inyecta cada proyecto; `send-push` necesita además sus secretos VAPID en cada proyecto.
+  - CSP (`vercel.json`): `connect-src` e `img-src` admiten los dos proyectos.
+- **Flujo futuro (cuando se active):** probar en previews / `dev.misdecimos.es` contra staging aplicando allí primero las migraciones; al publicar en `main`, aplicar las mismas migraciones en producción. Hoy el flujo sigue siendo el de `AGENTS.md` (migraciones directamente en producción); toda migración nueva se aplica también en staging para mantener la paridad.
+
