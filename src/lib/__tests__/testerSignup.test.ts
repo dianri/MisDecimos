@@ -48,3 +48,12 @@ test('la Edge Function tester-signup no envía correo al visitante y limita por 
   assert.match(src, /MAX_PER_IP_PER_HOUR/)
   assert.match(src, /payload\.website/)
 })
+
+test('el aviso de nuevo tester incluye un mensaje listo para enviarle', () => {
+  const src = readFileSync('supabase/functions/tester-signup/index.ts', 'utf8')
+  assert.match(src, /function buildTesterReadyMessage/)
+  assert.match(src, /https:\/\/www\.misdecimos\.es\/testers/)
+  assert.match(src, /14 días/)
+  assert.match(src, /mailto:\$\{encodeURIComponent\(email\)\}/)
+  assert.match(src, /Responder con este mensaje/)
+})
