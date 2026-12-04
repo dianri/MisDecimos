@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, FileText, ShieldCheck, UserX } from 'lucide-react'
 import {
   LEGAL_CONTACT_EMAIL,
   LEGAL_LAST_UPDATED,
@@ -12,12 +12,12 @@ interface LegalPageProps {
   kind: LegalPageKind
 }
 
-/** Páginas públicas /privacidad y /terminos, con el estilo visual de la app. */
+/** Páginas públicas /privacidad, /terminos y /eliminar-cuenta, con el estilo visual de la app. */
 export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
   const content = getLegalPageContent(kind)
   const other: LegalPageKind = kind === 'privacidad' ? 'terminos' : 'privacidad'
   const otherLabel = other === 'privacidad' ? 'Política de Privacidad' : 'Términos y Condiciones'
-  const Icon = kind === 'privacidad' ? ShieldCheck : FileText
+  const Icon = kind === 'privacidad' ? ShieldCheck : kind === 'terminos' ? FileText : UserX
 
   useEffect(() => {
     const previous = document.title

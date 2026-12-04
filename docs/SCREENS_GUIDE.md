@@ -66,8 +66,9 @@ flowchart TD
 5 bis. **Entrar con contraseña (v1.23.0):**
    - Enlace discreto subrayado **`Entrar con contraseña`** al final de la tarjeta. Abre un paso con **Correo electrónico**, **Contraseña**, la nota *«Solo para cuentas con contraseña asignada. Si no tienes una, entra con el código por correo.»*, el mismo *checkbox* de Términos, el botón dorado **`Entrar`** y **`Volver al acceso con código`**.
    - Llama a `signInWithPassword`. Con datos erróneos muestra *«Correo o contraseña incorrectos.»*. No hay registro ni recuperación de contraseña: sirve para cuentas creadas por el administrador en Supabase (la de los revisores de Google Play).
-6. **Enlaces legales:** el pie de la tarjeta solo contiene los enlaces **`Privacidad`** y **`Términos`** a las páginas públicas `/privacidad` y `/terminos` (tarjeta con el estilo de la app, botón **`Volver a Mis Décimos`** y enlace cruzado entre ambas). Se muestran con o sin sesión iniciada; los Términos son exactamente los que se aceptan al entrar.
-7. **Versión:** la versión en ejecución se consulta en el `<VersionBadge />` fijo (ya no hay pie «Plataforma segura» en el acceso).
+6. **Eliminar la cuenta (v1.24.0):** la página pública `/eliminar-cuenta` (mismo diseño que Privacidad y Términos, icono `UserX`) explica cómo solicitarlo, qué datos se eliminan, cuáles se conservan y durante cuánto tiempo, y cómo borrar solo algunos datos. Desde **Perfil**, el bloque **`Eliminar mi cuenta`** (texto rojo, se despliega al tocarlo) resume el plazo de 30 días, enlaza **`Ver qué se borra y qué se conserva`** y el botón rojo **`Solicitar la eliminación`** abre un correo ya redactado a `privacidad@misdecimos.es`.
+7. **Enlaces legales:** el pie de la tarjeta solo contiene los enlaces **`Privacidad`** y **`Términos`** a las páginas públicas `/privacidad` y `/terminos` (tarjeta con el estilo de la app, botón **`Volver a Mis Décimos`** y enlace cruzado entre ambas). Se muestran con o sin sesión iniciada; los Términos son exactamente los que se aceptan al entrar.
+8. **Versión:** la versión en ejecución se consulta en el `<VersionBadge />` fijo (ya no hay pie «Plataforma segura» en el acceso).
 
 ---
 

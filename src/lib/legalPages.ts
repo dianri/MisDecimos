@@ -1,5 +1,5 @@
 /**
- * Páginas legales públicas: /privacidad y /terminos (accesibles con y sin sesión).
+ * Páginas legales públicas: /privacidad, /terminos y /eliminar-cuenta (accesibles con y sin sesión).
  * Los términos reutilizan el mismo texto que se acepta al entrar (termsAndConditions.ts).
  */
 import {
@@ -9,15 +9,16 @@ import {
   type TermsSection,
 } from './termsAndConditions.ts'
 
-export type LegalPageKind = 'privacidad' | 'terminos'
+export type LegalPageKind = 'privacidad' | 'terminos' | 'eliminar-cuenta'
 
 export const LEGAL_CONTACT_EMAIL = 'privacidad@misdecimos.es'
 export const PRIVACY_POLICY_VERSION = '2026-12-v1'
-export const LEGAL_LAST_UPDATED = '2 de diciembre de 2026'
+export const LEGAL_LAST_UPDATED = '4 de diciembre de 2026'
 
 export const LEGAL_PATHS: Record<LegalPageKind, string> = {
   privacidad: '/privacidad',
   terminos: '/terminos',
+  'eliminar-cuenta': '/eliminar-cuenta',
 }
 
 /** Página legal que corresponde a una ruta, o null si no es una página legal. */
@@ -25,6 +26,7 @@ export function getLegalPageFromPath(pathname: string | null | undefined): Legal
   const clean = String(pathname ?? '').toLowerCase().replace(/\/+$/, '') || '/'
   if (clean === '/privacidad' || clean === '/politica-de-privacidad') return 'privacidad'
   if (clean === '/terminos' || clean === '/terminos-y-condiciones') return 'terminos'
+  if (clean === '/eliminar-cuenta' || clean === '/borrar-cuenta') return 'eliminar-cuenta'
   return null
 }
 
@@ -64,7 +66,7 @@ export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
   {
     id: 'derechos',
     title: '7. Tus derechos',
-    body: `Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad escribiendo a ${LEGAL_CONTACT_EMAIL}, y retirar en cualquier momento los consentimientos que hayas dado. Si consideras que no hemos atendido tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`,
+    body: `Puedes ejercer los derechos de acceso, rectificación, supresión (para eliminar tu cuenta sigue los pasos de https://www.misdecimos.es/eliminar-cuenta), oposición, limitación del tratamiento y portabilidad escribiendo a ${LEGAL_CONTACT_EMAIL}, y retirar en cualquier momento los consentimientos que hayas dado. Si consideras que no hemos atendido tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`,
   },
   {
     id: 'almacenamiento-local',
@@ -83,6 +85,54 @@ export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
   },
 ]
 
+export const ACCOUNT_DELETION_TITLE = 'Eliminar tu cuenta de Mis Décimos'
+export const ACCOUNT_DELETION_VERSION = '2026-12-v1'
+/** Plazo máximo (días) para atender una solicitud de eliminación (RGPD: un mes). */
+export const ACCOUNT_DELETION_MAX_DAYS = 30
+export const ACCOUNT_DELETION_SUBJECT = 'Solicitud de eliminación de cuenta - Mis Décimos'
+
+export const ACCOUNT_DELETION_SECTIONS: TermsSection[] = [
+  {
+    id: 'como',
+    title: '1. Cómo solicitarlo',
+    body: `Desde la app Mis Décimos: entra en Perfil y pulsa «Eliminar mi cuenta» y después «Solicitar la eliminación». Se abrirá un correo ya preparado a ${LEGAL_CONTACT_EMAIL}; envíalo sin cambiar el asunto. Si no puedes entrar en la app, escribe tú mismo a ${LEGAL_CONTACT_EMAIL} desde el correo con el que usas Mis Décimos, con el asunto «${ACCOUNT_DELETION_SUBJECT}».`,
+  },
+  {
+    id: 'plazo',
+    title: '2. Qué pasa después',
+    body: `Comprobaremos que la solicitud viene del correo de la cuenta y la eliminaremos en un plazo máximo de ${ACCOUNT_DELETION_MAX_DAYS} días. Te confirmaremos por correo cuando esté hecho. Desde ese momento no podrás volver a entrar con esa cuenta; si más adelante quieres usar la app, tendrás que registrarte de nuevo.`,
+  },
+  {
+    id: 'se-borra',
+    title: '3. Datos que se eliminan',
+    body: 'Tu cuenta y tus datos de acceso; tu perfil (nombre visible, foto, teléfono y correo); los décimos que tienes guardados y que no compartes con nadie, con sus fotos; tus notas privadas; tus suscripciones a notificaciones y tus avisos; y las invitaciones pendientes que hayas enviado o recibido.',
+  },
+  {
+    id: 'se-conserva',
+    title: '4. Datos que se conservan y durante cuánto tiempo',
+    body: 'Si participas en un décimo compartido con otras personas, se conservan, bloqueados y sin uso para otros fines, los datos necesarios para proteger a las demás partes: tu porcentaje en ese décimo, el registro de auditoría, los premios cobrados y, si firmaste la custodia, la firma, el DNI/NIE o el certificado y el documento generado. Se guardan durante el plazo de prescripción de las acciones legales que puedan derivarse (hasta 5 años desde el sorteo) y después se eliminan. En la app, el resto de participantes dejarán de ver tu foto y tu nombre se sustituirá por «Usuario eliminado».',
+  },
+  {
+    id: 'parcial',
+    title: '5. Eliminar solo algunos datos',
+    body: `Sin eliminar la cuenta puedes borrar tú mismo tu foto de perfil y tus décimos archivados desde Perfil, y tus notas desde cada décimo. Para cualquier otro dato, escribe a ${LEGAL_CONTACT_EMAIL} indicando qué quieres eliminar.`,
+  },
+]
+
+/** Enlace `mailto:` con la solicitud de eliminación ya redactada. */
+export function buildAccountDeletionMailto(accountEmail?: string | null): string {
+  const email = String(accountEmail ?? '').trim()
+  const body = [
+    'Hola:',
+    '',
+    'Solicito la eliminación de mi cuenta de Mis Décimos y de los datos asociados.',
+    email ? `Correo de la cuenta: ${email}` : 'Correo de la cuenta: (indícalo aquí)',
+    '',
+    'Gracias.',
+  ].join('\n')
+  return `mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent(ACCOUNT_DELETION_SUBJECT)}&body=${encodeURIComponent(body)}`
+}
+
 export interface LegalPageContent {
   kind: LegalPageKind
   title: string
@@ -91,6 +141,9 @@ export interface LegalPageContent {
 }
 
 export function getLegalPageContent(kind: LegalPageKind): LegalPageContent {
+  if (kind === 'eliminar-cuenta') {
+    return { kind, title: ACCOUNT_DELETION_TITLE, version: ACCOUNT_DELETION_VERSION, sections: ACCOUNT_DELETION_SECTIONS }
+  }
   return kind === 'privacidad'
     ? { kind, title: PRIVACY_POLICY_TITLE, version: PRIVACY_POLICY_VERSION, sections: PRIVACY_POLICY_SECTIONS }
     : {

@@ -502,6 +502,11 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 
 
 
+## Eliminación de cuenta por solicitud (v1.24.0)
+
+- `/eliminar-cuenta` es una página legal pública más (`getLegalPageFromPath` → `LegalPage`), servida antes de exigir sesión. Su contenido (`ACCOUNT_DELETION_SECTIONS`) y el enlace `buildAccountDeletionMailto` están en `src/lib/legalPages.ts`.
+- La eliminación se hace manualmente desde Supabase al recibir la solicitud; no hay RPC de autoborrado. `privacidad@misdecimos.es` se recibe con Cloudflare Email Routing (reenvío al propietario).
+
 ## Acceso con contraseña para revisores (v1.23.0)
 
 - `LoginPage` (paso `password`) → `supabase.auth.signInWithPassword`. Validación pura en `src/lib/passwordLogin.ts` (correo normalizado, contraseña sin recortar, Términos aceptados) y error `invalid_credentials` traducido en `authErrorMessages.ts`.

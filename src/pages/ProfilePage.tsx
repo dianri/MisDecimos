@@ -67,7 +67,14 @@ import {
   Monitor,
   Fingerprint,
   Lock,
+  UserX,
 } from 'lucide-react'
+import {
+  ACCOUNT_DELETION_MAX_DAYS,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_PATHS,
+  buildAccountDeletionMailto,
+} from '../lib/legalPages'
 
 export interface ProfilePageProps {
   onNavigateToAudit?: () => void
@@ -92,6 +99,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isAvatarSheetOpen, setIsAvatarSheetOpen] = useState(false)
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
@@ -1194,6 +1202,41 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 })}
               </div>
             )}
+          </div>
+        )}
+      </div>
+
+      {/* Eliminar la cuenta (por solicitud a privacidad@; requisito de Google Play) */}
+      <div className="bg-white dark:bg-[#1D1D1F] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
+        <button
+          type="button"
+          onClick={() => setIsDeleteAccountOpen((open) => !open)}
+          aria-expanded={isDeleteAccountOpen}
+          className="w-full flex items-center gap-2.5 text-left text-sm font-semibold text-rose-600 cursor-pointer"
+        >
+          <UserX className="h-4 w-4 shrink-0" />
+          <span>Eliminar mi cuenta</span>
+        </button>
+        {isDeleteAccountOpen && (
+          <div className="space-y-3 text-xs leading-relaxed text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+            <p>
+              Se eliminarán tu cuenta, tu perfil, tus décimos no compartidos y tus notas en un plazo máximo de{' '}
+              {ACCOUNT_DELETION_MAX_DAYS} días. Los datos de décimos compartidos con otras personas se conservan
+              bloqueados el tiempo que exige la ley.{' '}
+              <a href={LEGAL_PATHS['eliminar-cuenta']} className="font-semibold underline text-[#3A5245] dark:text-[#C5A880]">
+                Ver qué se borra y qué se conserva
+              </a>
+              .
+            </p>
+            <a
+              href={buildAccountDeletionMailto(profile?.email || user?.email)}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition"
+            >
+              Solicitar la eliminación
+            </a>
+            <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
+              Se abrirá un correo ya preparado para {LEGAL_CONTACT_EMAIL}. Envíalo sin cambiar el asunto.
+            </p>
           </div>
         )}
       </div>
