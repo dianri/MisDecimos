@@ -1,10 +1,10 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.21.3` (Producción estable)  
+**Versión actual:** `1.21.4` (Producción estable)  
 **Última actualización:** 2026-12-04  
-**Rama de producción:** `main` (tag `v1.21.3`)  
+**Rama de producción:** `main` (tag `v1.21.4`)  
 **Rama de desarrollo:** `develop`  
-**Backend Supabase:** `xmdghpyfrblmtjtevtru`  
+**Backend Supabase:** `xmdghpyfrblmtjtevtru` (producción) · `lpwhggayqccsmszijmqj` (pre-producción, preparado)  
 **Dominio de producción:** `https://www.misdecimos.es`
 
 > Historial detallado: [CHANGELOG.md](../CHANGELOG.md) (versiones recientes) y [docs/changelog/](./changelog/) (archivo).
@@ -64,6 +64,11 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Entorno de pre-producción preparado (v1.21.4):**
+- Proyecto Supabase `lpwhggayqccsmszijmqj` (plan gratuito; se pausa tras 7 días sin uso) con las 45 migraciones y las 4 Edge Functions de producción. Vercel: las variables `VITE_SUPABASE_*` de *Preview* apuntan a staging (Production y Development siguen en producción) y `dev.misdecimos.es` sirve la rama `develop`.
+- Migración `20261204100000_environment_aware_push_and_avatar`: `app_project_url()` / `app_anon_key()` leen la URL y la clave anon del proyecto desde Vault (secretos `app_project_url`, `app_anon_key`, creados solo en staging) con los valores de producción por defecto; el trigger de push y `guard_client_profile_write` ya no llevan la URL de producción escrita. Probado en producción en transacción revertida (avatar propio aceptado, ajeno rechazado, `app_anon_key` denegada a `authenticated`).
+- Pendiente en staging (cuando se quiera usar): secretos VAPID de `send-push`, *Site URL* / *Redirect URLs* de Auth (`https://dev.misdecimos.es/**`, previews) y Google OAuth si se quiere. Staging no tiene usuarios ni datos.
 
 **Deslizar tarjetas fiable (v1.21.3):**
 - Hook compartido `useSwipeGesture` para `SwipeableTicketCard` y `SwipeableShareCard`. Causas corregidas: el gesto se ignoraba si empezaba sobre un botón interno y dejaba datos del gesto anterior; al soltar se leía la posición de un render atrasado (en móvil cerraba la tarjeta); el bloqueo horizontal exigía 1,2× más horizontal. Ahora escucha en captura, guarda la posición en una ref y decide con `resolveSwipeRelease` (posición proyectada con la velocidad; abierta solo puede quedarse o cerrarse). Reproducido y comprobado en Chromium con emulación táctil (Pixel 7): antes fallaban el gesto desde un botón, el rápido y el diagonal; ahora funcionan. Pendiente de confirmar en el móvil.

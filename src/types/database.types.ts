@@ -816,6 +816,8 @@ export type Database = {
         Args: { p_code_or_token: string; p_confirm?: boolean }
         Returns: Json
       }
+      app_anon_key: { Args: never; Returns: string }
+      app_project_url: { Args: never; Returns: string }
       can_view_profile: { Args: { p_profile_id: string }; Returns: boolean }
       cancel_all_pending_invites: {
         Args: { p_ticket_id: string }
