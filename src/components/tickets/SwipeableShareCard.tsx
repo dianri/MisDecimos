@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
 import { SWIPE_ACTION_WIDTH } from '../../lib/swipeCardState'
+import { useReliableTap } from '../../hooks/useReliableTap'
 import { useSwipeGesture } from '../../hooks/useSwipeGesture'
 
 export interface SwipeableShareCardProps {
@@ -31,6 +32,13 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
     isOpen,
     onSettle: (settled) => onSwipeOpenChange(settled < 0 ? shareId : null),
   })
+
+  // Botón revelado: responde al primer toque aunque llegue justo después de deslizar
+  const actionTap = useReliableTap(() => {
+    setDragOffset(0)
+    onSwipeOpenChange(null)
+    onActionClick(shareId)
+  }, isActionDisabled)
 
   // Cerrar al tocar fuera de la tarjeta abierta
   useEffect(() => {
@@ -79,12 +87,7 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
         <button
           type="button"
           disabled={isActionDisabled}
-          onClick={(e) => {
-            e.stopPropagation()
-            setDragOffset(0)
-            onSwipeOpenChange(null)
-            onActionClick(shareId)
-          }}
+          {...actionTap}
           aria-label={actionLabel || 'Renunciar'}
           className="w-full h-full flex flex-col items-center justify-center gap-1 px-1.5 bg-[#D04848] hover:bg-[#B83B3B] text-white font-semibold text-[11px] leading-tight text-center active:scale-95 transition disabled:opacity-50 cursor-pointer"
         >

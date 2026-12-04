@@ -1,7 +1,7 @@
 {
   "name": "misdecimos",
   "private": true,
-  "version": "1.21.4",
+  "version": "1.21.5",
   "type": "module",
   "engines": {
     "node": "22.x"

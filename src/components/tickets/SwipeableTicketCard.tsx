@@ -2,6 +2,7 @@ import React from 'react'
 import { Archive, ArchiveRestore, Trash2, LogOut } from 'lucide-react'
 import { SWIPE_ACTION_WIDTH, resolveCardTapWithSwipe, type SwipeSide } from '../../lib/swipeCardState'
 import { useSwipeGesture } from '../../hooks/useSwipeGesture'
+import { useReliableTap } from '../../hooks/useReliableTap'
 
 export interface SwipeableTicketCardProps {
   ticketId: string
@@ -42,6 +43,22 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
     },
   })
 
+  // Botones revelados: responden al primer toque aunque llegue justo después de deslizar
+  const archiveTap = useReliableTap(() => {
+    setDragOffset(0)
+    onSwipeOpenChange(null, null)
+    onArchiveClick(ticketId)
+  })
+  const rightActionTap = useReliableTap(() => {
+    setDragOffset(0)
+    onSwipeOpenChange(null, null)
+    if (rightActionMode === 'renounce') {
+      onRenounceClick?.(ticketId)
+    } else {
+      onDeleteClick(ticketId)
+    }
+  })
+
   const handleWrapperClick = (e: React.MouseEvent) => {
     // Si el clic proviene de un botón, enlace o elemento marcado para no navegar, abortar
     const targetEl = e.target as HTMLElement | null
@@ -75,12 +92,7 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       >
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            setDragOffset(0)
-            onSwipeOpenChange(null, null)
-            onArchiveClick(ticketId)
-          }}
+          {...archiveTap}
           aria-label={isArchived ? 'Desarchivar décimo' : 'Archivar décimo'}
           className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#3A5245] hover:bg-[#2F4338] text-white font-semibold text-[11px] active:scale-95 transition"
         >
@@ -103,16 +115,7 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
         >
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDragOffset(0)
-              onSwipeOpenChange(null, null)
-              if (rightActionMode === 'renounce') {
-                onRenounceClick?.(ticketId)
-              } else {
-                onDeleteClick(ticketId)
-              }
-            }}
+            {...rightActionTap}
             aria-label={rightActionMode === 'renounce' ? 'Renunciar a participación' : 'Eliminar décimo'}
             className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#D04848] hover:bg-[#B83B3B] text-white font-semibold text-[11px] active:scale-95 transition cursor-pointer"
           >
