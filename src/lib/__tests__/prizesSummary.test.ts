@@ -160,19 +160,19 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
 
   assert.ok(ticketsSource.includes('<PrizesHeroCard summary={prizesSummary} />'))
   assert.ok(
-    ticketsSource.includes('count: todosCount') &&
+    ticketsSource.includes('count: ownTickets.length') &&
       ticketsSource.includes('count: premiadosCount') &&
-      ticketsSource.includes('count: compartidosCount')
+      ticketsSource.includes('count: participationTickets.length')
   )
-  assert.ok(!ticketsSource.includes('Sin premio'), 'La pestaña Sin premio se sustituye por Compartidos')
+  assert.ok(!ticketsSource.includes('Sin premio'), 'La pestaña Sin premio no existe')
 
-  // Premiados: solo «Ganado» y la barra de Cobrado; «Jugado» pasa a la pestaña Todos
+  // Premiados: solo «Ganado» y la barra de Cobrado; «Jugado» va en Décimos y Participaciones
   for (const label of ['Ganado', 'Cobrado:', 'Progreso de cobro']) {
     assert.ok(heroSource.includes(label), `PrizesHeroCard debe incluir ${label}`)
   }
   assert.ok(!heroSource.includes('Jugado'))
   assert.ok(ticketsSource.includes('label="Jugado"') && ticketsSource.includes('Sorteados:'))
-  assert.ok(ticketsSource.includes('label="Compartes con"') && ticketsSource.includes('Aceptados:'))
+  assert.ok(ticketsSource.includes('Compartidos:') && ticketsSource.includes('Décimos que compartes'))
   const summaryCardSource = readFileSync(
     resolve(process.cwd(), 'src/components/tickets/ListSummaryCard.tsx'),
     'utf8'
