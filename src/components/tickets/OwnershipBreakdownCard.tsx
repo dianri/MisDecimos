@@ -1041,10 +1041,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               </div>
 
               <div className="text-right shrink-0">
-                <span className="text-base font-extrabold font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">
+                <span className="text-base font-extrabold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {invite.percentage}%
                 </span>
-                <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 font-mono">
+                <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums">
                   {formatCents(baseCentsById.get(invite.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(invite.percentage)))}{'\u00a0'}€
                 </p>
               </div>
@@ -1155,7 +1155,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-[#4E6E5D] shrink-0" />
             <span>
               {ownerShare?.profiles?.display_name || 'Propietario'}:{' '}
-              <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{ownerPct}%</strong>
+              <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{ownerPct}%</strong>
             </span>
           </div>
 
@@ -1164,7 +1164,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880] shrink-0" />
               <span>
                 {getShareDisplayName(s, idx)}:{' '}
-                <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{Number(s.percentage)}%</strong>
+                <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{Number(s.percentage)}%</strong>
               </span>
             </div>
           ))}
@@ -1175,7 +1175,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880]/45 shrink-0" />
                 <span>
                   Pendientes:{' '}
-                  <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{totalPendingPct}%</strong>
+                  <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{totalPendingPct}%</strong>
                 </span>
               </div>
             )
@@ -1185,7 +1185,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880]/45 shrink-0" />
                 <span>
                   Sin asignar:{' '}
-                  <strong className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">{unassignedPct}%</strong>
+                  <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{unassignedPct}%</strong>
                 </span>
               </div>
             )

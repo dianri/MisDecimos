@@ -374,6 +374,12 @@ flowchart TD
 - **Banner PWA:** [`src/components/pwa/PwaInstallBanner.tsx`](../src/components/pwa/PwaInstallBanner.tsx)
 - **Storage:** Bucket Supabase Storage `avatars` con RLS por UID.
 
+### Estructura (v1.33.0)
+- Arriba, **`Mi Perfil`** sin subtítulo; tarjeta de identidad (avatar con insignia de cámara, nombre y correo) y tarjeta **`Apariencia`** (`Claro` / `Oscuro` / `Sistema`, sin descripción).
+- Una sola tarjeta con filas separadas por líneas sutiles y `›` a la derecha: **`Datos personales`**, **`Notificaciones y dispositivo`**, **`Seguridad`**, **`Historial de movimientos`** (antes «Centro de Auditoría»), **`Décimos archivados (N)`** y **`Ayuda y contacto`**. Cada fila abre su subpantalla con `‹` y el título; el botón Atrás de Android vuelve al menú.
+- Debajo, separado por una línea: botón **`Cerrar sesión`** (rojo suave), el texto **`Eliminar mi cuenta`** (se despliega como antes) y el enlace a **Términos y Condiciones**.
+- En la cabecera aparece una **casita** (junto a compartir y la campana) en todas las pantallas salvo la principal; lleva a la pestaña Décimos.
+
 ### Opciones y Controles:
 1. **Avatar de Usuario con Selector Dual (Cámara / Galería) y Compresión en Cliente:**
    - Al pulsar sobre el avatar circular o la insignia verde de cámara, se abre un menú inferior (*Action Sheet / Bottom Sheet*) integrado en `z-50` con soporte del botón Atrás de Android (`useModalBackHandler`):
@@ -384,12 +390,13 @@ flowchart TD
    - Sube el archivo al bucket seguro `avatars` en Supabase Storage bajo la carpeta del usuario `auth.uid()`.
 2. **Datos Personales Sanitizados:**
    - Campos de *Nombre a mostrar* y *Teléfono de contacto*, protegidos contra inyecciones XSS mediante `sanitizeText`.
-3. **Seguridad: Bloqueo con Huella y Código de 4 Dígitos (`SecurityLockSetupModal.tsx`, `BiometricLockScreen.tsx`):**
-   - Tarjeta **Seguridad** con interruptor **`Bloqueo con huella al abrir`**, disponible en todos los navegadores (si no admiten huella, el bloqueo funciona solo con código). El texto indica si está activo con huella y código o solo con código.
-   - **Activación guiada:** al encender el interruptor se abre un asistente: (1) elegir un código de 4 dígitos, (2) repetirlo y (3) **`Registrar huella`**. Si el registro falla o se cancela, ofrece **`Reintentar registro de huella`** o **`Usar solo el código`**, y bajo el mensaje de error muestra un *Detalle técnico* con el error real del gestor de llaves para diagnóstico (también en la pantalla de bloqueo). Si Android no tiene servicio de llaves activo, el mensaje indica cómo elegirlo: Ajustes → buscar «autocompletado» o «servicio preferido» → Google o el gestor instalado. Nada se guarda hasta terminar, así que cerrar el asistente no deja la configuración a medias.
-   - **`Cambiar código de 4 dígitos`** (o **`Configurar código de 4 dígitos de respaldo`** si el bloqueo se activó en una versión anterior sin código): pide verificar con la huella o el código actual y después el nuevo código dos veces.
-   - **Desactivar:** al apagar el interruptor se pide verificar con huella o código; después se borran el bloqueo y el código del dispositivo.
-   - **Pantalla de bloqueo:** al abrir la app o regresar tras más de 60 segundos en segundo plano, lanza la huella automáticamente. El botón de huella **nunca queda bloqueado**: si la petición se queda esperando, muestra *«Esperando huella... (pulsa para reintentar)»* y un nuevo toque la relanza. **`Introducir código de 4 dígitos`** está siempre disponible y pasa a ser la opción destacada si la huella falla. Muestra los intentos que quedan; al desbloquear con código aparece el aviso *«Desbloqueado con código de 4 dígitos»*. Tras 5 códigos erróneos se cierra la sesión y se borra el bloqueo. **`Cerrar sesión (he olvidado el código)`** borra bloqueo y código y vuelve al inicio de sesión por correo.
+3. **Seguridad: huella y código como opciones separadas (`SecurityLockSetupModal.tsx`, `BiometricLockScreen.tsx`, v1.33.0):**
+   - Subpantalla **Seguridad** con dos interruptores independientes: **`Bloquear con huella`** y **`Bloquear con código`** (con el enlace **`Cambiar código`** cuando está activo). Ambos vienen desactivados.
+   - **Huella:** se activa con un solo toque y **`Registrar huella`**, sin pedir código. Si el navegador no admite huella, el interruptor aparece desactivado con la explicación.
+   - **Código:** elegir 4 dígitos y repetirlos. Si ya hay huella, no se pide nada más.
+   - **Desactivar** cualquiera de los dos pide verificar con la huella o el código; el otro método sigue activo. Al quitar el último, el bloqueo se desactiva.
+   - Si el registro de huella falla muestra **`Reintentar registro de huella`** y un *Detalle técnico* del gestor de llaves (Android sin servicio de llaves: Ajustes → «autocompletado» o «servicio preferido»).
+   - **Pantalla de bloqueo:** al abrir la app o tras más de 60 segundos en segundo plano lanza la huella; **`Introducir código de 4 dígitos`** si hay código (5 intentos). **`Entrar con mi correo`** cierra la sesión y borra el bloqueo para volver a entrar con el código por correo; si no hay código se muestra destacado con la explicación *«Tus décimos no se pierden»*.
 4. **Gestión de Notificaciones Web Push (VAPID):**
    - Interruptor (*Toggle*) para activar/desactivar notificaciones nativas en el dispositivo. Al activarlo manualmente, se resetea automáticamente a 0 el contador de descartes del onboarding push.
    - Sincronización automática de suscripción en `public.web_push_subscriptions` y actualización reactiva de permisos.
@@ -407,8 +414,8 @@ flowchart TD
          - **Escritorio:** *"1. Pulsa el icono de instalación ⊕ en la barra de direcciones · 2. O abre el menú (⋮) y selecciona «Instalar MisDecimos»."*
    - **Modal Flotante Automático (`PwaInstallBanner.tsx`):** Flotante en `z-50` coordinado con `PushPermissionModal` y respetuoso con la navegación táctil y el botón Atrás. Se muestra de forma automática tras 2,5 segundos si la app no está instalada, con un límite máximo de 1 vez por sesión y un tope absoluto de 3 apariciones.
    - **En macOS Safari:** Explica cómo anclar la aplicación al Dock mediante *Archivo → Añadir al Dock*.
-5. **Acceso al Centro de Auditoría:**
-   - Tarjeta interactiva destacada con icono de escudo criptográfico (`ShieldCheck`), chevron indicador y texto explicativo *"Historial inmutable de movimientos, participaciones y premios"*. Al pulsar, navega fluidamente a `/auditoria`.
+5. **Historial de movimientos (antes «Centro de Auditoría»):**
+   - Fila del menú con icono de escudo (`ShieldCheck`); navega a `/auditoria`, cuya cabecera se titula «Historial de movimientos».
 6. **Cierre de Sesión:**
    - Botón *"Cerrar sesión"* con diseño accesible en rojo suave e icono `LogOut`, confirmación previa, estado de carga durante el proceso y ejecución de `signOut()`, limpiando el estado global y devolviendo al usuario a la pantalla de Login.
 7. **Décimos Archivados (`Décimos archivados (X)`) y Términos y Condiciones:**

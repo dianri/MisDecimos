@@ -422,7 +422,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setNumber(e.target.value.replace(/\D/g, '').slice(0, 5))}
                   onBlur={() => setNumber((prev) => normalizeTicketField(prev, 5))}
-                  className="w-full text-center tracking-widest text-2xl font-bold font-mono py-2.5 px-4 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
+                  className="w-full text-center tracking-widest text-2xl font-bold tabular-nums py-2.5 px-4 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
                 />
               </div>
               <p className="text-[10px] text-gray-400 dark:text-gray-500 text-center">
@@ -472,7 +472,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                     onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => setSerie(e.target.value.replace(/\D/g, '').slice(0, 3))}
                     onBlur={() => setSerie((prev) => normalizeTicketField(prev, 3))}
-                    className="w-full pl-8 pr-3 py-2 text-xs font-mono rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition"
+                    className="w-full pl-8 pr-3 py-2 text-xs tabular-nums rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition"
                   />
                 </div>
               </div>
@@ -489,7 +489,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setFraccion(e.target.value.replace(/\D/g, '').slice(0, 2))}
                   onBlur={() => setFraccion((prev) => normalizeTicketField(prev, 2))}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition"
+                  className="w-full px-3 py-2 text-xs tabular-nums rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-[#2C2C2E] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition"
                 />
               </div>
             </div>
@@ -529,7 +529,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                   disabled
                   value={FIXED_TICKET_PRICE_LABEL}
                   aria-label="Precio oficial fijo por décimo"
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-gray-200 dark:border-white/15 bg-gray-100 dark:bg-[#2C2C2E]/80 text-gray-700 dark:text-white/80 cursor-not-allowed"
+                  className="w-full px-3 py-2 text-xs tabular-nums rounded-xl border border-gray-200 dark:border-white/15 bg-gray-100 dark:bg-[#2C2C2E]/80 text-gray-700 dark:text-white/80 cursor-not-allowed"
                 />
                 <p className="text-[10px] text-gray-400 dark:text-gray-500">
                   Importe oficial fijo por décimo

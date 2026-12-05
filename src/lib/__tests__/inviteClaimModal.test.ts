@@ -32,7 +32,7 @@ test('InviteClaimModal - jerarquía de acciones, rechazo protegido y paleta Tita
   // Píldora «Participación del X%» en una sola línea y sin rótulo «Décimo Nº» duplicado
   assert.ok(modalSource.includes('Participación del {preview.percentage}%'))
   assert.ok(
-    modalSource.includes('bg-[#3A5245] text-white text-xs font-bold font-mono whitespace-nowrap shrink-0'),
+    modalSource.includes('bg-[#3A5245] text-white text-xs font-bold tabular-nums whitespace-nowrap shrink-0'),
     'La píldora debe usar Verde Granito y whitespace-nowrap shrink-0'
   )
   assert.equal(modalSource.split('Décimo Nº').length - 1, 1, 'Décimo Nº debe aparecer una sola vez')

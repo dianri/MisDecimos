@@ -169,7 +169,7 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
-            Centro de Auditoría y Trazabilidad
+            Historial de movimientos
           </h2>
           <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
             Registro inmutable de operaciones y custodia compartida
@@ -359,7 +359,7 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
                     <button
                       type="button"
                       onClick={() => onSelectTicket && onSelectTicket(ticketInfo.ticketId!)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[10px] font-bold font-mono transition active:scale-95 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[10px] font-bold tabular-nums transition active:scale-95 cursor-pointer"
                       title="Ver detalles del décimo"
                     >
                       <Ticket className="h-3 w-3 text-[#3A5245] dark:text-[#C5A880]" />
@@ -370,7 +370,7 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
                       <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                     </button>
                   ) : ticketInfo.ticketNumber ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[10px] font-bold font-mono">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[10px] font-bold tabular-nums">
                       <Ticket className="h-3 w-3 opacity-60" />
                       <span>
                         Nº {ticketInfo.ticketNumber}
@@ -383,12 +383,12 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
                       )}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 font-mono">
+                    <span className="text-[10px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 tabular-nums">
                       Boleto general
                     </span>
                   )}
 
-                  <span className="text-[10px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 font-mono">
+                  <span className="text-[10px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 tabular-nums">
                     {formatFullDate(evt.created_at)}
                   </span>
                 </div>
@@ -408,7 +408,7 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
                       </span>
 
                       {evt.percentage !== null && evt.percentage !== undefined && (
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10">
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] tabular-nums font-bold bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10">
                           {evt.percentage}%
                         </span>
                       )}
@@ -426,7 +426,7 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
 
                     {/* Metadatos adicionales formateados */}
                     {Object.keys(meta).length > 0 && (
-                      <div className="text-[10px] text-gray-500 dark:text-gray-400 font-mono bg-gray-50/80 dark:bg-white/5 p-2 rounded-xl mt-1 border border-gray-100 dark:border-white/10 space-y-0.5">
+                      <div className="text-[10px] text-gray-500 dark:text-gray-400 tabular-nums bg-gray-50/80 dark:bg-white/5 p-2 rounded-xl mt-1 border border-gray-100 dark:border-white/10 space-y-0.5">
                         {Boolean(meta.verification_code) && (
                           <p>
                             Código verificación:{' '}

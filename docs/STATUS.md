@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.32.0` (Producción estable)  
+**Versión actual:** `1.33.0` (Producción estable)  
 **Última actualización:** 2026-12-05  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Perfil unificado, bloqueo por separado y casita (v1.33.0):**
+- Perfil según el diseño acordado: identidad, Apariencia y un único menú (Datos personales, Notificaciones y dispositivo, Seguridad, Historial de movimientos, Décimos archivados, Ayuda y contacto) con subpantallas. Huella y código independientes con «Entrar con mi correo» como recuperación. Casita de inicio fuera de la pantalla principal. Números con la letra de la app. Sin cambios de base de datos.
 
 **Pestañas Décimos · Participaciones · Premiados (v1.32.0):**
 - Décimos = los que guardas tú (compartidos o no; resumen «Jugado» y «Compartidos: X de Y»), Participaciones = las de décimos de otra persona («Jugado» y «Sorteados»), Premiados sin cambios. Etiqueta «Compartido con N» en tus décimos repartidos. Sin cambios de base de datos.

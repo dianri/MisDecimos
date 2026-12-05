@@ -362,7 +362,7 @@ export const TicketAuditTimeline: React.FC<TicketAuditTimelineProps> = ({
                     </span>
 
                     {evt.percentage !== null && evt.percentage !== undefined && (
-                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] shadow-2xs shrink-0">
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] tabular-nums font-bold bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] shadow-2xs shrink-0">
                         {evt.percentage}%
                       </span>
                     )}
