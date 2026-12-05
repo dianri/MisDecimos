@@ -509,6 +509,12 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Cuenta, ayuda, firmados y pista de deslizar (v1.34.0)
+
+- `ProfilePage`: nueva sección `'cuenta'` (métodos de acceso de `describeSignInMethods` y eliminación de cuenta, que sale de la parte inferior). Scroll: `openSection` guarda `scrollY` en una ref y `closeSection` lo restaura; Historial y Ayuda lo guardan en `sessionStorage` (`profileScrollMemory.ts`, clave `misdecimos_profile_scroll`) y el perfil lo recupera al montarse. `HelpPage` vuelve a `PROFILE_PATH` (`/perfil`) con sesión; textos en `supportMessage.ts` (`HELP_INTRO_TEXT`, `HELP_FAQ`).
+- `TicketsPage`: «Firmados» con `buildSignedSummary` (`listSummaries.ts`) sobre los `ticket_legal_events` del usuario con `PARTICIPATION_SIGNED_EVENT_TYPES` (la RLS ya permite leerlos a los participantes). Pista de deslizar: `swipeHint.ts` (`localStorage` `misdecimos_swipe_hint_seen`, `shouldShowSwipeHint`, `buildSwipeHintSteps`); se espera a que no haya ningún `[role="dialog"]` y `SwipeableTicketCard` recibe `playSwipeHint` en la primera tarjeta (cancelable con `pointerdown`; sin movimiento si `prefers-reduced-motion`).
+- `SwipeableTicketCard`: las capas de acción miden `SWIPE_ACTION_WIDTH + 22 px` y llevan el color de fondo, de modo que las esquinas redondeadas de la tarjeta no dejan huecos. `InviteClaimModal`: `inputMode="numeric"`. Sin cambios de base de datos.
+
 ## Perfil unificado, bloqueo por separado y casita (v1.33.0)
 
 - `ProfilePage`: estado `activeSection` (`'datos' | 'notificaciones' | 'seguridad' | 'archivados'`) y menú `menuRows`; cada subpantalla reutiliza el bloque que antes era una tarjeta. `useModalBackHandler` con `modalKey: 'profile-section'` hace que Atrás vuelva al menú. «Historial de movimientos» navega a `/auditoria` y «Ayuda y contacto» a `/ayuda`.

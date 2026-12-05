@@ -171,7 +171,7 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
     assert.ok(heroSource.includes(label), `PrizesHeroCard debe incluir ${label}`)
   }
   assert.ok(!heroSource.includes('Jugado'))
-  assert.ok(ticketsSource.includes('label="Jugado"') && ticketsSource.includes('Sorteados:'))
+  assert.ok(ticketsSource.includes('label="Jugado"') && ticketsSource.includes('Firmados:'))
   assert.ok(ticketsSource.includes('Compartidos:') && ticketsSource.includes('Décimos que compartes'))
   const summaryCardSource = readFileSync(
     resolve(process.cwd(), 'src/components/tickets/ListSummaryCard.tsx'),

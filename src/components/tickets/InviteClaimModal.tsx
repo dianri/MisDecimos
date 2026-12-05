@@ -201,6 +201,8 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                 </label>
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   required
                   autoFocus
                   placeholder="Ej. 493072"
@@ -209,7 +211,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                   className="w-full text-center tracking-widest text-xl font-bold tabular-nums py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
                 />
                 <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
-                  No es el número del décimo; introduce el código de 6 caracteres que te ha enviado el propietario.
+                  No es el número del décimo; introduce el código de 6 dígitos que te ha enviado el propietario.
                 </p>
               </div>
 

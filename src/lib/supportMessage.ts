@@ -69,13 +69,20 @@ export interface FaqItem {
   answer: string
 }
 
+/** Texto de entrada de «Ayuda y contacto» (v1.34.0). */
+export const HELP_INTRO_TEXT =
+  'Consulta primero las preguntas frecuentes para resolver dudas habituales. Si necesitas algo más o quieres proponer una mejora, envíame un mensaje desde el formulario y te responderé por correo.'
+
+/** Ruta del perfil: «Ayuda y contacto» vuelve aquí (v1.34.0). */
+export const PROFILE_PATH = '/perfil'
+
 /** Preguntas frecuentes de la pantalla de ayuda. */
 export const HELP_FAQ: ReadonlyArray<FaqItem> = [
   {
     id: 'que-es',
     question: '¿Qué es Mis Décimos?',
     answer:
-      'Una app gratuita para guardar tus décimos de lotería, repartirlos con familia y amigos y comprobar si han tocado. No vende lotería ni es una app oficial de Loterías y Apuestas del Estado: el décimo en papel sigue siendo el único válido para cobrar, y lo cobra quien lo tiene.',
+      'Es una herramienta gratuita de organización para llevar el control de tus décimos, repartir partes con familia o amigos y consultar resultados. No vende lotería, no es una aplicación oficial ni emite certificaciones: el décimo físico sigue siendo el único documento válido para cobrar, y el cobro y reparto del premio son un acuerdo privado entre participantes a cargo de quien tenga el décimo. Comprueba siempre los resultados en la lista oficial.',
   },
   {
     id: 'anadir',
@@ -129,6 +136,6 @@ export const HELP_FAQ: ReadonlyArray<FaqItem> = [
     id: 'borrar',
     question: '¿Cómo borro mi cuenta?',
     answer:
-      'En Perfil pulsa «Eliminar mi cuenta» y después «Solicitar la eliminación». Se abrirá un correo ya preparado; envíalo sin cambiar el asunto.',
+      'En Perfil entra en «Cuenta», pulsa «Eliminar mi cuenta» y después «Solicitar la eliminación». Se abrirá un correo ya preparado; envíalo sin cambiar el asunto.',
   },
 ]
