@@ -52,7 +52,7 @@ describe('shareRealtimeHelper', () => {
     })
     assert.equal(
       formatShareClaimedToast(result[0]),
-      '¡Carlos ha reclamado su participación del 20 %!'
+      '¡Carlos ha aceptado su participación del 20 %!'
     )
   })
 

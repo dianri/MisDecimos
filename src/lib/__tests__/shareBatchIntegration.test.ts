@@ -261,7 +261,7 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
 
     // 1. Flujo desde Compartir (autoOpenCreateShare=true) -> 2 partes (1 invitación) -> modo individual sin selector de lote
     render(React.createElement(Harness, { autoOpen: true }))
-    // El botón del sheet («Crear participaciones») convive con el de la tarjeta de reparto: se toma el del diálogo
+    // El botón del sheet («Crear participaciones») se toma del diálogo (la tarjeta muestra «Repartir mi X %»)
     const sheetCreateBtn = (els: HTMLElement[]) => els.find((el) => el.closest('[role="dialog"]')) as HTMLElement
     const createEqualBtn = sheetCreateBtn(await screen.findAllByText('Crear participaciones'))
     fireEvent.click(createEqualBtn)
@@ -277,7 +277,7 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
 
     // 2. Flujo 3 partes (2 invitaciones: Participación 1 y Participación 2) -> selector de lote + avance automático tras compartir
     render(React.createElement(Harness, { autoOpen: false }))
-    fireEvent.click(screen.getByText(/Crear participaciones/i))
+    fireEvent.click(screen.getByText(/Repartir mi/i))
     // Incrementar partes de 2 a 3 pulsando el botón "+" (siguiente hermano del contador "2")
     const countSpan = await screen.findByText('2')
     const plusBtn = countSpan.nextElementSibling as HTMLButtonElement
