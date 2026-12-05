@@ -27,7 +27,7 @@ import {
   stripOAuthErrorParams,
 } from '../lib/oauthHelper'
 import { LEGAL_PATHS } from '../lib/legalPages'
-import { validatePasswordLogin } from '../lib/passwordLogin'
+import { shouldShowPasswordLogin, validatePasswordLogin } from '../lib/passwordLogin'
 
 /** Logotipo oficial multicolor de Google («G»). */
 const GoogleLogo: React.FC = () => (
@@ -65,6 +65,8 @@ export const LoginPage: React.FC = () => {
   )
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  // «Código por correo» despliega el formulario del correo
+  const [isEmailFormOpen, setIsEmailFormOpen] = useState(false)
   // Modal de instalación al pulsar «Verificar y entrar»
   const [isInstallOfferOpen, setIsInstallOfferOpen] = useState(false)
   const [isInstallOfferWorking, setIsInstallOfferWorking] = useState(false)
@@ -87,6 +89,19 @@ export const LoginPage: React.FC = () => {
       userAgent: navigator.userAgent,
       maxTouchPoints: navigator.maxTouchPoints,
       isStandalone,
+    })
+
+  // Si no hay botón de Google (app instalada en iPhone/iPad), el formulario de correo se muestra abierto
+  const emailFormOpen = isEmailFormOpen || !showGoogleSignIn
+
+  // Acceso con contraseña solo en la app de Android (revisión de Google Play) o con ?acceso=revisor
+  const showPasswordLogin =
+    typeof window !== 'undefined' &&
+    shouldShowPasswordLogin({
+      userAgent: navigator.userAgent,
+      isStandalone,
+      referrer: document.referrer,
+      search: window.location.search,
     })
 
   // Vuelta de Google con error (cancelado o fallo): mensaje en español y URL limpia
@@ -383,22 +398,30 @@ export const LoginPage: React.FC = () => {
     </label>
   )
 
+  const inputClass =
+    'w-full pl-10 pr-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1D1D1F] text-sm text-[#1D1D1F] dark:text-[#F5F5F7] placeholder-[#1D1D1F]/40 dark:placeholder-[#F5F5F7]/40 focus:outline-none focus:ring-2 focus:ring-[#C5A880]/60 focus:border-[#C5A880] transition'
+  const goldButtonClass =
+    'w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-45 disabled:pointer-events-none cursor-pointer'
+  const methodButtonClass =
+    'w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-2xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#1D1D1F] hover:bg-white/70 dark:hover:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-60 disabled:pointer-events-none cursor-pointer'
+
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] flex flex-col items-center justify-center p-4 transition-colors">
-      <div className="w-full max-w-md bg-white dark:bg-[#1D1D1F] rounded-[22px] shadow-xl shadow-black/5 dark:shadow-black/40 border border-black/[0.06] dark:border-white/[0.08] p-8 space-y-6">
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] flex flex-col items-center justify-center px-6 py-10 transition-colors">
+      {/* Sin contenedor: la pantalla de entrada se integra con el fondo */}
+      <div className="w-full max-w-sm space-y-7">
         {/* Cabecera / Identidad */}
         <div className="text-center space-y-2">
           <img
             src="/logo-4mills.png"
             alt="Mis Décimos"
-            className="w-20 h-20 rounded-2xl object-contain shadow-md mb-2 mx-auto"
-            width={80}
-            height={80}
+            className="w-24 h-24 rounded-[26px] object-contain shadow-md mb-3 mx-auto"
+            width={96}
+            height={96}
           />
-          <h1 className="text-2xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+          <h1 className="text-3xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
             Mis Décimos
           </h1>
-          <p className="text-xs font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+          <p className="text-sm font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
             Gestiona y comparte tus décimos de Lotería
           </p>
         </div>
@@ -417,99 +440,104 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
-        {/* Paso 1: Introducir Email */}
         {step === 'email' ? (
-          <form onSubmit={handleSendOtp} className="space-y-4">
-            <div className="space-y-1.5 text-left">
-              <label
-                htmlFor="email"
-                className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
-              >
-                Correo electrónico
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40">
-                  <Mail className="h-4 w-4" />
-                </div>
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoFocus
-                  placeholder="tu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#000000] text-sm text-[#1D1D1F] dark:text-[#F5F5F7] placeholder-[#1D1D1F]/40 dark:placeholder-[#F5F5F7]/40 focus:outline-none focus:ring-2 focus:ring-[#C5A880]/60 focus:border-[#C5A880] transition"
-                />
-              </div>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 pt-0.5">
-                Te enviaremos un código temporal de 6 dígitos
-              </p>
-            </div>
-
-            {termsCheckbox}
-
-            <button
-              type="submit"
-              disabled={isLoading || !email.trim()}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Enviando código...</span>
-                </>
-              ) : (
-                <>
-                  <span>Enviar código</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-
+          /* Métodos de acceso: Google primero y «Código por correo» desplegable */
+          <div className="space-y-3">
             {showGoogleSignIn && (
-              <>
-                <div className="flex items-center gap-3" aria-hidden="true">
-                  <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
-                  <span className="text-[11px] font-medium text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50">
-                    o continúa con
-                  </span>
-                  <span className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+              <button
+                type="button"
+                onClick={() => void handleGoogleSignIn()}
+                disabled={isGoogleLoading || isLoading}
+                className={methodButtonClass}
+              >
+                {isGoogleLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Redirigiendo a Google...</span>
+                  </>
+                ) : (
+                  <>
+                    <GoogleLogo />
+                    <span>Continuar con Google</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {!emailFormOpen ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEmailFormOpen(true)
+                  setErrorMsg(null)
+                }}
+                className={methodButtonClass}
+              >
+                <Mail className="h-[18px] w-[18px] text-[#3A5245] dark:text-[#C5A880]" />
+                <span>Código por correo</span>
+              </button>
+            ) : (
+              <form
+                onSubmit={handleSendOtp}
+                className="space-y-3 pt-1 animate-in fade-in slide-in-from-top-1 duration-200"
+              >
+                <div className="space-y-1.5 text-left">
+                  <label
+                    htmlFor="email"
+                    className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
+                  >
+                    Correo electrónico
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40">
+                      <Mail className="h-4 w-4" />
+                    </div>
+                    <input
+                      id="email"
+                      type="email"
+                      required
+                      autoFocus
+                      placeholder="tu@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 pt-0.5">
+                    Te enviaremos un código temporal de 6 dígitos
+                  </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleGoogleSignIn()}
-                  disabled={isGoogleLoading || isLoading}
-                  className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-[#F5F5F7] dark:hover:bg-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
-                >
-                  {isGoogleLoading ? (
+                <button type="submit" disabled={isLoading || !email.trim()} className={goldButtonClass}>
+                  {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Redirigiendo a Google...</span>
+                      <span>Enviando código...</span>
                     </>
                   ) : (
                     <>
-                      <GoogleLogo />
-                      <span>Continuar con Google</span>
+                      <span>Enviar código</span>
+                      <ArrowRight className="h-4 w-4" />
                     </>
                   )}
                 </button>
-              </>
+              </form>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setStep('password')
-                setErrorMsg(null)
-                setSuccessMsg(null)
-              }}
-              className="w-full pt-1 text-[11px] font-medium text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 hover:text-[#3A5245] dark:hover:text-[#C5A880] underline transition cursor-pointer"
-            >
-              Entrar con contraseña
-            </button>
-          </form>
+            {showPasswordLogin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('password')
+                  setErrorMsg(null)
+                  setSuccessMsg(null)
+                }}
+                className="w-full pt-1 text-[11px] font-medium text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 hover:text-[#3A5245] dark:hover:text-[#C5A880] underline transition cursor-pointer"
+              >
+                Entrar con contraseña
+              </button>
+            )}
+          </div>
         ) : step === 'password' ? (
           /* Acceso con contraseña (cuentas creadas por el administrador) */
           <form onSubmit={handlePasswordSignIn} className="space-y-4">
@@ -532,7 +560,7 @@ export const LoginPage: React.FC = () => {
                   placeholder="tu@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#000000] text-sm text-[#1D1D1F] dark:text-[#F5F5F7] placeholder-[#1D1D1F]/40 dark:placeholder-[#F5F5F7]/40 focus:outline-none focus:ring-2 focus:ring-[#C5A880]/60 focus:border-[#C5A880] transition"
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -555,7 +583,7 @@ export const LoginPage: React.FC = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#000000] text-sm text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/60 focus:border-[#C5A880] transition"
+                  className={inputClass}
                 />
               </div>
               <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 pt-0.5">
@@ -563,12 +591,10 @@ export const LoginPage: React.FC = () => {
               </p>
             </div>
 
-            {termsCheckbox}
-
             <button
               type="submit"
               disabled={isLoading || !email.trim() || !password}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+              className={goldButtonClass}
             >
               {isLoading ? (
                 <>
@@ -592,7 +618,7 @@ export const LoginPage: React.FC = () => {
               }}
               className="w-full text-xs font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#C5A880] transition cursor-pointer"
             >
-              Volver al acceso con código
+              Volver
             </button>
           </form>
         ) : (
@@ -610,7 +636,7 @@ export const LoginPage: React.FC = () => {
                   value={digit}
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
-                  className="w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold font-mono rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition shadow-sm"
+                  className="w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold font-mono rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] transition shadow-sm"
                 />
               ))}
             </div>
@@ -618,7 +644,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading || otp.join('').length !== 6}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-sm font-semibold shadow-sm active:scale-98 transition disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+              className={goldButtonClass}
             >
               {isLoading ? (
                 <>
@@ -654,6 +680,13 @@ export const LoginPage: React.FC = () => {
               </button>
             </div>
           </form>
+        )}
+
+        {/* Términos: aparte, comunes a todos los métodos de acceso */}
+        {step !== 'otp' && (
+          <div className="pt-1 border-t border-[#1D1D1F]/[0.08] dark:border-[#F5F5F7]/[0.1]">
+            {termsCheckbox}
+          </div>
         )}
       </div>
 

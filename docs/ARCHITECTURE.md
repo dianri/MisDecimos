@@ -509,6 +509,11 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Pantalla de entrada e icono de Android (v1.30.0)
+
+- `LoginPage` sin tarjeta: métodos de acceso apilados (Google primero; «Código por correo» despliega el formulario con `isEmailFormOpen`, abierto de inicio si `shouldShowGoogleSignIn` es falso) y la casilla de Términos una sola vez, fuera de los métodos. El paso `otp` no cambia.
+- Icono adaptable de Android: `ic_maskable` (todas las densidades) y `public/pwa-maskable-512x512.png` pasan a tener fondo continuo a sangre (degradado gris oscuro) con el balón en la zona segura; antes llevaban un cuadrado redondeado interior que no encajaba con la máscara del lanzador. La capa de fondo de `mipmap-anydpi-v26/ic_launcher.xml` es negra en lugar de blanca. `versionCode` 2 / `versionName` 1.0.1 en `android/app/build.gradle` y `twa-manifest.json` para subir el nuevo AAB.
+
 ## Invitaciones y reparto (v1.29.0)
 
 - Migración `20261205170000_invite_preview_ticket_price`: `accept_pending_invite` con `p_confirm = false` añade `ticket_price` y `decimo_count` al JSON de la vista previa; la aceptación, validaciones y permisos no cambian (rollback con la definición anterior en el propio archivo).
@@ -543,6 +548,7 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 
 ## Acceso con contraseña para revisores (v1.23.0)
 
+- Visibilidad (v1.30.0): `shouldShowPasswordLogin` (`src/lib/passwordLogin.ts`) muestra el enlace solo si `document.referrer` empieza por `android-app://` (TWA), si la app está en modo *standalone* en Android o con `?acceso=revisor`.
 - `LoginPage` (paso `password`) → `supabase.auth.signInWithPassword`. Validación pura en `src/lib/passwordLogin.ts` (correo normalizado, contraseña sin recortar, Términos aceptados) y error `invalid_credentials` traducido en `authErrorMessages.ts`.
 - El proveedor «Email» de Supabase Auth ya admite contraseña; solo la tienen las cuentas creadas en *Authentication → Users → Add user* (con *Auto Confirm*). Sin cambios en la base de datos: `handle_new_user` crea el perfil igual que con el código por correo.
 

@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.29.0` (Producción estable)  
+**Versión actual:** `1.30.0` (Producción estable)  
 **Última actualización:** 2026-12-05  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Pantalla de entrada e icono Android (v1.30.0):**
+- Login sin contenedor (Google primero, «Código por correo» desplegable, Términos aparte); contraseña solo en la app de Android o con `?acceso=revisor`. Nuevo icono adaptable de Android a sangre: pendiente generar y subir el AAB 1.0.1 (código 2) a Play Console. Sin cambios de base de datos. El escáner ya se cargaba bajo demanda (v1.18.3) y el lint sigue sin avisos.
 
 **Invitaciones y reparto (v1.29.0):**
 - Modal «Invitación» con solo «Rechazar» (doble pulsación) y «Aceptar»; importe de la participación sobre el precio total del décimo (`computeInviteAmounts`, `src/lib/inviteAmount.ts`). Migración `20261205170000_invite_preview_ticket_price` (la vista previa de `accept_pending_invite` devuelve `ticket_price` y `decimo_count`) en producción y staging. «Repartir mi X %», una línea por participación en el desglose, WhatsApp sin código y «Usar código» neutro en el escáner.
