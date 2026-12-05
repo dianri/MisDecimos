@@ -4,9 +4,10 @@ import { useAuth } from '../context/AuthContext'
 import { invokeEdgeFunction } from '../lib/invokeEdgeFunction'
 import { LEGAL_CONTACT_EMAIL, LEGAL_PATHS } from '../lib/legalPages'
 import { TESTER_PAGE_PATH } from '../lib/testerSignup'
-import { USAGE_DISCLAIMER } from '../lib/termsAndConditions'
 import {
   HELP_FAQ,
+  HELP_INTRO_TEXT,
+  PROFILE_PATH,
   SUPPORT_CATEGORIES,
   SUPPORT_CONTACT_EMAIL,
   SUPPORT_MESSAGE_MAX_LENGTH,
@@ -77,11 +78,11 @@ export const HelpPage: React.FC = () => {
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] px-4 py-8 transition-colors">
       <div className="w-full max-w-2xl mx-auto space-y-5">
         <a
-          href="/"
+          href={session ? PROFILE_PATH : '/'}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3A5245] dark:text-[#C5A880] hover:opacity-80"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          {session ? 'Volver a Mis Décimos' : 'Ir a Mis Décimos'}
+          {session ? 'Volver a Mi Perfil' : 'Ir a Mis Décimos'}
         </a>
 
         <header className={`${card} space-y-2`}>
@@ -90,15 +91,10 @@ export const HelpPage: React.FC = () => {
               <MessageCircleQuestion className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">Ayuda y sugerencias</h1>
-              <p className="text-xs font-semibold text-[#3A5245] dark:text-[#C5A880]">Preguntas frecuentes y contacto</p>
+              <h1 className="text-2xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">Ayuda y contacto</h1>
             </div>
           </div>
-          <p className={text}>
-            Mira primero si tu duda está en las preguntas frecuentes. Si no, o si tienes una idea para mejorar la app,
-            escríbeme desde el formulario y te responderé a tu correo.
-          </p>
-          <p className="text-[11px] leading-relaxed text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">{USAGE_DISCLAIMER}</p>
+          <p className={text}>{HELP_INTRO_TEXT}</p>
         </header>
 
         {/* Preguntas frecuentes */}
@@ -132,7 +128,7 @@ export const HelpPage: React.FC = () => {
 
         {/* Formulario de dudas y sugerencias */}
         <section id="escribir" className={`${card} space-y-3`} aria-labelledby="form-title">
-          <h2 id="form-title" className={h2}>Envíame tu duda o sugerencia</h2>
+          <h2 id="form-title" className={h2}>Envía tus dudas o sugerencias</h2>
           {!session ? (
             <div className="space-y-3">
               <p className={text}>
@@ -168,7 +164,7 @@ export const HelpPage: React.FC = () => {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3" noValidate>
               <fieldset className="space-y-1.5">
-                <legend className="text-xs font-semibold text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">Tipo de mensaje</legend>
+                <legend className="sr-only">Tipo de mensaje</legend>
                 <div className="flex flex-wrap gap-2">
                   {SUPPORT_CATEGORIES.map((c) => (
                     <button
@@ -197,7 +193,6 @@ export const HelpPage: React.FC = () => {
                   value={subject}
                   maxLength={SUPPORT_SUBJECT_MAX_LENGTH}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Resume tu mensaje en pocas palabras"
                   className={input}
                 />
               </div>
@@ -211,7 +206,6 @@ export const HelpPage: React.FC = () => {
                   rows={6}
                   maxLength={SUPPORT_MESSAGE_MAX_LENGTH}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Cuéntame tu duda o tu idea. Si algo no funciona, dime qué estabas haciendo."
                   className={`${input} resize-y`}
                 />
                 <p className="text-right text-[11px] text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50">

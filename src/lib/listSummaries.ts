@@ -74,6 +74,22 @@ export function buildDrawsSummary(items: SummaryListItem[], now: Date = new Date
   return { heldCount, totalCount, heldPercent: percentOf(heldCount, totalCount) }
 }
 
+/** Eventos del acuerdo que cuentan como «firmado por mí» en una participación (v1.34.0). */
+export const PARTICIPATION_SIGNED_EVENT_TYPES = ['PARTICIPATION_SIGNED', 'HANDWRITTEN_PARTICIPATION_SIGNED'] as const
+
+export interface SignedSummary {
+  signedCount: number
+  totalCount: number
+  signedPercent: number
+}
+
+/** Pestaña Participaciones: en cuántas he firmado el acuerdo (táctil o con certificado). */
+export function buildSignedSummary(items: SummaryListItem[], signedTicketIds: ReadonlySet<string>): SignedSummary {
+  const totalCount = items.length
+  const signedCount = items.filter((item) => signedTicketIds.has(item.ticket.id)).length
+  return { signedCount, totalCount, signedPercent: percentOf(signedCount, totalCount) }
+}
+
 export interface SharedSummary {
   sharedCount: number
   /** Personas distintas (sin contarte a ti) con participación aceptada en tus décimos compartidos. */

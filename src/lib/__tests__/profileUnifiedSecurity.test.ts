@@ -66,11 +66,10 @@ describe('Perfil unificado (v1.33.0)', () => {
     assert.ok(!profile.includes('Centro de Auditoría'))
   })
 
-  it('Cerrar sesión, Eliminar mi cuenta y Términos al final; Atrás de Android vuelve al menú', () => {
+  it('Cerrar sesión y Términos al final (Eliminar mi cuenta vive en «Cuenta», v1.34.0); Atrás de Android vuelve al menú', () => {
     const signOut = profile.indexOf("'Cerrar sesión'")
-    const deleteAccount = profile.indexOf('Eliminar mi cuenta')
     const terms = profile.indexOf('Términos y Condiciones de uso')
-    assert.ok(signOut > 0 && deleteAccount > signOut && terms > deleteAccount)
+    assert.ok(signOut > 0 && terms > signOut)
     assert.ok(profile.includes("modalKey: 'profile-section'"))
   })
 })

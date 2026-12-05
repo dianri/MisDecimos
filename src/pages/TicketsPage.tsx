@@ -11,6 +11,14 @@ import { TicketListItemCard } from '../components/tickets/TicketListItemCard'
 import { PrizesHeroCard } from '../components/tickets/PrizesHeroCard'
 import { ListSummaryCard } from '../components/tickets/ListSummaryCard'
 import { SwipeableTicketCard } from '../components/tickets/SwipeableTicketCard'
+import {
+  SWIPE_HINT_TEXT,
+  SWIPE_HINT_TEXT_MS,
+  hasSeenSwipeHint,
+  markSwipeHintSeen,
+  prefersReducedMotion,
+  shouldShowSwipeHint,
+} from '../lib/swipeHint'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { InviteClaimModal } from '../components/tickets/InviteClaimModal'
 import { LazyBarcodeScannerModal } from '../components/tickets/LazyBarcodeScannerModal'
@@ -49,7 +57,12 @@ import {
 } from '../lib/ticketCardHelper'
 import { userShareCents } from '../lib/shareAmountAllocation'
 import { buildPrizesSummary, formatEuroAmount } from '../lib/prizesSummary'
-import { buildDrawsSummary, isSharedListItem, percentOf } from '../lib/listSummaries'
+import {
+  PARTICIPATION_SIGNED_EVENT_TYPES,
+  buildSignedSummary,
+  isSharedListItem,
+  percentOf,
+} from '../lib/listSummaries'
 import {
   extractSupabaseErrorMessage,
   findActiveUserShare,
@@ -89,6 +102,7 @@ interface TicketsPageCacheEntry {
   pendingInviteTicketIds: Set<string>
   certByTicketId: Record<string, string>
   hwCustodianTicketIds: Set<string>
+  signedParticipationTicketIds: Set<string>
   ticketLists: UserTicketListsAndMetrics
 }
 
@@ -145,6 +159,10 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [hwCustodianTicketIds, setHwCustodianTicketIds] = useState<Set<string>>(
     () => cachedEntry?.hwCustodianTicketIds ?? new Set()
   )
+  // Participaciones en las que he firmado el acuerdo (táctil o con certificado)
+  const [signedParticipationTicketIds, setSignedParticipationTicketIds] = useState<Set<string>>(
+    () => cachedEntry?.signedParticipationTicketIds ?? new Set()
+  )
   const [checkingTicketId, setCheckingTicketId] = useState<string | null>(null)
   const [togglingCollectedTicketId, setTogglingCollectedTicketId] = useState<string | null>(null)
   const pendingReturnStateRef = useRef<TicketsReturnState | null>(readTicketsReturnState())
@@ -156,6 +174,11 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     return pendingReturnStateRef.current?.filter ?? DEFAULT_HOME_FILTER
   })
   const [openSwipeTicketId, setOpenSwipeTicketId] = useState<string | null>(null)
+  // Pista única de deslizamiento (por dispositivo, v1.34.0)
+  const [swipeHintPhase, setSwipeHintPhase] = useState<'idle' | 'playing' | 'done'>(() =>
+    hasSeenSwipeHint() ? 'done' : 'idle'
+  )
+  const [playSwipeHintMotion, setPlaySwipeHintMotion] = useState(false)
 
   // Al pulsar "Mis Décimos" en la cabecera, volver a la pestaña Décimos
   useEffect(() => {
@@ -284,13 +307,19 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         .eq('status', 'PENDIENTE')
 
       // Cargar estado de certificación digital y firma manuscrita del depositario para el Sello Digital
-      const [{ data: certsData }, { data: hwCustodianData }] = await Promise.all([
+      const [{ data: certsData }, { data: hwCustodianData }, { data: mySignedEvents }] = await Promise.all([
         supabase.from('ticket_certifications').select('ticket_id, verification_code'),
         supabase
           .from('ticket_handwritten_signatures')
           .select('ticket_id')
           .eq('signer_role', 'custodian'),
+        supabase
+          .from('ticket_legal_events')
+          .select('ticket_id')
+          .eq('actor_user_id', user.id)
+          .in('event_type', [...PARTICIPATION_SIGNED_EVENT_TYPES]),
       ])
+      const nextSignedParticipations = new Set((mySignedEvents || []).map((ev) => ev.ticket_id))
 
       const nextCertMap: Record<string, string> = {}
       for (const c of certsData || []) {
@@ -309,6 +338,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
 
       setCertByTicketId(nextCertMap)
       setHwCustodianTicketIds(nextHwCustodians)
+      setSignedParticipationTicketIds(nextSignedParticipations)
       setPendingInviteTicketIds(nextPendingInvites)
       setPendingInvitePctByTicket(nextPendingPct)
       setAllTickets(nextTickets)
@@ -323,6 +353,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         pendingInviteTicketIds: nextPendingInvites,
         certByTicketId: nextCertMap,
         hwCustodianTicketIds: nextHwCustodians,
+        signedParticipationTicketIds: nextSignedParticipations,
         ticketLists: metrics,
       })
     } catch (err) {
@@ -723,10 +754,47 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       ),
     [allTickets, allShares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
   )
-  const participationDrawsSummary = useMemo(
-    () => buildDrawsSummary(participationTickets),
-    [participationTickets]
+  const participationSignedSummary = useMemo(
+    () => buildSignedSummary(participationTickets, signedParticipationTicketIds),
+    [participationTickets, signedParticipationTicketIds]
   )
+
+  const isAnyTicketsModalOpen =
+    isAddTicketOpen || isTicketScannerOpen || isClaimModalOpen || isQrScannerOpen || Boolean(confirmState)
+  const visibleCardCount =
+    activeFilter === 'decimos'
+      ? ownTickets.length
+      : activeFilter === 'participaciones'
+      ? participationTickets.length
+      : premiadosCount
+
+  useEffect(() => {
+    if (swipeHintPhase !== 'idle') return
+    // Espera a que no haya ningún modal (también los globales: avisos, instalar app…)
+    const poll = window.setInterval(() => {
+      const show = shouldShowSwipeHint({
+        alreadySeen: false,
+        cardCount: visibleCardCount,
+        isLoading,
+        isModalOpen: isAnyTicketsModalOpen || Boolean(document.querySelector('[role="dialog"]')),
+      })
+      if (!show) return
+      window.clearInterval(poll)
+      markSwipeHintSeen()
+      setSwipeHintPhase('playing')
+      setPlaySwipeHintMotion(!prefersReducedMotion())
+    }, 700)
+    return () => window.clearInterval(poll)
+  }, [swipeHintPhase, visibleCardCount, isLoading, isAnyTicketsModalOpen])
+
+  useEffect(() => {
+    if (swipeHintPhase !== 'playing') return
+    const end = window.setTimeout(() => {
+      setSwipeHintPhase('done')
+      setPlaySwipeHintMotion(false)
+    }, SWIPE_HINT_TEXT_MS)
+    return () => window.clearTimeout(end)
+  }, [swipeHintPhase])
 
   const filteredActiveTickets =
     activeFilter === 'decimos'
@@ -798,14 +866,14 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           tone="green"
           footerLabel={
             <>
-              Sorteados:{' '}
+              Firmados:{' '}
               <span className="font-medium text-gray-700 dark:text-gray-300">
-                {participationDrawsSummary.heldCount} de {participationDrawsSummary.totalCount}
+                {participationSignedSummary.signedCount} de {participationSignedSummary.totalCount}
               </span>
             </>
           }
-          percent={participationDrawsSummary.heldPercent}
-          progressLabel="Participaciones ya sorteadas"
+          percent={participationSignedSummary.signedPercent}
+          progressLabel="Participaciones con el acuerdo firmado por ti"
         />
       )}
       {!isLoading && activeFilter === 'premiados' && (
@@ -841,7 +909,15 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         </div>
       ) : (
         <div className="space-y-3 pb-28">
-          {filteredActiveTickets.map((item) => {
+          {swipeHintPhase === 'playing' && (
+            <p
+              role="status"
+              className="text-center text-xs font-semibold text-[#3A5245] dark:text-[#C5A880] bg-[#3A5245]/[0.07] dark:bg-[#C5A880]/10 rounded-xl py-2 px-3"
+            >
+              {SWIPE_HINT_TEXT}
+            </p>
+          )}
+          {filteredActiveTickets.map((item, index) => {
             const ownerOrUserShare = allShares.find(
               (s) =>
                 s.ticket_id === item.ticket.id &&
@@ -873,6 +949,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
                 }
                 onRenounceClick={() => handleSwipeRenounce(item.ticket, item.userPercentage)}
                 onCardClick={handleTicketClick}
+                playSwipeHint={playSwipeHintMotion && index === 0}
               >
                 <TicketListItemCard
                   ticket={item.ticket}

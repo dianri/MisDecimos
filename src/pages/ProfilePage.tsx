@@ -22,6 +22,7 @@ import { usePwaInstall } from '../hooks/usePwaInstall'
 import { useModalBackHandler } from '../hooks/useModalBackHandler'
 import { useTheme, type ThemeMode } from '../context/ThemeContext'
 import { HELP_PAGE_PATH } from '../lib/supportMessage'
+import { restoreScrollSoon, saveProfileScroll, takeProfileScroll } from '../lib/profileScrollMemory'
 import { VersionBadge } from '../components/common/VersionBadge'
 import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
 import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
@@ -71,6 +72,7 @@ import {
   Lock,
   IdCard,
   MessageCircleQuestion,
+  UserCog,
 } from 'lucide-react'
 import {
   ACCOUNT_DELETION_MAX_DAYS,
@@ -79,7 +81,7 @@ import {
   buildAccountDeletionMailto,
 } from '../lib/legalPages'
 
-export type ProfileSection = 'datos' | 'notificaciones' | 'seguridad' | 'archivados'
+export type ProfileSection = 'datos' | 'notificaciones' | 'seguridad' | 'archivados' | 'cuenta'
 
 export interface ProfilePageProps {
   onNavigateToAudit?: () => void
@@ -104,7 +106,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isAvatarSheetOpen, setIsAvatarSheetOpen] = useState(false)
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
-  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
@@ -119,7 +120,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [archivedTickets, setArchivedTickets] = useState<TicketItemWithMeta[]>([])
   // Subpantalla abierta desde el menú único del perfil (v1.33.0)
   const [activeSection, setActiveSection] = useState<ProfileSection | null>(null)
+  // Posición del menú al abrir una opción: se restaura al volver (v1.34.0)
+  const menuScrollRef = useRef(0)
   const openSection = (section: ProfileSection) => {
+    menuScrollRef.current = window.scrollY
     setStatusMsg(null)
     setActiveSection(section)
     window.scrollTo({ top: 0 })
@@ -127,8 +131,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const closeSection = () => {
     setStatusMsg(null)
     setActiveSection(null)
-    window.scrollTo({ top: 0 })
+    restoreScrollSoon(menuScrollRef.current)
   }
+  // Al volver de Historial o Ayuda, el perfil reaparece en el mismo punto
+  useEffect(() => {
+    const saved = takeProfileScroll()
+    if (saved !== null) restoreScrollSoon(saved)
+  }, [])
   // El botón «Atrás» de Android vuelve al menú del perfil
   useModalBackHandler({
     isOpen: activeSection !== null,
@@ -607,6 +616,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     notificaciones: 'Notificaciones y dispositivo',
     seguridad: 'Seguridad',
     archivados: 'Décimos archivados',
+    cuenta: 'Cuenta',
   }
 
   const menuRows: {
@@ -629,6 +639,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       label: 'Historial de movimientos',
       icon: ShieldCheck,
       onClick: () => {
+        saveProfileScroll(window.scrollY)
         if (onNavigateToAudit) {
           onNavigateToAudit()
         } else {
@@ -642,7 +653,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       icon: Archive,
       onClick: () => openSection('archivados'),
     },
-    { id: 'ayuda', label: 'Ayuda y contacto', icon: MessageCircleQuestion, href: HELP_PAGE_PATH },
+    {
+      id: 'ayuda',
+      label: 'Ayuda y contacto',
+      icon: MessageCircleQuestion,
+      href: HELP_PAGE_PATH,
+      onClick: () => saveProfileScroll(window.scrollY),
+    },
+    { id: 'cuenta', label: 'Cuenta', icon: UserCog, onClick: () => openSection('cuenta') },
   ]
 
   return (
@@ -721,11 +739,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               />
             </div>
             <p className="text-[10px] text-gray-400">El correo está vinculado a tu cuenta y no puede cambiarse.</p>
-            {signInMethods.length > 0 && (
-              <p className="text-[10px] text-gray-500">
-                Métodos de acceso: <span className="font-semibold">{signInMethods.join(' · ')}</span>
-              </p>
-            )}
           </div>
 
           {/* Campo Teléfono */}
@@ -785,7 +798,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <BellOff className="h-4 w-4 text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40" />
               )}
               <h4 className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Notificaciones Push de Sorteos y Participaciones
+                Activar notificaciones
               </h4>
             </div>
             <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
@@ -974,6 +987,41 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             ? 'Se pide al abrir la app o tras más de 1 minuto en segundo plano. Si la huella falla y no tienes código, podrás entrar con tu correo.'
             : 'Opcional. Protege tus décimos si otra persona usa tu móvil. Puedes activar la huella, el código o los dos.'}
         </p>
+            </div>
+          )}
+
+          {activeSection === 'cuenta' && (
+            <div className="space-y-4">
+              <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-5 space-y-1.5">
+                <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">Métodos de acceso</h3>
+                <p className="text-sm text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+                  {signInMethods.length > 0 ? signInMethods.join(' · ') : 'Correo electrónico'}
+                </p>
+                <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
+                  Formas con las que puedes entrar en tu cuenta.
+                </p>
+              </div>
+              <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-5 space-y-3 text-xs leading-relaxed text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+                <h3 className="text-sm font-bold text-[#D04848]">Eliminar mi cuenta</h3>
+            <p>
+              Se eliminarán tu cuenta, tu perfil, tus décimos no compartidos y tus notas en un plazo máximo de{' '}
+              {ACCOUNT_DELETION_MAX_DAYS} días. Los datos de décimos compartidos con otras personas se conservan
+              bloqueados el tiempo que exige la ley.{' '}
+              <a href={LEGAL_PATHS['eliminar-cuenta']} className="font-semibold underline text-[#3A5245] dark:text-[#C5A880]">
+                Ver qué se borra y qué se conserva
+              </a>
+              .
+            </p>
+            <a
+              href={buildAccountDeletionMailto(profile?.email || user?.email)}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition"
+            >
+              Solicitar la eliminación
+            </a>
+            <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
+              Se abrirá un correo ya preparado para {LEGAL_CONTACT_EMAIL}. Envíalo sin cambiar el asunto.
+            </p>
+              </div>
             </div>
           )}
 
@@ -1190,7 +1238,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 return (
                   <li key={id}>
                     {href ? (
-                      <a href={href} className={rowClass}>
+                      <a href={href} onClick={onClick} className={rowClass}>
                         {content}
                       </a>
                     ) : (
@@ -1221,38 +1269,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </span>
             </button>
 
-            <div className="text-center space-y-3">
-              <button
-                type="button"
-                onClick={() => setIsDeleteAccountOpen((open) => !open)}
-                aria-expanded={isDeleteAccountOpen}
-                className="text-sm font-semibold text-[#D04848]/70 hover:text-[#D04848] transition cursor-pointer"
-              >
-                Eliminar mi cuenta
-              </button>
-        {isDeleteAccountOpen && (
-          <div className="space-y-3 text-xs leading-relaxed text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-            <p>
-              Se eliminarán tu cuenta, tu perfil, tus décimos no compartidos y tus notas en un plazo máximo de{' '}
-              {ACCOUNT_DELETION_MAX_DAYS} días. Los datos de décimos compartidos con otras personas se conservan
-              bloqueados el tiempo que exige la ley.{' '}
-              <a href={LEGAL_PATHS['eliminar-cuenta']} className="font-semibold underline text-[#3A5245] dark:text-[#C5A880]">
-                Ver qué se borra y qué se conserva
-              </a>
-              .
-            </p>
-            <a
-              href={buildAccountDeletionMailto(profile?.email || user?.email)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition"
-            >
-              Solicitar la eliminación
-            </a>
-            <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-              Se abrirá un correo ya preparado para {LEGAL_CONTACT_EMAIL}. Envíalo sin cambiar el asunto.
-            </p>
-          </div>
-        )}
-            </div>
           </div>
 
       {/* Acceso permanente a Términos y Condiciones de uso */}

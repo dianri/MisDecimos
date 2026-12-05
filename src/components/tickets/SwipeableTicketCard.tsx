@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { Archive, ArchiveRestore, Trash2, LogOut } from 'lucide-react'
 import {
   SWIPE_ACTION_WIDTH,
@@ -6,8 +6,15 @@ import {
   resolveCardTapWithSwipe,
   type SwipeSide,
 } from '../../lib/swipeCardState'
+import { buildSwipeHintSteps } from '../../lib/swipeHint'
 import { useSwipeGesture } from '../../hooks/useSwipeGesture'
 import { useReliableTap } from '../../hooks/useReliableTap'
+
+/**
+ * La capa de color se extiende por debajo de la tarjeta para que las esquinas redondeadas
+ * de la tarjeta no dejen huecos claros entre el décimo y el botón (v1.34.0).
+ */
+const SWIPE_UNDERLAP_PX = 22
 
 export interface SwipeableTicketCardProps {
   ticketId: string
@@ -20,6 +27,8 @@ export interface SwipeableTicketCardProps {
   onDeleteClick: (ticketId: string) => void
   onRenounceClick?: (ticketId: string) => void
   onCardClick: (ticketId: string) => void
+  /** Pista única: la tarjeta se mueve sola a ambos lados (v1.34.0). */
+  playSwipeHint?: boolean
   children: React.ReactNode
 }
 
@@ -34,6 +43,7 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
   onDeleteClick,
   onRenounceClick,
   onCardClick,
+  playSwipeHint = false,
   children,
 }) => {
   const isOpen = openSwipeTicketId === ticketId
@@ -63,6 +73,26 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       onDeleteClick(ticketId)
     }
   })
+
+  // Pista de deslizamiento: derecha, centro, izquierda, centro. Un toque la cancela.
+  useEffect(() => {
+    if (!playSwipeHint) return
+    const timers: number[] = []
+    let elapsed = 250
+    for (const [offset, wait] of buildSwipeHintSteps(hasRightAction)) {
+      timers.push(window.setTimeout(() => setDragOffset(offset), elapsed))
+      elapsed += wait
+    }
+    const cancel = () => {
+      timers.forEach((t) => window.clearTimeout(t))
+      setDragOffset(0)
+    }
+    window.addEventListener('pointerdown', cancel, { once: true, capture: true })
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t))
+      window.removeEventListener('pointerdown', cancel, { capture: true })
+    }
+  }, [playSwipeHint, hasRightAction, setDragOffset])
 
   // Las capas de acción (verde a la izquierda, roja a la derecha) solo existen mientras se desliza
   // de verdad o la tarjeta está abierta; con la tarjeta en reposo no se pintan.
@@ -96,14 +126,15 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       {/* Fondo izquierdo: botón Archivar / Desarchivar (revelado al deslizar hacia la derecha) */}
       {showLeftAction && (
       <div
-        className="absolute inset-y-0 left-0 flex items-center justify-center"
-        style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
+        className="absolute inset-y-0 left-0 flex items-center justify-start bg-[#3A5245]"
+        style={{ width: `${SWIPE_ACTION_WIDTH + SWIPE_UNDERLAP_PX}px` }}
       >
         <button
           type="button"
+          style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
           {...archiveTap}
           aria-label={isArchived ? 'Desarchivar décimo' : 'Archivar décimo'}
-          className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#3A5245] hover:bg-[#2F4338] text-white font-semibold text-[11px] active:scale-95 transition"
+          className="h-full flex flex-col items-center justify-center gap-1 bg-[#3A5245] hover:bg-[#2F4338] text-white font-semibold text-[11px] active:scale-95 transition"
         >
           {isArchived ? (
             <ArchiveRestore className="w-5 h-5" />
@@ -118,14 +149,15 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       {/* Fondo derecho: botón Eliminar (propietario) o Renunciar (participación) */}
       {showRightAction && (
         <div
-          className="absolute inset-y-0 right-0 flex items-center justify-center"
-          style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
+          className="absolute inset-y-0 right-0 flex items-center justify-end bg-[#D04848]"
+          style={{ width: `${SWIPE_ACTION_WIDTH + SWIPE_UNDERLAP_PX}px` }}
         >
           <button
             type="button"
+            style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
             {...rightActionTap}
             aria-label={rightActionMode === 'renounce' ? 'Renunciar a participación' : 'Eliminar décimo'}
-            className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#D04848] hover:bg-[#B83B3B] text-white font-semibold text-[11px] active:scale-95 transition cursor-pointer"
+            className="h-full flex flex-col items-center justify-center gap-1 bg-[#D04848] hover:bg-[#B83B3B] text-white font-semibold text-[11px] active:scale-95 transition cursor-pointer"
           >
             {rightActionMode === 'renounce' ? (
               <>
