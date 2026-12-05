@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import {
+  EMAIL_LINK_USED_MESSAGE,
+  LOGIN_ERROR_STORAGE_KEY,
+  parseEmailLinkParams,
+  parseHashSession,
+  stripEmailLinkParams,
+} from '../lib/emailLinkAuth'
 import type { Database } from '../types/database.types'
 import {
   CURRENT_TERMS_VERSION,
@@ -107,16 +114,54 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [])
 
   useEffect(() => {
-    // 1. Obtener sesión activa al cargar
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      setSession(initialSession)
-      setUser(initialSession?.user ?? null)
-      if (initialSession?.user?.id) {
-        fetchProfile(initialSession.user.id).finally(() => setIsLoading(false))
-      } else {
-        setIsLoading(false)
+    // 0. Enlace de acceso del correo (/entrar?token_hash=…): la propia app valida el acceso para
+    //    que la sesión quede aquí (también en la app de Android) y no en el navegador del correo
+    let isVerifyingEmailLink = false
+    const verifyEmailLink = async () => {
+      if (typeof window === 'undefined') return
+      const link = parseEmailLinkParams(window.location)
+      if (!link) return
+      // Mientras se valida no se muestra la pantalla de entrada
+      isVerifyingEmailLink = true
+      window.history.replaceState(window.history.state, '', stripEmailLinkParams(window.location))
+      const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type })
+      if (error) {
+        console.error('Enlace de acceso no válido:', error.message)
+        try {
+          sessionStorage.setItem(LOGIN_ERROR_STORAGE_KEY, EMAIL_LINK_USED_MESSAGE)
+        } catch {
+          /* sin sessionStorage */
+        }
       }
-    })
+    }
+
+    // 1. Obtener sesión activa al cargar (tras validar el enlace del correo, si lo hay)
+    void verifyEmailLink()
+      .catch((err) => console.error('Error al validar el enlace de acceso:', err))
+      .then(() => {
+        isVerifyingEmailLink = false
+        return supabase.auth.getSession()
+      })
+      .then((result) => {
+        const initialSession = result?.data.session ?? null
+        setSession(initialSession)
+        setUser(initialSession?.user ?? null)
+        if (initialSession?.user?.id) {
+          fetchProfile(initialSession.user.id).finally(() => setIsLoading(false))
+        } else {
+          setIsLoading(false)
+        }
+      })
+
+    // 1 bis. Enlace antiguo con la sesión en el fragmento cuando la app ya estaba abierta:
+    //        solo cambia el «#…» sin recargar la página, así que se recoge aquí
+    const handleHashSession = () => {
+      const tokens = parseHashSession(window.location.hash)
+      if (!tokens) return
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      void supabase.auth.setSession(tokens).catch((err) => console.error('Error al recoger la sesión del enlace:', err))
+    }
+    window.addEventListener('hashchange', handleHashSession)
 
     // 2. Suscribirse a cambios de estado de autenticación
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -129,12 +174,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           setProfile(null)
         }
-        setIsLoading(false)
+        if (!isVerifyingEmailLink) setIsLoading(false)
       }
     )
 
     return () => {
       subscription.unsubscribe()
+      window.removeEventListener('hashchange', handleHashSession)
     }
   }, [fetchProfile])
 

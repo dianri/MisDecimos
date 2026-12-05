@@ -47,14 +47,15 @@ export function parseOAuthReturnError(location: LocationLike): string | null {
   const description = (params.get('error_description') || '').toLowerCase()
   if (!error && !code && !description) return null
 
+  // El enlace del correo caducado o ya usado también llega como «access_denied»: va primero
+  if (code === 'otp_expired' || description.includes('expired') || description.includes('invalid')) {
+    return 'El enlace del correo ya se ha usado o ha caducado. Pide un código nuevo y escríbelo en la app.'
+  }
   if (error === 'access_denied' || description.includes('denied') || description.includes('cancel')) {
     return 'Has cancelado el acceso con Google. Puedes volver a intentarlo o entrar con el código por correo.'
   }
   if (description.includes('provider is not enabled') || description.includes('unsupported provider')) {
     return 'El acceso con Google no está disponible en este momento. Entra con el código por correo.'
-  }
-  if (code === 'otp_expired' || description.includes('expired')) {
-    return 'El enlace de acceso ha caducado. Vuelve a intentarlo.'
   }
   return 'No se ha podido iniciar sesión con Google. Inténtalo de nuevo o entra con el código por correo.'
 }
