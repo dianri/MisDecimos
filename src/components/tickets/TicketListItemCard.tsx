@@ -1,7 +1,7 @@
 import React from 'react'
 import { formatDecimoCount, normalizeDecimoCount } from '../../lib/decimoCount'
 import type { Database } from '../../types/database.types'
-import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck, PenLine } from 'lucide-react'
 import {
   formatDrawLabel,
   resolvePrizeBannerTypography,
@@ -105,7 +105,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
             >
               {ticket.number}
             </p>
-            {sealStatus && (
+            {sealStatus?.isSigned && (
               <button
                 type="button"
                 data-no-card-nav="true"
@@ -117,19 +117,18 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
                   onSealClick?.(ticket.id)
                 }}
                 aria-label={
-                  sealStatus.isSigned ? 'Firmado · Abrir certificación' : 'Sin firmar · Abrir certificación'
+                  sealStatus.mode === 'digital'
+                    ? 'Acuerdo firmado con certificado digital · Abrir acuerdo'
+                    : 'Acuerdo firmado con firma táctil · Abrir acuerdo'
                 }
-                title={`${sealStatus.title} · Abrir Certificación Legal`}
+                title={`${sealStatus.title} · Abrir acuerdo`}
                 className="p-2 -m-1 rounded-full shrink-0 transition active:scale-90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
               >
-                <ShieldCheck
-                  className={`w-6 h-6 ${
-                    sealStatus.isSigned
-                      ? 'text-[#3A5245] dark:text-[#7FB08F]'
-                      : 'text-[#1D1D1F]/30 dark:text-[#F5F5F7]/35'
-                  }`}
-                  strokeWidth={2.25}
-                />
+                {sealStatus.mode === 'digital' ? (
+                  <ShieldCheck className="w-6 h-6 text-[#C5A880]" strokeWidth={2.25} />
+                ) : (
+                  <PenLine className="w-5 h-5 text-[#3A5245] dark:text-[#7FB08F]" strokeWidth={2.25} />
+                )}
               </button>
             )}
           </div>

@@ -103,9 +103,9 @@ export const HELP_FAQ: ReadonlyArray<FaqItem> = [
   },
   {
     id: 'firmar',
-    question: '¿Para qué sirve «Certificar»?',
+    question: '¿Para qué sirve la sección «Acuerdo»?',
     answer:
-      'Deja constancia por escrito de quién guarda el décimo y qué porcentaje tiene cada uno. Se puede firmar a mano en la pantalla o con certificado digital, y descargar un documento PDF con todas las firmas.',
+      'Deja constancia por escrito de quién guarda el décimo y qué porcentaje tiene cada uno. Se puede firmar con el dedo en la pantalla (firma táctil) o con certificado digital, y descargar un documento PDF con todas las firmas. Es un acuerdo privado entre vosotros: la app no certifica ni garantiza nada.',
   },
   {
     id: 'avisos',

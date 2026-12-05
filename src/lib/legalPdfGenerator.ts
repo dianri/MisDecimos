@@ -77,6 +77,20 @@ function safePdfText(text: string): string {
     .replace(/[^\x20-\x7E\xA0-\xFF€]/g, '')
 }
 
+/** Aviso de no responsabilidad impreso al pie de cada página del documento del acuerdo. */
+export const PDF_DISCLAIMER_LINES = [
+  'Documento privado entre los participantes. Mis Decimos no es una entidad certificadora, no vende loteria ni interviene',
+  'en el cobro o reparto de premios. El unico resultado valido es la lista oficial de SELAE.',
+]
+
+function drawDisclaimerFooter(doc: PDFDocument, font: PDFFont, color: ReturnType<typeof rgb>, margin: number): void {
+  for (const pg of doc.getPages()) {
+    PDF_DISCLAIMER_LINES.forEach((line, idx) => {
+      pg.drawText(safePdfText(line), { x: margin, y: 30 - idx * 9, size: 6.5, font, color })
+    })
+  }
+}
+
 function formatDateEs(iso: string): string {
   try {
     const d = new Date(iso)
@@ -96,19 +110,19 @@ function formatDateEs(iso: string): string {
 function formatEventLabel(eventType: string): string {
   switch (eventType) {
     case 'CUSTODY_CERTIFIED':
-      return 'Custodia certificada digitalmente'
+      return 'Acuerdo firmado con certificado digital'
     case 'HANDWRITTEN_CUSTODY_SIGNED':
-      return 'Custodia firmada de forma manuscrita'
+      return 'Acuerdo firmado con firma tactil'
     case 'PARTICIPATION_ACCEPTED':
       return 'Participación aceptada'
     case 'PARTICIPATION_SIGNED':
       return 'Participación firmada con certificado'
     case 'HANDWRITTEN_PARTICIPATION_SIGNED':
-      return 'Participación firmada de forma manuscrita'
+      return 'Participación firmada con firma tactil'
     case 'PARTICIPATION_RENOUNCED':
       return 'Renuncia de participación'
     case 'HANDWRITTEN_PARTICIPATION_RENOUNCED':
-      return 'Renuncia de participación (manuscrita)'
+      return 'Renuncia de participación (firma tactil)'
     default:
       return 'Evento legal registrado'
   }
@@ -200,7 +214,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
   drawText(
     input.certification
       ? 'MIS DECIMOS - CERTIFICADO LEGAL DE CUSTODIA'
-      : 'MIS DECIMOS - DOCUMENTO LEGAL DE CUSTODIA',
+      : 'MIS DECIMOS - DOCUMENTO DE ACUERDO',
     margin + 14,
     y - 22,
     13,
@@ -426,7 +440,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
       borderWidth: 0.8,
     })
     drawText(
-      'Sin certificado digital: documento respaldado unicamente mediante firma manuscrita',
+      'Sin certificado digital: documento respaldado unicamente mediante firma tactil',
       margin + 10,
       y - 16,
       9,
@@ -494,7 +508,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     } else if (p.signedNif && p.certMethod && p.certMethod !== 'handwritten') {
       sigText = `Certificado (${p.signedNif})`
     } else if (p.signedNif) {
-      sigText = `Manuscrita (${p.signedNif})`
+      sigText = `Firma tactil (${p.signedNif})`
     }
 
     drawText(appName.slice(0, 32), margin, y, 8.8, hasDualName ? fontBold : fontRegular, dark)
@@ -557,11 +571,11 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
 
       let actorDetailLine = `Actor: ${ev.actor_name}${ev.actor_nif ? ` (${ev.actor_nif})` : ''}${pctStr}`
       if (ev.event_type === 'HANDWRITTEN_CUSTODY_SIGNED') {
-        actorDetailLine = `Custodia firmada de forma manuscrita por ${ev.actor_name}${nifPart ? ` (${nifPart})` : ''}`
+        actorDetailLine = `Acuerdo firmado con firma tactil por ${ev.actor_name}${nifPart ? ` (${nifPart})` : ''}`
       } else if (ev.event_type === 'HANDWRITTEN_PARTICIPATION_SIGNED') {
-        actorDetailLine = `Participacion (${pctNum ?? 0}%) firmada de forma manuscrita por ${ev.actor_name}${nifPart ? ` (${nifPart})` : ''}`
+        actorDetailLine = `Participacion (${pctNum ?? 0}%) firmada con firma tactil por ${ev.actor_name}${nifPart ? ` (${nifPart})` : ''}`
       } else if (ev.event_type === 'HANDWRITTEN_PARTICIPATION_RENOUNCED') {
-        actorDetailLine = `Renuncia de participacion manuscrita por ${ev.actor_name}${ev.actor_nif ? ` (NIF: ${ev.actor_nif})` : ''}`
+        actorDetailLine = `Renuncia de participacion con firma tactil por ${ev.actor_name}${ev.actor_nif ? ` (NIF: ${ev.actor_nif})` : ''}`
       }
 
       drawText(
@@ -622,6 +636,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     }
   }
 
+  drawDisclaimerFooter(doc, fontRegular, muted, margin)
   return doc.save()
 }
 
@@ -719,7 +734,7 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
     color: granite,
   })
   drawText(
-    'MIS DECIMOS · DOCUMENTO PRIVADO (FIRMA MANUSCRITA)',
+    'MIS DECIMOS · DOCUMENTO DE ACUERDO (FIRMA TACTIL)',
     margin + 14,
     y - 22,
     12.5,
@@ -747,7 +762,7 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
     borderWidth: 0.8,
   })
   drawText(
-    'AVISO: Documento suscrito mediante firma manuscrita en pantalla (sin certificado digital).',
+    'AVISO: Documento suscrito mediante firma tactil en pantalla (sin certificado digital).',
     margin + 10,
     y - 14,
     8.5,
@@ -905,5 +920,6 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
     y -= 13
   }
 
+  drawDisclaimerFooter(doc, fontRegular, muted, margin)
   return doc.save()
 }

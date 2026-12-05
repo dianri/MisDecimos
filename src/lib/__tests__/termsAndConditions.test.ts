@@ -8,7 +8,7 @@ import {
 } from '../termsAndConditions.ts'
 
 test('termsAndConditions - version vigente y 7 secciones completas redactadas para MisDecimos', () => {
-  assert.equal(CURRENT_TERMS_VERSION, '2026-11-v1')
+  assert.equal(CURRENT_TERMS_VERSION, '2026-12-v1')
   assert.equal(TERMS_AND_CONDITIONS_TITLE, 'Términos y Condiciones de Uso')
   assert.equal(TERMS_AND_CONDITIONS_SECTIONS.length, 7)
 
