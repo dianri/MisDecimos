@@ -4,10 +4,7 @@ import type { Database } from '../types/database.types'
 import {
   ShieldCheck,
   Search,
-  ChevronDown,
-  ChevronUp,
   Ticket,
-  Lock,
   PieChart,
   Trophy,
   UserPlus,
@@ -86,7 +83,6 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<AuditCategory>('all')
-  const [showGuarantees, setShowGuarantees] = useState(false)
 
   const loadAuditEvents = async () => {
     try {
@@ -171,9 +167,6 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
           <h2 className="text-lg sm:text-xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
             Historial de movimientos
           </h2>
-          <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-            Registro inmutable de operaciones y custodia compartida
-          </p>
         </div>
 
         <button
@@ -186,91 +179,6 @@ export const AuditPage: React.FC<AuditPageProps> = ({ onSelectTicket, onBack }) 
           <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#C5A880]' : ''}`} />
         </button>
       </div>
-
-      {/* Sello de Garantía Criptográfica */}
-      <div className="p-4 rounded-[22px] bg-[#3A5245]/10 dark:bg-[#3A5245]/25 border border-[#3A5245]/30 flex items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#3A5245] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Garantía de Integridad en PostgreSQL
-            </h3>
-            <p className="text-[11px] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-              Cada acción queda sellada con hora, autor y trazabilidad inmutable.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowGuarantees(!showGuarantees)}
-          className="p-1.5 rounded-xl bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-bold hover:opacity-80 transition flex items-center gap-1 shrink-0 cursor-pointer"
-        >
-          <span>{showGuarantees ? 'Ocultar' : '¿Cómo funciona?'}</span>
-          {showGuarantees ? (
-            <ChevronUp className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5" />
-          )}
-        </button>
-      </div>
-
-      {/* 2. Bloque Desplegable de Garantías del Motor Transaccional */}
-      {showGuarantees && (
-        <div className="bg-white rounded-3xl border border-gray-200/80 p-5 shadow-xs space-y-4">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-900 border-b border-gray-100 pb-2">
-            Las 4 Reglas de Seguridad de Mis Décimos
-          </h4>
-
-          <div className="grid grid-cols-1 gap-3 text-xs">
-            {/* Regla 1 */}
-            <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200/60 space-y-1">
-              <div className="flex items-center gap-2 text-lottery font-bold">
-                <Lock className="h-4 w-4 shrink-0" />
-                <span>1. Custodia Bloqueada ante Terceros</span>
-              </div>
-              <p className="text-[11px] text-gray-600 leading-relaxed pl-6">
-                En cuanto un participante acepta su cuota, el número, fecha y datos del décimo quedan bloqueados de forma permanente y no pueden modificarse ni eliminarse.
-              </p>
-            </div>
-
-            {/* Regla 2 */}
-            <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200/60 space-y-1">
-              <div className="flex items-center gap-2 text-blue-700 font-bold">
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span>2. Inmutabilidad Bilateral (Cero revocaciones unilaterales)</span>
-              </div>
-              <p className="text-[11px] text-gray-600 leading-relaxed pl-6">
-                Ninguna participación puede eliminarse arbitrariamente por el propietario. Para recuperar una cuota aceptada se exige una solicitud de renuncia formal que el cotitular debe aceptar.
-              </p>
-            </div>
-
-            {/* Regla 3 */}
-            <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200/60 space-y-1">
-              <div className="flex items-center gap-2 text-amber-700 font-bold">
-                <PieChart className="h-4 w-4 shrink-0" />
-                <span>3. Integridad Matemática del 100%</span>
-              </div>
-              <p className="text-[11px] text-gray-600 leading-relaxed pl-6">
-                El algoritmo de reparto absorbe los redondeos en el custodio para garantizar cero porcentajes huérfanos. Las invitaciones canceladas o rechazadas retornan íntegramente al propietario.
-              </p>
-            </div>
-
-            {/* Regla 4 */}
-            <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200/60 space-y-1">
-              <div className="flex items-center gap-2 text-emerald-700 font-bold">
-                <Trophy className="h-4 w-4 shrink-0" />
-                <span>4. Liquidación Verificada de Premios</span>
-              </div>
-              <p className="text-[11px] text-gray-600 leading-relaxed pl-6">
-                Un décimo premiado solo transita al estado final LIQUIDADO cuando cada uno de los cotitulares confirma individualmente que ha recibido su parte del premio.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* 3. Buscador y Filtros Rápidos */}
       <div className="space-y-2.5">
