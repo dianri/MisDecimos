@@ -2,73 +2,32 @@ import React from 'react'
 import {
   computeCollectedPercentage,
   formatEuroAmount,
-  resolvePrizeAmountSizeClass,
   type PrizesSummaryResult,
 } from '../../lib/prizesSummary'
+import { ListSummaryCard } from './ListSummaryCard'
 
 export interface PrizesHeroCardProps {
   summary: PrizesSummaryResult
 }
 
 /**
- * Franja horizontal compacta y neutra con Ganado en píldora verde (arriba izquierda),
- * Jugado (arriba derecha) y bloque inferior exclusivo para Cobrado + progreso.
+ * Resumen de la pestaña Premiados: solo «Ganado» con el importe en verde y la barra de Cobrado.
+ * (El dinero jugado se muestra en la pestaña Todos.)
  */
-export const PrizesHeroCard: React.FC<PrizesHeroCardProps> = ({ summary }) => {
-  const prizeFormatted = formatEuroAmount(summary.totalPrizeEuros)
-  const amountSizeClass = resolvePrizeAmountSizeClass(prizeFormatted)
-  const collectedPercent = computeCollectedPercentage(
-    summary.totalCollectedCents,
-    summary.totalPrizeCents
-  )
-
-  return (
-    <div className="rounded-2xl px-4 py-3 bg-gray-100/85 dark:bg-[#161618] border border-gray-200/75 dark:border-white/[0.06]">
-      {/* Fila superior: Ganado en pastilla verde (izquierda) y Jugado (derecha) */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col items-start min-w-0 flex-1">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            Ganado
-          </span>
-          <span
-            className={`mt-1 inline-flex items-center rounded-full px-3 py-0.5 bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold tabular-nums ${amountSizeClass}`}
-          >
-            {prizeFormatted}
-          </span>
-        </div>
-
-        <div className="shrink-0 text-right">
-          <span className="block text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            Jugado
-          </span>
-          <span className="mt-1 block text-sm sm:text-base font-semibold tabular-nums text-gray-700 dark:text-gray-200">
-            {formatEuroAmount(summary.totalPlayedEuros)}
-          </span>
-        </div>
-      </div>
-
-      {/* Bloque inferior exclusivo para Cobrado + Barra de progreso */}
-      <div className="mt-2.5 pt-2 border-t border-gray-200/60 dark:border-white/[0.05]">
-        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 tabular-nums">
-          <span>
-            Cobrado:{' '}
-            <span className="font-medium text-gray-700 dark:text-gray-300">
-              {formatEuroAmount(summary.totalCollectedEuros)}
-            </span>
-          </span>
-          <span>{collectedPercent} %</span>
-        </div>
-
-        <div
-          aria-label="Progreso de cobro"
-          className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10"
-        >
-          <div
-            className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300"
-            style={{ width: `${collectedPercent}%` }}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
+export const PrizesHeroCard: React.FC<PrizesHeroCardProps> = ({ summary }) => (
+  <ListSummaryCard
+    label="Ganado"
+    value={formatEuroAmount(summary.totalPrizeEuros)}
+    tone="emerald"
+    footerLabel={
+      <>
+        Cobrado:{' '}
+        <span className="font-medium text-gray-700 dark:text-gray-300">
+          {formatEuroAmount(summary.totalCollectedEuros)}
+        </span>
+      </>
+    }
+    percent={computeCollectedPercentage(summary.totalCollectedCents, summary.totalPrizeCents)}
+    progressLabel="Progreso de cobro"
+  />
+)

@@ -68,7 +68,7 @@ test('buildUnifiedActiveTicketsList - unifica Décimos propios y Participaciones
   assert.equal(unified[1].isOwner, true)
   assert.equal(unified[1].userPercentage, 100)
 
-  // Presentación minimalista Apple: esquinas muy redondeadas (rounded-[22px]) y filos de swipe en ambos tipos (Décimo y Participación)
+  // Presentación minimalista Apple: esquinas muy redondeadas (rounded-[22px]) sin filos verde/rojo en reposo (las acciones de swipe solo aparecen al deslizar)
   const ownPresentation = resolveTicketCardPresentation({
     prizeAmountCents: 0,
     status: 'PENDIENTE',
@@ -78,8 +78,8 @@ test('buildUnifiedActiveTicketsList - unifica Décimos propios y Participaciones
   assert.ok(ownPresentation.containerClasses.includes('rounded-[22px]'))
   assert.ok(ownPresentation.containerClasses.includes('bg-white'))
   assert.ok(ownPresentation.containerClasses.includes('dark:bg-[#1D1D1F]'))
-  assert.ok(ownPresentation.containerClasses.includes('border-l-[#3A5245]'))
-  assert.ok(ownPresentation.containerClasses.includes('border-r-[#D04848]'))
+  assert.ok(!ownPresentation.containerClasses.includes('border-l-[#3A5245]'))
+  assert.ok(!ownPresentation.containerClasses.includes('border-r-[#D04848]'))
 
   const partPresentation = resolveTicketCardPresentation({
     prizeAmountCents: 0,
@@ -89,8 +89,8 @@ test('buildUnifiedActiveTicketsList - unifica Décimos propios y Participaciones
   })
   assert.ok(partPresentation.containerClasses.includes('rounded-[22px]'))
   assert.ok(partPresentation.containerClasses.includes('bg-white'))
-  assert.ok(partPresentation.containerClasses.includes('border-l-[#3A5245]'))
-  assert.ok(partPresentation.containerClasses.includes('border-r-[#D04848]'))
+  assert.ok(!partPresentation.containerClasses.includes('border-l-[#3A5245]'))
+  assert.ok(!partPresentation.containerClasses.includes('border-r-[#D04848]'))
 
   // Swipe en Participación: permite derecha (Archivar) e izquierda (Renunciar, nunca Eliminar)
   assert.equal(clampSwipeOffset(-60, 0, true), -60)
@@ -142,7 +142,7 @@ test('sortTicketsByDrawAndNumber - ordena por sorteo más reciente primero y nú
     ['t-nino27', 't-nav26-low', 't-nav26-mid', 't-nav26-high', 't-nav25']
   )
 
-  // Persistencia del orden en los 3 filtros (Todos, Premiados, Sin premio)
+  // Persistencia del orden en los 3 filtros (Todos, Compartidos, Premiados)
   assert.deepEqual(
     filterHomeTickets(sorted, 'todos').map((i) => i.ticket.id),
     ['t-nino27', 't-nav26-low', 't-nav26-mid', 't-nav26-high', 't-nav25']
@@ -152,7 +152,7 @@ test('sortTicketsByDrawAndNumber - ordena por sorteo más reciente primero y nú
     ['t-nav26-low', 't-nav26-mid', 't-nav25']
   )
   assert.deepEqual(
-    filterHomeTickets(sorted, 'sin_premio').map((i) => i.ticket.id),
-    ['t-nav26-high']
+    filterHomeTickets(sorted, 'compartidos', (i) => !i.isOwner).map((i) => i.ticket.id),
+    ['t-nino27', 't-nav26-low']
   )
 })

@@ -187,7 +187,7 @@ export const CertificateSignModal: React.FC<CertificateSignModalProps> = ({
           {/* Declaración legal exacta antes de firmar */}
           <div className="p-3.5 rounded-2xl bg-[#FCF9F3] dark:bg-[#262017] border border-[#C5A880]/45 space-y-1.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#73562E] dark:text-[#C5A880]">
-              Declaración Legal
+              Al firmar declaras:
             </p>
             <p className="text-xs leading-relaxed text-[#1D1D1F]/85 dark:text-[#F5F5F7]/85">
               {legalStatement}

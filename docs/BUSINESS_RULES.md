@@ -169,6 +169,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   2. **Queda excluido del total métrico "TOTAL PREMIOS"** (`totalPremiosGanados`) del usuario.
   3. **Desaparece de la pestaña "Participaciones"** del usuario y de la pestaña **"Archivados"** del usuario.
   4. **Trazabilidad intacta:** Permanece inmutable en el registro de auditoría (`audit_events`) con `ticket_id ON DELETE SET NULL`, snapshot completo en `metadata` (`jsonb`) y visibilidad garantizada por RLS para actor (`actor_id = auth.uid()`), destinatario (`target_user_id = auth.uid()`) y participantes, incluso tras renunciar o eliminar un décimo.
+- **Pestañas y resúmenes de la lista (v1.28.0):** un décimo está en **Compartidos** si es una participación que te han dado o si es tuyo y tiene participaciones de otras personas `ACEPTADA`/`PENDIENTE` o invitaciones `PENDIENTE` (las renunciadas no cuentan). «Compartes con N» cuenta personas distintas con participación `ACEPTADA` (sin contarte a ti); «Aceptados» son los décimos compartidos sin ninguna participación ni invitación pendiente. «Sorteados» incluye los décimos ya comprobados y los de fecha anterior a hoy (hora de Madrid); el del día del sorteo no cuenta hasta comprobarlo. El número de décimos (`×N`) solo lo ve el propietario.
 
 ---
 

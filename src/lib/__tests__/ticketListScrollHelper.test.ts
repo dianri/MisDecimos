@@ -50,7 +50,7 @@ describe('ticketListScrollHelper', () => {
     const now = 1_700_000_000_000
 
     saveTicketsReturnState(
-      { ticketId: 'ticket-99', scrollY: 300, filter: 'sin_premio' },
+      { ticketId: 'ticket-99', scrollY: 300, filter: 'compartidos' },
       storage,
       now
     )

@@ -162,13 +162,22 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
   assert.ok(
     ticketsSource.includes('count: todosCount') &&
       ticketsSource.includes('count: premiadosCount') &&
-      ticketsSource.includes('count: sinPremioCount')
+      ticketsSource.includes('count: compartidosCount')
   )
+  assert.ok(!ticketsSource.includes('Sin premio'), 'La pestaña Sin premio se sustituye por Compartidos')
 
-  for (const label of ['Ganado', 'Jugado', 'Cobrado:', 'Progreso de cobro']) {
+  // Premiados: solo «Ganado» y la barra de Cobrado; «Jugado» pasa a la pestaña Todos
+  for (const label of ['Ganado', 'Cobrado:', 'Progreso de cobro']) {
     assert.ok(heroSource.includes(label), `PrizesHeroCard debe incluir ${label}`)
   }
-  assert.ok(heroSource.includes('bg-gray-100/85 dark:bg-[#161618]'))
+  assert.ok(!heroSource.includes('Jugado'))
+  assert.ok(ticketsSource.includes('label="Jugado"') && ticketsSource.includes('Sorteados:'))
+  assert.ok(ticketsSource.includes('label="Compartes con"') && ticketsSource.includes('Aceptados:'))
+  const summaryCardSource = readFileSync(
+    resolve(process.cwd(), 'src/components/tickets/ListSummaryCard.tsx'),
+    'utf8'
+  )
+  assert.ok(summaryCardSource.includes('bg-gray-100/85 dark:bg-[#161618]'))
   assert.ok(!heroSource.includes('border-[#C5A880]'), 'No debe parecer otra tarjeta dorada de décimo')
   assert.ok(!heroSource.includes('Décimos totales') && !heroSource.includes('Comprobados') && !heroSource.includes('Compartidos'))
 
@@ -180,7 +189,7 @@ test('Navegación unificada sin BottomNav e integración Hero Card Bento en pest
   const bigPrize = formatEuroAmount(400_000)
   assert.equal(bigPrize, '400.000,00\u00A0€')
   assert.equal(resolvePrizeAmountSizeClass(bigPrize), 'text-sm sm:text-base')
-  assert.ok(heroSource.includes('bg-emerald-500/15 dark:bg-emerald-500/20'))
+  assert.ok(heroSource.includes('tone="emerald"') && summaryCardSource.includes('bg-emerald-500/15 dark:bg-emerald-500/20'))
   assert.ok(!heroSource.includes('formatNetBalancePill'), 'No debe mostrar píldora secundaria de balance neto')
 
   // Porcentaje cobrado seguro y acotado entre 0 y 100
