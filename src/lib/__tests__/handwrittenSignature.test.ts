@@ -32,7 +32,7 @@ test('validateHandwrittenForm exige nombre, DNI/NIE, foto, declaración y trazo 
     hasSignatureStroke: false,
   })
   assert.equal(missingStroke.valid, false)
-  assert.ok(missingStroke.errors[0].includes('firma manuscrita'))
+  assert.ok(missingStroke.errors[0].includes('Dibuja tu firma'))
 
   const missingPhoto = validateHandwrittenForm({
     fullName: 'Carlos Ruiz',
@@ -104,7 +104,7 @@ test('generateHandwrittenAgreementPdf incrusta firmas PNG manuscritas y aviso de
   assert.ok(parsed.getPageCount() >= 1)
 })
 
-test('LegalCertificationTab unifica certificado digital y firma manuscrita en la sección Certificar', () => {
+test('LegalCertificationTab unifica certificado digital y firma táctil en la sección Firma de acuerdo', () => {
   const detail = readFileSync(resolve(process.cwd(), 'src/pages/TicketDetailPage.tsx'), 'utf8')
   const legalTab = readFileSync(resolve(process.cwd(), 'src/components/tickets/LegalCertificationTab.tsx'), 'utf8')
   const pad = readFileSync(resolve(process.cwd(), 'src/components/tickets/SignaturePadCanvas.tsx'), 'utf8')
@@ -116,7 +116,7 @@ test('LegalCertificationTab unifica certificado digital y firma manuscrita en la
   assert.ok(detail.includes('grid-cols-3'))
   assert.ok(!detail.includes('overflow-x-auto'))
   assert.ok(legalTab.includes('Certificado digital'))
-  assert.ok(legalTab.includes('Firma manuscrita'))
+  assert.ok(legalTab.includes('Firma táctil'))
   assert.ok(legalTab.includes('<HandwrittenSignatureTab'))
   assert.ok(pad.includes("touchAction: 'none'"))
   assert.ok(pad.includes('Borrar trazo'))

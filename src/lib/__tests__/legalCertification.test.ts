@@ -231,7 +231,7 @@ test('evaluateCertifiedTicketLock y requiresDigitalSignatureForRenounce controla
   assert.equal(certifiedLocked.isLocked, true)
   assert.equal(certifiedLocked.canEditCriticalFields, false)
   assert.equal(certifiedLocked.canDeleteTicket, false)
-  assert.equal(certifiedLocked.statusLabel, 'Bloqueado · Custodia protegida')
+  assert.equal(certifiedLocked.statusLabel, 'Bloqueado · Acuerdo protegido')
 
   assert.equal(requiresDigitalSignatureForRenounce(false), false)
   assert.equal(requiresDigitalSignatureForRenounce(true), true)
@@ -318,7 +318,7 @@ test('generateLegalCustodyPdf genera un PDF válido con imagen incrustada, part�
   assert.ok(parsed.getPageCount() >= 1)
 })
 
-test('TicketDetailPage integra pestaña Certificación Legal y CertificateSignModal prioriza AutoFirma', () => {
+test('TicketDetailPage integra pestaña Acuerdo y CertificateSignModal prioriza AutoFirma', () => {
   const detailSource = readFileSync(resolve(process.cwd(), 'src/pages/TicketDetailPage.tsx'), 'utf8')
   const modalSource = readFileSync(
     resolve(process.cwd(), 'src/components/tickets/CertificateSignModal.tsx'),
@@ -329,7 +329,7 @@ test('TicketDetailPage integra pestaña Certificación Legal y CertificateSignMo
     'utf8'
   )
 
-  assert.ok(detailSource.includes('Certificación Legal'))
+  assert.ok(detailSource.includes('<span>Acuerdo</span>') && !detailSource.includes('Certificación Legal'))
   assert.ok(detailSource.includes('<LegalCertificationTab'))
   assert.ok(modalSource.includes("useState<'autofirma' | 'p12'>('autofirma')"))
   assert.ok(modalSource.indexOf('AutoFirma') < modalSource.indexOf('Archivo .p12 / .pfx'))
@@ -1055,14 +1055,15 @@ test('generateLegalCustodyPdf incluye participaciones pending (SIN RECLAMAR), el
   assert.ok(rawStr.includes('/Subtype /Image'))
 })
 
-test('resolveTicketSealState devuelve FIRMADO para digital/manuscrita y SIN FIRMAR cuando no hay firma', () => {
+test('resolveTicketSealState distingue certificado digital, firma táctil y sin firmar', () => {
   const digital = resolveTicketSealState({
     hasDigitalCert: true,
     hasCustodianHandwritten: false,
     verificationCode: 'MD-2026-1234',
   })
   assert.equal(digital.isSigned, true)
-  assert.equal(digital.title, 'FIRMADO · SELLO DIGITAL')
+  assert.equal(digital.title, 'Firmado con certificado digital')
+  assert.equal(digital.mode, 'digital')
   assert.ok(digital.subtitle.includes('MD-2026-1234'))
 
   const hw = resolveTicketSealState({
@@ -1070,12 +1071,15 @@ test('resolveTicketSealState devuelve FIRMADO para digital/manuscrita y SIN FIRM
     hasCustodianHandwritten: true,
   })
   assert.equal(hw.isSigned, true)
-  assert.equal(hw.subtitle, 'ACUERDO MANUSCRITO')
+  assert.equal(hw.subtitle, 'FIRMA TÁCTIL')
+  assert.equal(hw.mode, 'handwritten')
 
   const unsigned = resolveTicketSealState({
     hasDigitalCert: false,
     hasCustodianHandwritten: false,
   })
   assert.equal(unsigned.isSigned, false)
-  assert.equal(unsigned.title, 'SIN FIRMAR · SELLO DIGITAL')
+  assert.equal(unsigned.title, 'Sin firmar')
+  const card = readFileSync(resolve(process.cwd(), 'src/components/tickets/TicketListItemCard.tsx'), 'utf8')
+  assert.ok(card.includes('{sealStatus?.isSigned && ('), 'sin firma no se muestra el escudo en la lista')
 })

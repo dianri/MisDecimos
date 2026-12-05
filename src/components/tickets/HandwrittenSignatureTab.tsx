@@ -252,13 +252,13 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
 
       setFeedback({
         type: 'success',
-        text: `Firma manuscrita registrada correctamente (${code}).`,
+        text: `Firma táctil registrada correctamente (${code}).`,
       })
       await onRefresh()
     } catch (err: unknown) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : 'No se pudo guardar la firma manuscrita.',
+        text: err instanceof Error ? err.message : 'No se pudo guardar la firma táctil.',
       })
     } finally {
       setIsSubmitting(false)
@@ -292,8 +292,8 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
             <PenLine className="w-4 h-4 text-[#C5A880]" />
             <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {isOwner
-                ? 'Firma manuscrita del propietario'
-                : `Firma manuscrita de tu participación (${userShare?.percentage}%)`}
+                ? 'Firma táctil del propietario'
+                : `Firma táctil de tu participación (${userShare?.percentage}%)`}
             </h3>
           </div>
 
@@ -390,7 +390,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
             ) : (
               <PenLine className="w-4 h-4" />
             )}
-            <span>{isSubmitting ? 'Guardando firma...' : 'Guardar firma manuscrita'}</span>
+            <span>{isSubmitting ? 'Guardando firma...' : 'Guardar firma táctil'}</span>
           </button>
         </form>
       )}

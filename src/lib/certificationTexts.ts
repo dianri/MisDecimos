@@ -1,11 +1,10 @@
 /**
- * Textos y reglas de la sección unificada «Certificar» de la pestaña Certificación.
- * Las declaraciones se muestran en pantalla y se imprimen en el Documento Legal (PDF).
+ * Textos y reglas de la sección «Firma de acuerdo» de la pestaña Acuerdo.
+ * Las declaraciones se muestran en pantalla y se imprimen en el documento del acuerdo (PDF).
  * Los documentos ya firmados no guardan este texto: el PDF se genera al descargarlo.
  */
-export const CERTIFY_SECTION_TITLE = 'Certificar'
-export const CERTIFY_MODAL_TITLE = 'Certificar el décimo'
-export const HANDWRITTEN_LEGAL_HINT = 'Acuerdo privado: se recomienda certificado digital'
+export const CERTIFY_SECTION_TITLE = 'Firma de acuerdo'
+export const CERTIFY_MODAL_TITLE = 'Firmar el acuerdo'
 export const OWNER_PHOTO_REQUIRED_HINT =
   'Añade la foto del décimo en la sección superior para habilitar la firma.'
 export const PARTICIPANT_PHOTO_REQUIRED_HINT =
@@ -36,7 +35,7 @@ function drawSuffix(ticket: DeclarationTicket): string {
 }
 
 export function buildOwnerDeclaration(ticket: DeclarationTicket): string {
-  return `Declaro bajo mi responsabilidad tener en propiedad ${ticketSubject(ticket)}${drawSuffix(ticket)} y haber compartido las participaciones registradas en Mis Décimos.`
+  return `Declaro bajo mi responsabilidad tener en propiedad ${ticketSubject(ticket)}${drawSuffix(ticket)} y haber compartido las participaciones registradas en esta aplicación.`
 }
 
 export function buildParticipantDeclaration(
@@ -44,7 +43,7 @@ export function buildParticipantDeclaration(
   percentage: number | string | null | undefined
 ): string {
   const pct = Number(percentage ?? 0) || 0
-  return `Confirmo mi participación del ${pct}% sobre ${ticketSubject(ticket)}${drawSuffix(ticket)}, compartida por su propietario en Mis Décimos.`
+  return `Confirmo mi participación del ${pct}% sobre ${ticketSubject(ticket)}${drawSuffix(ticket)}, compartida por su propietario en esta aplicación.`
 }
 
 export interface CertifyActionsInput {

@@ -6,6 +6,7 @@ import type { OwnershipShare, PendingInvite } from './OwnershipBreakdownCard'
 import { CertificateSignModal } from './CertificateSignModal'
 import { TicketPhotoCaptureModal } from './TicketPhotoCaptureModal'
 import { ConfirmActionModal } from '../common/ConfirmActionModal'
+import { USAGE_DISCLAIMER } from '../../lib/termsAndConditions'
 import {
   buildRenounceParticipationConfirmConfig,
   type ConfirmDialogConfig,
@@ -47,7 +48,6 @@ const SIGNATURE_BADGE_CLASSES: Record<SignatureRowTone, string> = {
 import {
   CERTIFY_MODAL_TITLE,
   CERTIFY_SECTION_TITLE,
-  HANDWRITTEN_LEGAL_HINT,
   buildOwnerDeclaration,
   buildParticipantDeclaration,
   evaluateCertifyActions,
@@ -438,7 +438,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
 
   const handleCertifyCustody = async (sig: DigitalSignatureResult) => {
     if (!user?.id || !sharedPhotoSha256 || (!photoFile && !existingPhotoPath)) {
-      throw new Error('Debes adjuntar la fotografía del anverso del décimo antes de certificar.')
+      throw new Error('Debes adjuntar la foto del décimo antes de firmar.')
     }
 
     let finalStoragePath = existingPhotoPath
@@ -492,7 +492,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
 
     setFeedback({
       type: 'success',
-      text: `Custodia certificada correctamente (${verificationCode}).`,
+      text: `Acuerdo firmado correctamente (${verificationCode}).`,
     })
     await onRefresh()
   }
@@ -817,7 +817,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       const a = document.createElement('a')
       a.href = url
       a.download = certification
-        ? `MisDecimos_Certificado_${ticket.number}_${verificationCode}.pdf`
+        ? `MisDecimos_Acuerdo_${ticket.number}_${verificationCode}.pdf`
         : `MisDecimos_DocumentoLegal_${ticket.number}_${verificationCode}.pdf`
       document.body.appendChild(a)
       a.click()
@@ -878,9 +878,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Foto del décimo
               </h3>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 break-words">
-                Anverso del décimo {ticket.number}
-              </p>
             </div>
           </div>
         </div>
@@ -1094,11 +1091,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                     }`}
                   >
                     <PenLine className="w-4 h-4 shrink-0" />
-                    <span>Firma manuscrita</span>
+                    <span>Firma táctil</span>
                   </button>
-                  <p className="text-[10px] leading-snug text-center text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-                    {HANDWRITTEN_LEGAL_HINT}
-                  </p>
                 </div>
               )}
             </div>
@@ -1190,7 +1184,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
                       onClick={() =>
                         setZoomedSignature({ src: row.handwrittenImage!, title: row.title })
                       }
-                      aria-label={`Ver la firma manuscrita de ${row.title}`}
+                      aria-label={`Ver la firma táctil de ${row.title}`}
                       className="cursor-pointer"
                     >
                       <img
@@ -1238,10 +1232,14 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               <FileDown className="w-4 h-4 text-[#C5A880]" />
             )}
             <span>
-              {isDownloadingPdf ? 'Generando PDF legal...' : 'Descargar Documento Legal (PDF)'}
+              {isDownloadingPdf ? 'Generando PDF...' : 'Descargar documento del acuerdo (PDF)'}
             </span>
           </button>
         )}
+
+        <p className="text-[10.5px] leading-snug text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
+          {USAGE_DISCLAIMER}
+        </p>
       </div>
 
       {/* Visor de cámara en vivo para fotografiar el anverso del décimo */}
@@ -1278,12 +1276,12 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
         </div>
       )}
 
-      {/* Firma manuscrita ampliada */}
+      {/* Firma táctil ampliada */}
       {zoomedSignature && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Firma manuscrita de ${zoomedSignature.title}`}
+          aria-label={`Firma táctil de ${zoomedSignature.title}`}
           onClick={() => setZoomedSignature(null)}
           className="fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4"
         >

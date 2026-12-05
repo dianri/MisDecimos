@@ -172,7 +172,9 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 
 ---
 
-## 9. Certificación Legal, Custodia y Firma de Participaciones
+## 9. Acuerdo (antes «Certificación Legal»), Custodia y Firma de Participaciones
+
+- **Naturaleza del acuerdo (v1.27.0):** la app no certifica ni da fe pública; la sección «Acuerdo» deja constancia privada entre los participantes. En pantalla, PDF y avisos se habla de «acuerdo» y de «firma táctil» (antes «manuscrita»); internamente los tipos de evento y tablas conservan sus nombres (`CUSTODY_CERTIFIED`, `ticket_certifications`…). Una participación renunciada se muestra como «Rechazada» en el detalle; el registro de auditoría y el PDF mantienen «renuncia». La foto del décimo se hace siempre desde «Acuerdo» (el escáner ya no la guarda). En la lista, el escudo dorado indica firma con certificado digital, la pluma firma táctil y, sin firma, no aparece ningún icono.
 
 0. **Integridad del anexo legal:** las certificaciones, firmas manuscritas y eventos legales no se pueden modificar ni borrar. Solo el depositario registra la custodia; cada partícipe solo puede aceptar, firmar o renunciar sobre su propia participación, y el porcentaje, el importe y la fecha de cada evento los fija el servidor.
 1. **Dos Niveles de Garantía Legal:**

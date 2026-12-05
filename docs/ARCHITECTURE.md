@@ -509,6 +509,13 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Acuerdo en lugar de Certificación (v1.27.0)
+
+- Solo cambian textos visibles: `certificationTexts.ts` (`CERTIFY_SECTION_TITLE` = «Firma de acuerdo», sin `HANDWRITTEN_LEGAL_HINT`), `legalAuditHelper`/`auditHelper`/`legalPdfGenerator` (títulos de eventos y PDF, con `PDF_DISCLAIMER_LINES` al pie de cada página), `resolveTicketSealState` (modo `digital`/`handwritten`/`unsigned`; `TicketListItemCard` no pinta icono si no hay firma). Los identificadores internos (`certificacion`, `?tab=certification`, tablas y tipos de evento) no cambian para no romper enlaces ni datos.
+- `BarcodeScannerModal` ya no captura fotograma y `TicketFormModal` ya no sube `anverso-scan-*`; `LegalCertificationTab` sigue precargando los que ya existen.
+- Migración `20261205100000_agreement_notification_texts`: nuevos textos de `notify_custody_signed` y `request_custody_signature` (rollback con las definiciones anteriores).
+- `CURRENT_TERMS_VERSION = '2026-12-v1'` y `USAGE_DISCLAIMER` en `termsAndConditions.ts`.
+
 ## Ayuda y sugerencias: pantalla `/ayuda` y Edge Function `support-message` (v1.26.0)
 
 - `App.tsx` sirve `HelpPage` cuando `isHelpPagePath` (`src/lib/supportMessage.ts`) reconoce `/ayuda`, `/soporte` o `/contacto`, antes del login pero después de cargar la sesión: las preguntas frecuentes (`HELP_FAQ`) y el contacto son públicos; el formulario solo aparece con sesión. Perfil enlaza la pantalla con «Ayuda, dudas y sugerencias».

@@ -611,8 +611,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               </span>
               {prizeAmountCents > 0 ? (
                 <div className="space-y-0.5">
-                  <p className="text-[11px] font-bold text-[#3A5245] dark:text-[#C5A880] tabular-nums">
-                    {formatCents(prizeCentsById.get(ownerShare.id) ?? participantShareCents(prizeAmountCents, Number(ownerShare.percentage)))} €
+                  <p className="text-[11px] font-bold text-[#3A5245] dark:text-[#C5A880] tabular-nums whitespace-nowrap">
+                    {formatCents(prizeCentsById.get(ownerShare.id) ?? participantShareCents(prizeAmountCents, Number(ownerShare.percentage)))}{'\u00a0'}€
                   </p>
                   {ownerShare.prize_paid_confirmed && (
                     <span className="inline-block px-1.5 py-0.2 rounded text-[8px] font-bold tracking-wider uppercase bg-[#3A5245] text-white">
@@ -621,8 +621,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                   )}
                 </div>
               ) : (
-                <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums">
-                  {formatCents(baseCentsById.get(ownerShare.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(ownerShare.percentage)))} €
+                <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums whitespace-nowrap">
+                  {formatCents(baseCentsById.get(ownerShare.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(ownerShare.percentage)))}{'\u00a0'}€
                 </p>
               )}
             </div>
@@ -739,14 +739,14 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                         </>
                       )}
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] border border-[#C5A880]/40 uppercase">
-                        Cotitular
+                        Participante
                       </span>
                     </div>
                     <div className="flex items-center gap-1 text-[11px] text-[#3A5245] dark:text-[#7AA38D] font-medium mt-0.5">
                       {signedShareIds?.has(share.id) && (
                         <ShieldCheck className="h-3 w-3" aria-label="Firmada" />
                       )}
-                      <span>ACEPTADA · Participante</span>
+                      <span>ACEPTADA</span>
                     </div>
                   </div>
                 </div>
@@ -758,8 +758,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                     </span>
                     {prizeAmountCents > 0 ? (
                       <div className="space-y-0.5">
-                        <p className="text-[11px] font-bold text-[#1D1D1F] dark:text-[#C5A880] tabular-nums">
-                          {formatCents(prizeCentsById.get(share.id) ?? participantShareCents(prizeAmountCents, Number(share.percentage)))} €
+                        <p className="text-[11px] font-bold text-[#1D1D1F] dark:text-[#C5A880] tabular-nums whitespace-nowrap">
+                          {formatCents(prizeCentsById.get(share.id) ?? participantShareCents(prizeAmountCents, Number(share.percentage)))}{'\u00a0'}€
                         </p>
                         <span
                           className={`inline-block px-1.5 py-0.2 rounded text-[8px] font-bold tracking-wider uppercase ${
@@ -772,8 +772,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                         </span>
                       </div>
                     ) : (
-                      <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums">
-                        {formatCents(baseCentsById.get(share.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(share.percentage)))} €
+                      <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 tabular-nums whitespace-nowrap">
+                        {formatCents(baseCentsById.get(share.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(share.percentage)))}{'\u00a0'}€
                       </p>
                     )}
                   </div>
@@ -915,7 +915,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         {renouncedShares.map((share) => {
           const isMe = share.user_id === user?.id
           const shareDisplayName =
-            share.profiles?.display_name || (isMe ? 'Tú (Renunciado)' : 'Cotitular (Renunciado)')
+            share.profiles?.display_name || (isMe ? 'Tú' : 'Participante')
 
           return (
             <div
@@ -943,11 +943,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                         {shareDisplayName}
                       </span>
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-[#1D1D1F]/10 dark:bg-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 uppercase">
-                        Renunciada
+                        Rechazada
                       </span>
-                    </div>
-                    <div className="flex items-center gap-1 text-[11px] text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40 font-medium mt-0.5">
-                      <span>0% · Renuncia formal registrada en auditoría</span>
                     </div>
                   </div>
                 </div>
@@ -956,7 +953,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                   <span className="text-base font-bold tabular-nums text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50">
                     0%
                   </span>
-                  <p className="text-[10px] text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40 tabular-nums">
+                  <p className="text-[10px] text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40 tabular-nums whitespace-nowrap">
                     0,00 €
                   </p>
                 </div>
@@ -1042,7 +1039,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                   {invite.percentage}%
                 </span>
                 <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 font-mono">
-                  {formatCents(baseCentsById.get(invite.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(invite.percentage)))} €
+                  {formatCents(baseCentsById.get(invite.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(invite.percentage)))}{'\u00a0'}€
                 </p>
               </div>
             </div>
@@ -1289,7 +1286,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 Vas a renunciar voluntariamente a tu participación del{' '}
                 <span className="font-extrabold text-[#D04848]">
                   {renouncingShare.percentage}% (
-                  {formatCents(baseCentsById.get(renouncingShare.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(renouncingShare.percentage)))} €
+                  {formatCents(baseCentsById.get(renouncingShare.id) ?? participantShareCents(TICKET_BASE_CENTS, Number(renouncingShare.percentage)))}{'\u00a0'}€
                 </span>
                 ). Esta cuota volverá automáticamente al propietario del décimo y quedará registrada
                 en el historial de auditoría.

@@ -118,9 +118,9 @@ test('mergeAuditAndLegalEvents unifica y formatea eventos legales junto a audit_
   const merged = mergeAuditAndLegalEvents(auditEvents, legalEvents)
   assert.equal(merged.length, 3)
   assert.equal(merged[0].id, 'legal-le2')
-  assert.ok(merged[0].legalDescription?.includes('Participación (25%) firmada de forma manuscrita por Lucía Gómez (NIF 87654321B)'))
+  assert.ok(merged[0].legalDescription?.includes('Participación (25%) firmada con firma táctil por Lucía Gómez (NIF 87654321B)'))
   assert.equal(merged[1].id, 'legal-le1')
-  assert.ok(merged[1].legalDescription?.includes('Custodia certificada con Certificado Digital por Carlos Ruiz (NIF 12345678Z)'))
+  assert.ok(merged[1].legalDescription?.includes('Acuerdo firmado con certificado digital por Carlos Ruiz (NIF 12345678Z)'))
   const meta1 = merged[1].metadata as Record<string, unknown>
   assert.equal(meta1?.legal_method, 'AutoFirma')
   assert.equal(meta1?.verification_code, 'MD-2026-AA11-BB22')
@@ -135,7 +135,7 @@ test('Responsive móvil y blindaje de renuncia en UI y migración SQL', () => {
     'utf8'
   )
 
-  assert.ok(detail.includes('sm:hidden') && detail.includes('sm:inline'))
+  assert.ok(detail.includes('<span>Acuerdo</span>'))
   assert.ok(legalTab.includes('aria-expanded={isHandwrittenOpen}'))
   assert.ok(migration.includes('trg_guard_signed_participation_renounce'))
   assert.ok(migration.includes('-- ROLLBACK:'))

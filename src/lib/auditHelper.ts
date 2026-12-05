@@ -244,7 +244,7 @@ const ACTION_MAP: Record<string, AuditEventPresentation> = {
     borderClass: 'border-indigo-200 dark:border-indigo-500/30',
   },
   CUSTODY_CERTIFIED: {
-    title: 'Custodia certificada digitalmente',
+    title: 'Acuerdo firmado con certificado digital',
     category: 'legal',
     iconName: 'shield-check',
     colorClass: 'text-[#3A5245] dark:text-[#C5A880]',
@@ -252,7 +252,7 @@ const ACTION_MAP: Record<string, AuditEventPresentation> = {
     borderClass: 'border-[#3A5245]/30 dark:border-[#C5A880]/30',
   },
   HANDWRITTEN_CUSTODY_SIGNED: {
-    title: 'Custodia firmada (manuscrita)',
+    title: 'Acuerdo firmado (firma táctil)',
     category: 'legal',
     iconName: 'pen',
     colorClass: 'text-[#3A5245] dark:text-[#C5A880]',
@@ -260,7 +260,7 @@ const ACTION_MAP: Record<string, AuditEventPresentation> = {
     borderClass: 'border-[#3A5245]/30 dark:border-[#C5A880]/30',
   },
   HANDWRITTEN_SHARE_SIGNED: {
-    title: 'Participación firmada (manuscrita)',
+    title: 'Participación firmada (firma táctil)',
     category: 'legal',
     iconName: 'pen',
     colorClass: 'text-teal-700 dark:text-teal-300',
