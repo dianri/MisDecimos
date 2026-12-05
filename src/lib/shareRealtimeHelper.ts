@@ -71,7 +71,7 @@ export function findNewlyAcceptedShares(
  * Formatea el mensaje toast al detectar una participación recién reclamada.
  */
 export function formatShareClaimedToast(claimed: NewlyAcceptedShare): string {
-  return `¡${claimed.participantName} ha reclamado su participación del ${claimed.percentage} %!`
+  return `¡${claimed.participantName} ha aceptado su participación del ${claimed.percentage} %!`
 }
 
 /**

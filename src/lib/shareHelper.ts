@@ -10,7 +10,8 @@ export interface WhatsAppShareParams {
   percentage: number
   ticketNumber?: string | null
   drawName?: string | null
-  shortCode: string
+  /** Ya no se incluye en el mensaje (v1.29.0): el enlace basta y el código confundía. */
+  shortCode?: string | null
   shareUrl: string
 }
 
@@ -26,21 +27,20 @@ export function buildInviteShareUrl(inviteToken: string, origin?: string): strin
  * Construye el mensaje oficial formateado para compartir por WhatsApp u otras apps.
  * Utiliza los emojis oficiales de la aplicación mediante escapes Unicode UTF-8 seguros:
  * \u{1F3AB} -> 🎟️ (Boleto/Décimo)
- * \u{1F511} -> 🔑 (Llave/Código de 6 dígitos)
- * \u{1F449} -> 👉 (Dedo indicador/Enlace de reclamación)
+ * \u{1F449} -> 👉 (Dedo indicador/Enlace para aceptar)
+ * El código de 6 dígitos no se envía: quien recibe el enlace acepta desde él, y el código
+ * se sigue pudiendo copiar en la app para compartirlo por otra vía («Usar código»).
  */
 export function buildWhatsAppShareMessage(params: WhatsAppShareParams): string {
   const ticketDisplay = params.ticketNumber ? ` Nº ${params.ticketNumber}` : ''
   const drawDisplay = params.drawName || 'Lotería'
 
   const ticketEmoji = '\u{1F3AB}'
-  const keyEmoji = '\u{1F511}'
   const pointEmoji = '\u{1F449}'
 
   return [
     `${ticketEmoji} ¡Te he compartido una participación del ${params.percentage}% para el décimo${ticketDisplay} de ${drawDisplay} en MisDecimos!`,
-    `${keyEmoji} Código de 6 dígitos: ${params.shortCode}`,
-    `${pointEmoji} Reclama tu cuota al instante aquí: ${params.shareUrl}`,
+    `${pointEmoji} Acepta tu participación al instante aquí: ${params.shareUrl}`,
   ].join('\n\n')
 }
 

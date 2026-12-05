@@ -104,6 +104,12 @@ import {
   sortSharesDeterministically,
 } from '../../lib/shareDisplayHelper'
 
+/** «40 %», «33,34 %»: porcentaje en formato español sin decimales sobrantes. */
+function formatSharePercent(pct: number): string {
+  const n = Number(pct) || 0
+  return `${n.toLocaleString('es-ES', { maximumFractionDigits: 2 })}\u00a0%`
+}
+
 export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   ticketId,
   ticketNumber,
@@ -1200,7 +1206,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
           >
             <UserPlus className="h-4 w-4 text-[#1D1D1F]" />
-            <span>Crear participaciones</span>
+            {/* No se bloquea aunque ya haya participaciones aceptadas: solo se reparte tu parte libre */}
+            <span>Repartir mi {formatSharePercent(ownerPct)}</span>
           </button>
         </div>
       )}

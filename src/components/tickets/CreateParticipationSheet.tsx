@@ -353,14 +353,15 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                       {splitPreview.ownerPart}%
                     </strong>
                   </p>
-                  <p>
-                    • {splitPreview.participationCount}{' '}
-                    {splitPreview.participationCount === 1 ? 'Participación' : 'Participaciones'} de:{' '}
-                    <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      {splitPreview.basePart}%
-                    </strong>{' '}
-                    cada una
-                  </p>
+                  {splitPreview.participationLines.map((line) => {
+                    const [name, pct] = line.split(': ')
+                    return (
+                      <p key={line}>
+                        • {name}:{' '}
+                        <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{pct}</strong>
+                      </p>
+                    )
+                  })}
                 </div>
 
                 <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 flex items-center gap-1">

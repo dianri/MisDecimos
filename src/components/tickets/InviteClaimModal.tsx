@@ -6,10 +6,9 @@ import {
   rejectInvite,
   type InvitePreviewResult,
 } from '../../services/inviteService'
-import { X, KeyRound, Loader2, AlertCircle } from 'lucide-react'
+import { X, Handshake, Loader2, AlertCircle } from 'lucide-react'
 import { DecimoIcon } from '../icons/DecimoIcon'
-
-const DEFAULT_TICKET_EURO = 20
+import { computeInviteAmounts } from '../../lib/inviteAmount'
 
 function formatEuroAmount(amount: number): string {
   return `${amount.toLocaleString('es-ES', {
@@ -97,7 +96,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
   }
   handleCheckCodeRef.current = handleCheckCode
 
-  // 2. Rechazar participación (reintegro al propietario)
+  // 2. Rechazar la invitación (el porcentaje vuelve al propietario)
   const handleRejectInvite = async () => {
     if (!code.trim() || isSubmitting) return
     setIsSubmitting('rejecting')
@@ -121,7 +120,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
     }
   }
 
-  // 3. Confirmar y reclamar participación (p_confirm = true)
+  // 3. Aceptar la participación (p_confirm = true)
   const handleConfirmAccept = async () => {
     if (!code.trim() || isSubmitting) return
 
@@ -152,6 +151,8 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
 
   if (!isOpen) return null
 
+  const inviteAmounts = preview ? computeInviteAmounts(preview) : { shareEuros: 0, totalEuros: 0 }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div
@@ -163,19 +164,14 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
         <div className="flex items-center justify-between p-5 border-b border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#C5A880]/15 text-[#8C6D43] dark:bg-[#C5A880]/20 dark:text-[#E2CCA8]">
-              <KeyRound className="h-4 w-4" />
+              <Handshake className="h-4 w-4" />
             </span>
-            <div>
-              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Código de Invitación
-              </h3>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                Reclama tu cuota en el décimo
-              </p>
-            </div>
+            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">Invitación</h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar"
             className="rounded-lg p-1.5 text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -245,7 +241,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
             /* Tarjeta de Confirmación de Participación */
             <div className="space-y-4">
               <div className="rounded-[18px] bg-[#F5F5F7] dark:bg-[#2C2C2E]/70 border border-[#1D1D1F]/[0.06] dark:border-[#F5F5F7]/[0.08] p-4 space-y-3">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col items-start gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#3A5245]/10 text-[#3A5245] dark:bg-[#3A5245]/25 dark:text-[#96BFA9]">
                       <DecimoIcon className="h-4 w-4" />
@@ -255,14 +251,11 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                     </span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#3A5245] text-white text-xs font-bold font-mono whitespace-nowrap shrink-0">
-                    {preview.percentage}% cuota
+                    Participación del {preview.percentage}%
                   </span>
                 </div>
 
                 <div className="text-center py-2.5 bg-white dark:bg-[#1D1D1F] rounded-xl border border-[#1D1D1F]/[0.06] dark:border-[#F5F5F7]/[0.08] shadow-xs">
-                  <p className="text-[10px] font-bold tracking-widest text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 uppercase">
-                    Décimo Nº
-                  </p>
                   <p className="text-2xl font-black tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Décimo Nº {preview.number}
                   </p>
@@ -278,10 +271,10 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                   <p>
                     Importe participación:{' '}
                     <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap">
-                      {formatEuroAmount((DEFAULT_TICKET_EURO * Number(preview.percentage)) / 100)}
+                      {formatEuroAmount(inviteAmounts.shareEuros)}
                     </span>{' '}
                     <span className="whitespace-nowrap text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-                      (de {formatEuroAmount(DEFAULT_TICKET_EURO)})
+                      (de {formatEuroAmount(inviteAmounts.totalEuros)})
                     </span>
                   </p>
                   <p>
@@ -303,60 +296,51 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2.5">
+              {/* Dos acciones: Aceptar y Rechazar (para salir sin decidir está la X de arriba) */}
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={handleConfirmAccept}
+                  onClick={() => {
+                    if (!confirmReject) {
+                      setConfirmReject(true)
+                      return
+                    }
+                    handleRejectInvite()
+                  }}
                   disabled={isSubmitting !== null}
-                  className="w-full py-3.5 rounded-full bg-[#C5A880] hover:bg-[#B8996F] text-[#1D1D1F] text-sm font-semibold shadow-sm flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+                  className={`w-full py-3.5 px-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer border ${
+                    confirmReject
+                      ? 'bg-[#D04848] border-[#D04848] text-white'
+                      : 'bg-[#1D1D1F]/[0.05] hover:bg-[#1D1D1F]/[0.10] dark:bg-[#F5F5F7]/[0.08] dark:hover:bg-[#F5F5F7]/[0.14] border-transparent text-[#D04848] dark:text-[#F08A8A]'
+                  }`}
                 >
-                  {isSubmitting === 'claiming' ? (
+                  {isSubmitting === 'rejecting' ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Reclamando...</span>
+                      <span>Rechazando...</span>
                     </>
+                  ) : confirmReject ? (
+                    <span>¿Seguro? Pulsa otra vez</span>
                   ) : (
-                    <span>Reclamar {preview.percentage}%</span>
+                    <span>Rechazar</span>
                   )}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setConfirmReject(false)
-                    setPreview(null)
-                  }}
+                  onClick={handleConfirmAccept}
                   disabled={isSubmitting !== null}
-                  className="w-full py-3 rounded-full bg-[#1D1D1F]/[0.05] hover:bg-[#1D1D1F]/[0.10] dark:bg-[#F5F5F7]/[0.08] dark:hover:bg-[#F5F5F7]/[0.14] text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-medium active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full py-3.5 px-3 rounded-full bg-[#C5A880] hover:bg-[#B8996F] text-[#1D1D1F] text-sm font-semibold shadow-sm flex items-center justify-center gap-2 active:scale-[0.99] transition disabled:opacity-50 cursor-pointer"
                 >
-                  Volver
+                  {isSubmitting === 'claiming' ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Aceptando...</span>
+                    </>
+                  ) : (
+                    <span>Aceptar</span>
+                  )}
                 </button>
-
-                <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!confirmReject) {
-                        setConfirmReject(true)
-                        return
-                      }
-                      handleRejectInvite()
-                    }}
-                    disabled={isSubmitting !== null}
-                    className="mt-2 text-xs font-medium text-[#D04848]/80 hover:text-[#D04848] hover:underline underline-offset-4 py-1.5 inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
-                  >
-                    {isSubmitting === 'rejecting' ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        <span>Rechazando...</span>
-                      </>
-                    ) : confirmReject ? (
-                      <span>¿Confirmar rechazo? Pulsa de nuevo para rechazar</span>
-                    ) : (
-                      <span>Rechazar participación</span>
-                    )}
-                  </button>
-                </div>
               </div>
             </div>
           )}

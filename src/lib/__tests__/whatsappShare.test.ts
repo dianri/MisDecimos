@@ -6,7 +6,7 @@ import {
   buildWhatsAppShareUrl,
 } from '../shareHelper.ts'
 
-test('buildWhatsAppShareMessage - genera mensaje completo con porcentaje, décimo, código y URL', () => {
+test('buildWhatsAppShareMessage - genera mensaje con porcentaje, décimo y URL, sin código de 6 dígitos', () => {
   const message = buildWhatsAppShareMessage({
     percentage: 20,
     ticketNumber: '87671',
@@ -19,7 +19,9 @@ test('buildWhatsAppShareMessage - genera mensaje completo con porcentaje, décim
   assert.ok(message.includes('20%'), 'Debe incluir el porcentaje del 20%')
   assert.ok(message.includes('87671'), 'Debe incluir el número del décimo')
   assert.ok(message.includes('Sorteo Extraordinario de Navidad'), 'Debe incluir el nombre del sorteo')
-  assert.ok(message.includes('481920'), 'Debe incluir el código de 6 dígitos')
+  assert.ok(!message.includes('481920'), 'No debe incluir el código de 6 dígitos (confundía)')
+  assert.ok(message.includes('Acepta tu participación al instante aquí:'))
+  assert.ok(!message.includes('Reclama tu cuota'))
   assert.ok(
     message.includes('https://www.misdecimos.es/invite/8f5a6b7c-1234-5678-90ab-cdef12345678'),
     'Debe incluir la URL completa de invitación'
@@ -31,7 +33,7 @@ test('buildWhatsAppShareMessage - genera mensaje completo con porcentaje, décim
 
   // Validar presencia de emojis oficiales restaurados
   assert.ok(message.includes('\u{1F3AB}'), 'Debe contener el emoji de décimo 🎟️ (\u{1F3AB})')
-  assert.ok(message.includes('\u{1F511}'), 'Debe contener el emoji de llave 🔑 (\u{1F511})')
+  assert.ok(!message.includes('\u{1F511}'), 'Sin el emoji de llave 🔑: ya no hay código')
   assert.ok(message.includes('\u{1F449}'), 'Debe contener el emoji indicador 👉 (\u{1F449})')
 })
 
@@ -48,11 +50,10 @@ test('buildWhatsAppShareMessage - maneja valores opcionales o nulos de forma lim
   assert.ok(!message.includes('undefined'), 'No debe renderizar "undefined"')
   assert.ok(message.includes('50%'))
   assert.ok(message.includes('Lotería'))
-  assert.ok(message.includes('123456'))
+  assert.ok(!message.includes('123456'))
   assert.ok(message.includes('https://www.misdecimos.es/invite/token-abc'))
   assert.equal(message.includes('\uFFFD'), false)
   assert.ok(message.includes('\u{1F3AB}'))
-  assert.ok(message.includes('\u{1F511}'))
   assert.ok(message.includes('\u{1F449}'))
 })
 
@@ -76,7 +77,6 @@ test('buildWhatsAppShareUrl - codifica limpiamente y permite decodificación exa
   assert.equal(decodedText, originalMessage, 'La decodificación debe ser exactamente idéntica al mensaje original')
   assert.equal(decodedText.includes('\uFFFD'), false, 'El texto decodificado no debe tener caracteres corruptos')
   assert.ok(decodedText.includes('\u{1F3AB}'), 'Debe conservar el emoji 🎟️')
-  assert.ok(decodedText.includes('\u{1F511}'), 'Debe conservar el emoji 🔑')
   assert.ok(decodedText.includes('\u{1F449}'), 'Debe conservar el emoji 👉')
 })
 

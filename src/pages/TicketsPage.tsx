@@ -945,7 +945,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           setClaimInitialCode(null)
 
           const pctText = percentage ? ` del ${percentage}%` : ''
-          const toastMsg = `¡Participación${pctText} reclamada correctamente!`
+          const toastMsg = `¡Participación${pctText} aceptada!`
           setClaimToastMsg(toastMsg)
 
           // 1. Sustituye la entrada actual del historial por /?tab=participaciones
