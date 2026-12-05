@@ -342,6 +342,7 @@ flowchart TD
 4. **Deep-Linking Directo desde Notificaciones Web Push (Android PWA):**
    - Al pulsar una notificación Web Push en Android, la aplicación se abre y navega directamente al detalle del billete (`/billetes/:id`) tanto en arranque en frío como con la app en segundo plano.
    - La notificación pulsada se marca automáticamente como leída en segundo plano en Supabase (`is_read = true`).
+4 bis. **Activar notificaciones (v1.31.0):** si las notificaciones no están activadas en el dispositivo (permiso sin conceder o desactivadas en el perfil), arriba del listado aparece un recuadro con el icono de campana tachada, *«Activa las notificaciones para enterarte al momento de premios e invitaciones.»* y el botón dorado **`Activar`** (pide el permiso y suscribe el dispositivo; al terminar, *«Notificaciones activadas en este dispositivo.»* y el recuadro desaparece). Si el permiso está bloqueado, el recuadro explica que hay que permitirlas en los ajustes de la app o del navegador. No aparece si ya están activadas o el dispositivo no las admite.
 5. **Botón "Leídas todas":** Invoca la RPC `mark_all_notifications_read`, actualizando el estado de lectura y poniendo a 0 el badge de la campana.
 
 ---

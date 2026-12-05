@@ -14,6 +14,8 @@ import {
   Check,
   X,
   Ban,
+  BellOff,
+  BellRing,
 } from 'lucide-react'
 import {
   extractTicketIdFromNotification,
@@ -25,6 +27,13 @@ import {
   extractSupabaseErrorMessage,
   hasActiveDigitalParticipationSignature,
 } from '../lib/legalAuditHelper'
+import {
+  getNotificationPermissionState,
+  isPushSupported,
+  subscribeUserToPush,
+} from '../services/push/pushSubscription'
+import { resetPushPromptDismissals } from '../hooks/usePushPermissionPrompt'
+import { resolvePushBannerState } from '../lib/pushBanner'
 import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
 import {
   buildWaiverResponseConfirmConfig,
@@ -42,7 +51,46 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
   onBack,
   onSelectTicket,
 }) => {
-  const { user } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
+
+  // Botón para activar las notificaciones si no están activadas en este dispositivo
+  const [pushPermission, setPushPermission] = useState<NotificationPermission>(() =>
+    getNotificationPermissionState()
+  )
+  const [isActivatingPush, setIsActivatingPush] = useState(false)
+  const pushBannerState = resolvePushBannerState({
+    supported: isPushSupported(),
+    permission: pushPermission,
+    pushEnabled: Boolean(profile?.push_enabled),
+  })
+
+  // Al volver de los ajustes del sistema, el permiso puede haber cambiado
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setPushPermission(getNotificationPermissionState())
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
+
+  const handleActivatePush = async () => {
+    if (!user?.id || isActivatingPush) return
+    setIsActivatingPush(true)
+    setActionMsg(null)
+    try {
+      const ok = await subscribeUserToPush(user.id)
+      setPushPermission(getNotificationPermissionState())
+      if (ok) {
+        resetPushPromptDismissals(user.id)
+        await refreshProfile()
+        setActionMsg({ type: 'success', text: 'Notificaciones activadas en este dispositivo.' })
+      } else if (getNotificationPermissionState() !== 'denied') {
+        setActionMsg({ type: 'error', text: 'No se han podido activar las notificaciones. Inténtalo de nuevo.' })
+      }
+    } finally {
+      setIsActivatingPush(false)
+    }
+  }
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [renouncedTicketIds, setRenouncedTicketIds] = useState<Set<string>>(new Set())
   const [isLoading, setIsLoading] = useState(true)
@@ -367,6 +415,37 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
           </button>
         )}
       </div>
+
+      {pushBannerState === 'activate' && (
+        <div className="flex items-center gap-3 p-3 rounded-2xl bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/40 shadow-xs">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C5A880]/15 text-[#8C6D43] dark:bg-[#C5A880]/20 dark:text-[#E2CCA8]">
+            <BellOff className="h-4 w-4" />
+          </span>
+          <p className="flex-1 min-w-0 text-xs text-[#1D1D1F]/75 dark:text-[#F5F5F7]/75 leading-snug">
+            Activa las notificaciones para enterarte al momento de premios e invitaciones.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleActivatePush()}
+            disabled={isActivatingPush}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold shadow-xs active:scale-95 transition disabled:opacity-60 cursor-pointer"
+          >
+            {isActivatingPush ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BellRing className="h-3.5 w-3.5" />}
+            <span>Activar</span>
+          </button>
+        </div>
+      )}
+
+      {pushBannerState === 'blocked' && (
+        <div className="flex items-start gap-3 p-3 rounded-2xl bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-xs">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D04848]/10 text-[#D04848]">
+            <BellOff className="h-4 w-4" />
+          </span>
+          <p className="flex-1 min-w-0 text-xs text-[#1D1D1F]/75 dark:text-[#F5F5F7]/75 leading-snug">
+            Las notificaciones están bloqueadas en este dispositivo. Para recibirlas, permítelas en los ajustes de la app o del navegador (Notificaciones de este sitio).
+          </p>
+        </div>
+      )}
 
       {actionMsg && (
         <div
