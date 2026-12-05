@@ -38,7 +38,7 @@ export type SignatureRowTone = 'signed' | 'neutral' | 'pending' | 'sent' | 'reno
 export interface SignatureRow {
   key: string
   kind: 'owner' | 'participant' | 'invite'
-  /** Primera línea: «Propietario · Ana» o el nombre de la participación. */
+  /** Primera línea: el nombre del propietario («Ana») o el de la participación. */
   title: string
   percentage: number
   /** Segunda línea: identidad firmante o estado. */
@@ -81,7 +81,7 @@ export function buildSignatureRows(input: BuildSignatureRowsInput): SignatureRow
   rows.push({
     key: `owner-${input.ownerShare?.id ?? 'owner'}`,
     kind: 'owner',
-    title: ownerName ? `Propietario · ${ownerName}` : 'Propietario',
+    title: ownerName || 'Propietario',
     percentage: Number(input.ownerShare?.percentage ?? 100),
     // El certificado digital tiene precedencia sobre la identidad escrita a mano
     detail: ownerHasDigital
@@ -109,7 +109,7 @@ export function buildSignatureRows(input: BuildSignatureRowsInput): SignatureRow
         title: name,
         percentage: pct,
         detail: 'Participación renunciada',
-        badgeLabel: 'Renunciada',
+        badgeLabel: 'Rechazada',
         badgeTone: 'renounced',
         hasHandwritten: false,
         hasDigital: false,

@@ -66,7 +66,7 @@ export interface TicketSealStatus {
 }
 
 /**
- * Resuelve el estado visual del Sello Digital del décimo (Firmado Digital, Acuerdo Manuscrito o Sin Firmar).
+ * Resuelve el estado visual del Sello Digital del décimo (certificado digital, firma táctil o sin firmar).
  */
 export function resolveTicketSealState(input: {
   hasDigitalCert: boolean
@@ -77,10 +77,10 @@ export function resolveTicketSealState(input: {
     return {
       isSigned: true,
       mode: 'digital',
-      title: 'FIRMADO · SELLO DIGITAL',
+      title: 'Firmado con certificado digital',
       subtitle: input.verificationCode
-        ? `CUSTODIA CERTIFICADA · ${input.verificationCode}`
-        : 'CUSTODIA CERTIFICADA',
+        ? `ACUERDO FIRMADO · ${input.verificationCode}`
+        : 'ACUERDO FIRMADO',
       verificationCode: input.verificationCode || null,
     }
   }
@@ -88,16 +88,16 @@ export function resolveTicketSealState(input: {
     return {
       isSigned: true,
       mode: 'handwritten',
-      title: 'FIRMADO · SELLO DIGITAL',
-      subtitle: 'ACUERDO MANUSCRITO',
+      title: 'Firmado con firma táctil',
+      subtitle: 'FIRMA TÁCTIL',
       verificationCode: input.verificationCode || null,
     }
   }
   return {
     isSigned: false,
     mode: 'unsigned',
-    title: 'SIN FIRMAR · SELLO DIGITAL',
-    subtitle: 'SELLO DIGITAL',
+    title: 'Sin firmar',
+    subtitle: 'SIN FIRMAR',
     verificationCode: null,
   }
 }
@@ -195,7 +195,7 @@ export interface TimelineAuditLikeEvent {
 function formatMethodLabel(certMethod: string | null): string {
   if (certMethod === 'autofirma') return 'AutoFirma'
   if (certMethod === 'p12') return 'Certificado .p12 / .pfx'
-  if (certMethod === 'handwritten') return 'Firma manuscrita'
+  if (certMethod === 'handwritten') return 'Firma táctil'
   return 'Certificado Digital'
 }
 
@@ -215,12 +215,12 @@ export function formatLegalEventForTimeline(ev: TicketLegalEventRow): TimelineAu
 
   switch (ev.event_type) {
     case 'CUSTODY_CERTIFIED':
-      legalTitle = 'Custodia certificada con Certificado Digital'
-      legalDescription = `Custodia certificada con Certificado Digital por ${ev.actor_name}${nifSuffix}`
+      legalTitle = 'Acuerdo firmado con certificado digital'
+      legalDescription = `Acuerdo firmado con certificado digital por ${ev.actor_name}${nifSuffix}`
       break
     case 'HANDWRITTEN_CUSTODY_SIGNED':
-      legalTitle = 'Custodia firmada de forma manuscrita'
-      legalDescription = `Custodia firmada de forma manuscrita por ${ev.actor_name}${nifSuffix}`
+      legalTitle = 'Acuerdo firmado con firma táctil'
+      legalDescription = `Acuerdo firmado con firma táctil por ${ev.actor_name}${nifSuffix}`
       break
     case 'PARTICIPATION_ACCEPTED':
       legalTitle = 'Participación aceptada'
@@ -231,8 +231,8 @@ export function formatLegalEventForTimeline(ev: TicketLegalEventRow): TimelineAu
       legalDescription = `Participación (${pctText}) firmada con Certificado Digital por ${ev.actor_name}${nifSuffix}`
       break
     case 'HANDWRITTEN_PARTICIPATION_SIGNED':
-      legalTitle = 'Participación firmada de forma manuscrita'
-      legalDescription = `Participación (${pctText}) firmada de forma manuscrita por ${ev.actor_name}${nifSuffix}`
+      legalTitle = 'Participación firmada con firma táctil'
+      legalDescription = `Participación (${pctText}) firmada con firma táctil por ${ev.actor_name}${nifSuffix}`
       break
     case 'PARTICIPATION_RENOUNCED':
       if (ev.signature_b64 && ev.cert_serial) {
@@ -244,7 +244,7 @@ export function formatLegalEventForTimeline(ev: TicketLegalEventRow): TimelineAu
       }
       break
     case 'HANDWRITTEN_PARTICIPATION_RENOUNCED':
-      legalTitle = 'Renuncia a participación (manuscrita)'
+      legalTitle = 'Renuncia a participación (firma táctil)'
       legalDescription = `Renuncia a participación (${pctText}) registrada por ${ev.actor_name}${nifSuffix}`
       break
     default:

@@ -105,7 +105,7 @@ export function validateHandwrittenForm(input: HandwrittenFormInput): Handwritte
   }
 
   if (!input.hasSignatureStroke) {
-    errors.push('Dibuja tu firma manuscrita en el recuadro antes de guardar.')
+    errors.push('Dibuja tu firma en el recuadro antes de guardar.')
   }
 
   return {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import type { Database } from '../../types/database.types'
 import type { TicketSealStatus } from '../../lib/legalAuditHelper'
-import { ShieldCheck, Trophy } from 'lucide-react'
+import { PenLine, ShieldCheck, Trophy } from 'lucide-react'
 import { normalizeDecimoCount, perDecimoPrice } from '../../lib/decimoCount'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
@@ -158,12 +158,12 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                 }
                 aria-label={
                   onSealClick
-                    ? sealStatus?.title || 'MISDECIMOS SELLO DIGITAL'
+                    ? sealStatus?.title || 'Acuerdo'
                     : undefined
                 }
                 title={
                   onSealClick
-                    ? sealStatus?.title || 'MISDECIMOS SELLO DIGITAL'
+                    ? sealStatus?.title || 'Acuerdo'
                     : undefined
                 }
                 className={`col-span-4 rounded-2xl border p-2.5 flex flex-col items-center justify-center text-center ${
@@ -183,7 +183,11 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                       : 'bg-white dark:bg-[#1D1D1F] border-[#C5A880]/50 text-[#C5A880]'
                   }`}
                 >
-                  <ShieldCheck className="h-4 w-4" />
+                  {sealStatus?.mode === 'digital' ? (
+                    <ShieldCheck className="h-4 w-4" />
+                  ) : (
+                    <PenLine className="h-4 w-4" />
+                  )}
                 </div>
                 <p
                   className={`text-[8.5px] font-extrabold uppercase tracking-wider leading-tight ${
@@ -197,9 +201,9 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                 <p className="text-[7.5px] font-mono leading-tight mt-0.5 text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
                   {sealStatus?.isSigned
                     ? sealStatus.mode === 'digital'
-                      ? sealStatus.verificationCode || 'CUSTODIA CERTIFICADA'
-                      : 'ACUERDO MANUSCRITO'
-                    : 'SELLO DIGITAL'}
+                      ? sealStatus.verificationCode || 'CERTIFICADO DIGITAL'
+                      : 'FIRMA TÁCTIL'
+                    : 'ACUERDO'}
                 </p>
               </div>
 

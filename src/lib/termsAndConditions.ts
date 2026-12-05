@@ -1,4 +1,8 @@
-export const CURRENT_TERMS_VERSION = '2026-11-v1'
+export const CURRENT_TERMS_VERSION = '2026-12-v1'
+
+/** Aviso breve de no responsabilidad que se muestra en Acuerdo y en Ayuda (detalle en el punto 6 de los Términos). */
+export const USAGE_DISCLAIMER =
+  'Mis Décimos es una herramienta de organización: no vende lotería, no es una app oficial ni certifica nada. El acuerdo es privado entre los participantes, y el cobro y reparto del premio corre a cargo de quien tiene el décimo. Confirma siempre el resultado con la lista oficial.'
 export const TERMS_AND_CONDITIONS_TITLE = 'Términos y Condiciones de Uso'
 export const TERMS_ACCEPTED_STORAGE_KEY = 'misdecimos_terms_accepted_version'
 
@@ -21,8 +25,8 @@ export const TERMS_AND_CONDITIONS_SECTIONS: TermsSection[] = [
   },
   {
     id: 'custodia',
-    title: '3. Custodia del décimo físico y validez de las participaciones',
-    body: 'El usuario registrador actúa como depositario físico del décimo original. La plataforma facilita un registro de auditoría, prueba gráfica del anverso (SHA-256), firma manuscrita y certificación electrónica (AutoFirma / certificado .p12) como soporte probatorio entre los intervinientes.',
+    title: '3. Custodia del décimo físico y acuerdo entre participantes',
+    body: 'El usuario registrador actúa como depositario físico del décimo original. La sección «Acuerdo» permite dejar constancia privada entre los participantes mediante un registro de actividad, la foto del décimo (SHA-256), firma táctil en pantalla o firma con certificado digital (AutoFirma / certificado .p12). MisDécimos no es una entidad certificadora ni da fe pública: el acuerdo es un documento privado entre los intervinientes.',
   },
   {
     id: 'premios',
@@ -32,12 +36,12 @@ export const TERMS_AND_CONDITIONS_SECTIONS: TermsSection[] = [
   {
     id: 'datos',
     title: '5. Protección de datos personales (RGPD / LOPDGDD)',
-    body: 'Los datos identificativos (correo electrónico, nombre visible, avatar, trazos manuscritos o metadatos de certificados X.509) se tratan exclusivamente para autenticar tu cuenta, mantener la trazabilidad de participaciones y generar los documentos legales solicitados por el usuario, conforme al RGPD (UE) 2016/679 y la LOPDGDD 3/2018.',
+    body: 'Los datos identificativos (correo electrónico, nombre visible, avatar, trazos de la firma táctil o metadatos de certificados X.509) se tratan exclusivamente para autenticar tu cuenta, mantener la trazabilidad de participaciones y generar los documentos del acuerdo solicitados por el usuario, conforme al RGPD (UE) 2016/679 y la LOPDGDD 3/2018.',
   },
   {
     id: 'responsabilidad',
     title: '6. Limitación de responsabilidad y disponibilidad',
-    body: 'MisDécimos se ofrece en modalidad «tal cual» con las máximas garantías técnicas de integridad, pero no responde de la pérdida física del décimo custodiado por terceros, ni de interrupciones puntuales de red, proveedores externos o servicios de notificación push.',
+    body: 'MisDécimos es una herramienta gratuita de organización que se ofrece «tal cual». No vende lotería, no es una aplicación oficial de Loterías y Apuestas del Estado y no interviene en el cobro ni en el reparto del dinero. El uso de la app es responsabilidad de cada usuario: MisDécimos no responde de los acuerdos entre participantes, del cobro o reparto de premios, de la pérdida o deterioro del décimo físico, de errores en los resultados mostrados (confirma siempre con la lista oficial), ni de interrupciones de red, proveedores externos o notificaciones.',
   },
   {
     id: 'modificacion',

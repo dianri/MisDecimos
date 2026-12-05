@@ -35,7 +35,7 @@ test('buildSignatureRows - propietario primero, partícipes con sus firmas, renu
   assert.equal(rows.length, 6)
   const [owner, luis, eva, leo, sol, invite] = rows
   assert.equal(owner.kind, 'owner')
-  assert.equal(owner.title, 'Propietario · Diana')
+  assert.equal(owner.title, 'Diana')
   // El certificado digital tiene precedencia en la identidad mostrada
   assert.equal(owner.detail, 'DIANA RUIZ · 11111111H')
   assert.ok(owner.hasDigital && owner.hasHandwritten && owner.handwrittenImage)
@@ -49,7 +49,7 @@ test('buildSignatureRows - propietario primero, partícipes con sus firmas, renu
   assert.equal(eva.detail, 'EVA GIL · 22222222J')
 
   // Renunciada: sin etiquetas ni miniatura aunque firmara antes
-  assert.equal(leo.badgeLabel, 'Renunciada')
+  assert.equal(leo.badgeLabel, 'Rechazada')
   assert.ok(!leo.hasHandwritten && leo.handwrittenImage === null)
 
   assert.equal(sol.badgeLabel, 'Aceptada')
@@ -88,7 +88,7 @@ test('Certificación - una sola sección «Firmas» (sin «Firmas manuscritas re
   assert.doesNotMatch(cert, /Partícipes y Firmas \(/)
   assert.doesNotMatch(hwTab, /Firmas manuscritas registradas/)
   // La sección va antes del botón del PDF
-  assert.ok(cert.indexOf('Firmas ({signatureRows.length})') < cert.indexOf('Descargar Documento Legal (PDF)'))
+  assert.ok(cert.indexOf('Firmas ({signatureRows.length})') < cert.indexOf('Descargar documento del acuerdo (PDF)'))
 })
 
 test('computeSignedParties - escudo solo para quien ha firmado (manuscrita o certificado vigente)', () => {

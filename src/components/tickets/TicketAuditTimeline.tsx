@@ -185,14 +185,14 @@ const ACTION_CONFIGS: Record<string, ActionConfig> = {
     borderClass: 'border-black/10',
   },
   CUSTODY_CERTIFIED: {
-    title: 'Custodia certificada digitalmente',
+    title: 'Acuerdo firmado con certificado digital',
     icon: ShieldCheck,
     colorClass: 'text-[#3A5245] dark:text-[#C5A880]',
     bgClass: 'bg-[#3A5245]/12 dark:bg-[#3A5245]/30',
     borderClass: 'border-[#3A5245]/30',
   },
   HANDWRITTEN_CUSTODY_SIGNED: {
-    title: 'Custodia firmada de forma manuscrita',
+    title: 'Acuerdo firmado con firma táctil',
     icon: PenLine,
     colorClass: 'text-[#73562E] dark:text-[#E5CFA9]',
     bgClass: 'bg-[#C5A880]/20',
@@ -213,7 +213,7 @@ const ACTION_CONFIGS: Record<string, ActionConfig> = {
     borderClass: 'border-[#3A5245]/30',
   },
   HANDWRITTEN_PARTICIPATION_SIGNED: {
-    title: 'Participación firmada de forma manuscrita',
+    title: 'Participación firmada con firma táctil',
     icon: PenLine,
     colorClass: 'text-[#73562E] dark:text-[#E5CFA9]',
     bgClass: 'bg-[#C5A880]/20',
@@ -227,7 +227,7 @@ const ACTION_CONFIGS: Record<string, ActionConfig> = {
     borderClass: 'border-rose-200 dark:border-rose-800/40',
   },
   HANDWRITTEN_PARTICIPATION_RENOUNCED: {
-    title: 'Renuncia de participación (manuscrita)',
+    title: 'Renuncia de participación (firma táctil)',
     icon: LogOut,
     colorClass: 'text-rose-700 dark:text-rose-300',
     bgClass: 'bg-rose-50 dark:bg-rose-950/30',

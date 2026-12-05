@@ -551,7 +551,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     return () => clearInterval(interval)
   }, [shareModalInvitations.length, loadTicketDetails])
 
-  // Sincronizar automáticamente participaciones y datos legales al cambiar a Certificación Legal
+  // Sincronizar automáticamente participaciones y datos legales al cambiar a la pestaña Acuerdo
   const prevActiveTabRef = useRef(activeTab)
   useEffect(() => {
     if (activeTab === 'certificacion' && prevActiveTabRef.current !== 'certificacion') {
@@ -802,11 +802,10 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-            <span className="sm:hidden">Certificación</span>
-            <span className="hidden sm:inline">Certificación Legal</span>
+            <span>Acuerdo</span>
             {(certification || handwrittenSignatures.length > 0) && (
               <span
-                aria-label="Décimo certificado o firmado"
+                aria-label="Acuerdo firmado"
                 className="w-2 h-2 rounded-full bg-[#3A5245] dark:bg-[#96BFA9] shrink-0"
               />
             )}
@@ -935,7 +934,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
               <div className="p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 text-[#1D1D1F] dark:text-[#F5F5F7] text-xs flex items-start gap-2.5">
                 <Lock className="h-4 w-4 text-[#C5A880] shrink-0 mt-0.5" />
                 <p className="text-[11px] leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
-                  <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Protección de cotitulares:</strong> Este décimo cuenta con participaciones aceptadas por terceros. El número y datos del sorteo están bloqueados e inmutables para salvaguardar los derechos de todos los participantes.
+                  <strong className="text-[#1D1D1F] dark:text-[#F5F5F7]">Datos bloqueados:</strong> Como ya hay participantes en este décimo, no se pueden editar el número ni los datos del sorteo para evitar cambios que afecten al grupo.
                 </p>
               </div>
             )}

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { invokeEdgeFunction } from '../lib/invokeEdgeFunction'
 import { LEGAL_CONTACT_EMAIL, LEGAL_PATHS } from '../lib/legalPages'
 import { TESTER_PAGE_PATH } from '../lib/testerSignup'
+import { USAGE_DISCLAIMER } from '../lib/termsAndConditions'
 import {
   HELP_FAQ,
   SUPPORT_CATEGORIES,
@@ -97,6 +98,7 @@ export const HelpPage: React.FC = () => {
             Mira primero si tu duda está en las preguntas frecuentes. Si no, o si tienes una idea para mejorar la app,
             escríbeme desde el formulario y te responderé a tu correo.
           </p>
+          <p className="text-[11px] leading-relaxed text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">{USAGE_DISCLAIMER}</p>
         </header>
 
         {/* Preguntas frecuentes */}

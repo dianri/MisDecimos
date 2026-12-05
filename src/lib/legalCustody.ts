@@ -31,8 +31,8 @@ export function evaluateCertifiedTicketLock(input: LegalLockEvaluationInput): Le
       isLocked: false,
       canEditCriticalFields: true,
       canDeleteTicket: true,
-      statusLabel: 'Sin certificar',
-      statusDescription: 'El décimo aún no cuenta con certificación digital de custodia.',
+      statusLabel: 'Sin firmar',
+      statusDescription: 'El acuerdo del décimo aún no está firmado con certificado digital.',
     }
   }
 
@@ -43,7 +43,7 @@ export function evaluateCertifiedTicketLock(input: LegalLockEvaluationInput): Le
       isLocked: true,
       canEditCriticalFields: false,
       canDeleteTicket: false,
-      statusLabel: 'Bloqueado · Custodia protegida',
+      statusLabel: 'Bloqueado · Acuerdo protegido',
       statusDescription:
         'Existen participaciones aceptadas. Los datos críticos del décimo y su borrado están bloqueados.',
     }
@@ -55,9 +55,9 @@ export function evaluateCertifiedTicketLock(input: LegalLockEvaluationInput): Le
     isLocked: false,
     canEditCriticalFields: true,
     canDeleteTicket: true,
-    statusLabel: 'Certificado · Editable mientras no haya partícipes aceptados',
+    statusLabel: 'Firmado · Editable mientras no haya partícipes aceptados',
     statusDescription:
-      'Si editas datos críticos o eliminas el décimo antes de que alguien acepte, la certificación actual se anulará.',
+      'Si editas datos críticos o eliminas el décimo antes de que alguien acepte, la firma actual del acuerdo se anulará.',
   }
 }
 
