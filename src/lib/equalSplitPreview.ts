@@ -12,8 +12,8 @@ export interface EqualSplitPreview {
   participationCount: number
   /** Línea del desglose para el propietario: «Tú: X%». */
   ownerLine: string
-  /** Línea del desglose para las participaciones: «N Participación(es) de: X% cada una». */
-  participationsLine: string
+  /** Una línea por participación, sin coletilla: «Participación 1: X%». */
+  participationLines: string[]
   /** Aviso cuando el propietario no se incluye en el reparto (null si se incluye). */
   excludedNotice: string | null
 }
@@ -32,13 +32,15 @@ export function computeEqualSplitPreview(input: {
   // El propietario absorbe el redondeo cuando participa
   const ownerPart = input.ownerIncluded ? round2(available - basePart * (parts - 1)) : 0
 
-  const noun = participationCount === 1 ? 'Participación' : 'Participaciones'
   return {
     ownerPart,
     basePart,
     participationCount,
     ownerLine: `Tú: ${ownerPart}%`,
-    participationsLine: `${participationCount} ${noun} de: ${basePart}% cada una`,
+    participationLines: Array.from(
+      { length: Math.max(0, participationCount) },
+      (_, i) => (participationCount === 1 ? `Participación: ${basePart}%` : `Participación ${i + 1}: ${basePart}%`)
+    ),
     excludedNotice: input.ownerIncluded
       ? null
       : `Se crearán ${participationCount} participaciones para otras personas y tú no recibirás parte del premio.`,

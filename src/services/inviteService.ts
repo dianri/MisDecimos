@@ -13,6 +13,9 @@ export interface InvitePreviewResult {
   label?: string | null
   owner_name: string
   short_code: string
+  /** Importe total del décimo (todos los décimos del mismo número). Desde la v1.29.0. */
+  ticket_price?: number | null
+  decimo_count?: number | null
 }
 
 export interface InviteClaimResult {

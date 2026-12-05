@@ -10,13 +10,13 @@ test('Partes iguales incluyéndote: tú absorbes el redondeo y se crean N-1 part
   assert.equal(p.ownerPart, 33.34)
   assert.equal(p.participationCount, 2)
   assert.equal(p.ownerLine, 'Tú: 33.34%')
-  assert.equal(p.participationsLine, '2 Participaciones de: 33.33% cada una')
+  assert.deepEqual(p.participationLines, ['Participación 1: 33.33%', 'Participación 2: 33.33%'])
   assert.equal(p.excludedNotice, null)
 })
 
-test('Partes iguales con 2 partes incluyéndote usa el singular «Participación»', () => {
+test('Partes iguales con 2 partes incluyéndote: una sola línea «Participación» sin numerar', () => {
   const p = computeEqualSplitPreview({ availablePercentage: 100, partsCount: 2, ownerIncluded: true })
-  assert.equal(p.participationsLine, '1 Participación de: 50% cada una')
+  assert.deepEqual(p.participationLines, ['Participación: 50%'])
   assert.equal(p.ownerLine, 'Tú: 50%')
 })
 
@@ -24,7 +24,9 @@ test('Partes iguales sin incluirte: Tú 0% y aviso explicativo', () => {
   const p = computeEqualSplitPreview({ availablePercentage: 100, partsCount: 4, ownerIncluded: false })
   assert.equal(p.ownerPart, 0)
   assert.equal(p.ownerLine, 'Tú: 0%')
-  assert.equal(p.participationsLine, '4 Participaciones de: 25% cada una')
+  assert.equal(p.participationLines.length, 4)
+  assert.equal(p.participationLines[3], 'Participación 4: 25%')
+  assert.ok(p.participationLines.every((l) => !l.includes('cada una')))
   assert.equal(
     p.excludedNotice,
     'Se crearán 4 participaciones para otras personas y tú no recibirás parte del premio.'

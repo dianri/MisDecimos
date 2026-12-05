@@ -649,17 +649,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         <div className="p-4 bg-[#1D1D1F] border-t border-[#F5F5F7]/10 space-y-2 shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {(onHaveCode || onManualEntry) && (
             <div className={`grid gap-2 ${onHaveCode && onManualEntry ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              {onHaveCode && (
-                <button
-                  type="button"
-                  onClick={() => onHaveCode()}
-                  className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl border border-[#C5A880]/50 bg-[#C5A880]/12 hover:bg-[#C5A880]/20 text-sm font-medium text-[#E5CFA9] transition active:scale-98 cursor-pointer"
-                >
-                  <KeyRound className="h-4 w-4 text-[#C5A880] shrink-0" />
-                  <span className="whitespace-nowrap">Tengo un código</span>
-                </button>
-              )}
-
+              {/* Entrada manual primero; «Usar código» después y sin dorado, para no desviar la vista */}
               {onManualEntry && (
                 <button
                   type="button"
@@ -668,6 +658,17 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 >
                   <DecimoIcon className="w-4 h-4 text-[#7AA38D] shrink-0" />
                   <span className="whitespace-nowrap">Entrada manual</span>
+                </button>
+              )}
+
+              {onHaveCode && (
+                <button
+                  type="button"
+                  onClick={() => onHaveCode()}
+                  className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl bg-[#F5F5F7]/[0.08] hover:bg-[#F5F5F7]/[0.14] border border-[#F5F5F7]/10 text-sm font-medium text-[#F5F5F7] transition active:scale-98 cursor-pointer"
+                >
+                  <KeyRound className="h-4 w-4 text-[#F5F5F7]/60 shrink-0" />
+                  <span className="whitespace-nowrap">Usar código</span>
                 </button>
               )}
             </div>

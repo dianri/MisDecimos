@@ -29,12 +29,12 @@ test('BarcodeScannerModal - botón Entrada manual usa DecimoIcon sin truncado y 
     'El marco de enfoque y esquinas deben usar Verde Granito (#3A5245 / #7AA38D)'
   )
 
-  // Botón Tengo un código en Oro Cava
-  assert.ok(
-    scannerSource.includes('border-[#C5A880]/50 bg-[#C5A880]/12') &&
-      scannerSource.includes('text-[#E5CFA9]'),
-    'El botón Tengo un código debe usar el acento Oro Cava'
-  )
+  // «Usar código» sin dorado y después de «Entrada manual»
+  assert.ok(!scannerSource.includes('Tengo un código'))
+  assert.ok(!scannerSource.includes('border-[#C5A880]/50 bg-[#C5A880]/12'), '«Usar código» no debe destacar en dorado')
+  const manualIdx = scannerSource.indexOf('<span className="whitespace-nowrap">Entrada manual</span>')
+  const codeIdx = scannerSource.indexOf('<span className="whitespace-nowrap">Usar código</span>')
+  assert.ok(manualIdx > -1 && codeIdx > manualIdx, 'Orden: Entrada manual → Usar código')
 
   // Botón Entrada manual con DecimoIcon y whitespace-nowrap
   assert.ok(

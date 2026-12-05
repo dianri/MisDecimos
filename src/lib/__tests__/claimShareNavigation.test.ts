@@ -23,7 +23,7 @@ export function buildPostClaimNavigation(params: {
   }
 } {
   const pctText = params.percentage ? ` del ${params.percentage}%` : ''
-  const toastMsg = `¡Participación${pctText} reclamada correctamente!`
+  const toastMsg = `¡Participación${pctText} aceptada!`
 
   return {
     replaceHistoryUrl: '/?tab=participaciones',
@@ -81,7 +81,7 @@ test('buildPostClaimNavigation - prepara URL y estado reemplazando a ?tab=partic
   assert.equal(nav.replaceHistoryState.directFallbackTab, 'participaciones')
   assert.equal(nav.detailRoute, '/billetes/ticket-uuid-12345')
   assert.equal(nav.detailState.fromTab, 'participaciones')
-  assert.equal(nav.detailState.claimMessage, '¡Participación del 25% reclamada correctamente!')
+  assert.equal(nav.detailState.claimMessage, '¡Participación del 25% aceptada!')
 })
 
 test('buildPostClaimNavigation - maneja reclamación sin porcentaje explícito', () => {
@@ -91,7 +91,7 @@ test('buildPostClaimNavigation - maneja reclamación sin porcentaje explícito',
 
   assert.equal(nav.replaceHistoryUrl, '/?tab=participaciones')
   assert.equal(nav.detailRoute, '/billetes/ticket-uuid-67890')
-  assert.equal(nav.detailState.claimMessage, '¡Participación reclamada correctamente!')
+  assert.equal(nav.detailState.claimMessage, '¡Participación aceptada!')
 })
 
 test('resolveClaimedDetailBack - con historial interno previo (idx > 0) ejecuta back()', () => {

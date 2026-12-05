@@ -87,7 +87,7 @@ export const HELP_FAQ: ReadonlyArray<FaqItem> = [
     id: 'compartir',
     question: '¿Cómo comparto un décimo con otras personas?',
     answer:
-      'Abre el décimo, ve a «Reparto» y crea una participación (un porcentaje o partes iguales). Envíala por WhatsApp o copia el código de 6 dígitos. La otra persona la acepta con el enlace o con «Tengo un código». Hasta que la acepta puedes cancelarla y recuperar tu porcentaje.',
+      'Abre el décimo, ve a «Reparto» y crea una participación (un porcentaje o partes iguales). Envíala por WhatsApp (con el enlace) o copia el código de 6 dígitos y mándalo por otra vía. La otra persona la acepta con el enlace o, desde «Añadir», con «Usar código». Hasta que la acepta puedes cancelarla y recuperar tu porcentaje.',
   },
   {
     id: 'premios',

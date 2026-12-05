@@ -111,7 +111,7 @@ export function resolveCardTapWithSwipe(
 }
 
 /**
- * Resuelve la transición de modales al pulsar "Tengo un código" dentro del escáner unificado.
+ * Resuelve la transición de modales al pulsar "Usar código" dentro del escáner unificado.
  */
 export function resolveScannerHaveCodeTransition(): {
   closeScanner: boolean

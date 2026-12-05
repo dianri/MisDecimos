@@ -509,6 +509,12 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Invitaciones y reparto (v1.29.0)
+
+- Migración `20261205170000_invite_preview_ticket_price`: `accept_pending_invite` con `p_confirm = false` añade `ticket_price` y `decimo_count` al JSON de la vista previa; la aceptación, validaciones y permisos no cambian (rollback con la definición anterior en el propio archivo).
+- `computeInviteAmounts` (`src/lib/inviteAmount.ts`) calcula el importe de la participación y el total del décimo; sin `ticket_price` usa 20 € × `decimo_count`. `InviteClaimModal` lo usa y deja solo «Rechazar» (confirmación en dos pulsaciones) y «Aceptar».
+- `buildWhatsAppShareMessage` ya no incluye el código de 6 dígitos (`shortCode` opcional); `equalSplitPreview` devuelve `participationLines` (una línea por participación); `OwnershipBreakdownCard` muestra «Repartir mi X %» con `formatSharePercent`.
+
 ## Lista principal: pestañas y tarjetas resumen (v1.28.0)
 
 - `HomeTicketFilter` = `'todos' | 'compartidos' | 'premiados'` (`ticketCardHelper.ts`). `filterHomeTickets(items, filtro, isShared)` recibe el predicado de «compartido», que `TicketsPage` construye con `isSharedListItem` (`src/lib/listSummaries.ts`): participación recibida, o décimo propio con participaciones `ACEPTADA`/`PENDIENTE` de otros o invitaciones `PENDIENTE`. Un filtro guardado o en la URL con el valor antiguo `sin_premio` vuelve a `todos`.
