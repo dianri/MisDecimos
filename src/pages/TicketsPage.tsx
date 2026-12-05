@@ -9,6 +9,7 @@ import {
 } from '../lib/ticketListScrollHelper'
 import { TicketListItemCard } from '../components/tickets/TicketListItemCard'
 import { PrizesHeroCard } from '../components/tickets/PrizesHeroCard'
+import { ListSummaryCard } from '../components/tickets/ListSummaryCard'
 import { SwipeableTicketCard } from '../components/tickets/SwipeableTicketCard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { InviteClaimModal } from '../components/tickets/InviteClaimModal'
@@ -42,7 +43,8 @@ import { ARCHIVE_SUCCESS_TOAST, RESTORE_SUCCESS_TOAST } from '../lib/archivedTic
 import { buildTicketCreatedToast, TICKET_CREATED_TOAST_MS } from '../lib/ticketCreatedToast'
 import { filterHomeTickets, type HomeTicketFilter } from '../lib/ticketCardHelper'
 import { userShareCents } from '../lib/shareAmountAllocation'
-import { buildPrizesSummary } from '../lib/prizesSummary'
+import { buildPrizesSummary, formatEuroAmount } from '../lib/prizesSummary'
+import { buildDrawsSummary, buildSharedSummary, isSharedListItem } from '../lib/listSummaries'
 import {
   extractSupabaseErrorMessage,
   findActiveUserShare,
@@ -118,7 +120,8 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [claimToastMsg, setClaimToastMsg] = useState<string | null>(null)
   // Duración del toast: 5 s por defecto; el aviso breve de «décimo añadido» dura menos
   const [toastDurationMs, setToastDurationMs] = useState(5000)
-  const [toastVariant, setToastVariant] = useState<'success' | 'warning'>('success')
+  // info: aviso neutro con los colores de la app (ej. «el sorteo aún no se ha celebrado»)
+  const [toastVariant, setToastVariant] = useState<'success' | 'warning' | 'info'>('success')
   // Porcentajes de invitaciones pendientes por décimo (para que el reparto en céntimos cuadre)
   const [pendingInvitePctByTicket, setPendingInvitePctByTicket] = useState<Record<string, number[]>>({})
   const [pendingInviteTicketIds, setPendingInviteTicketIds] = useState<Set<string>>(
@@ -142,7 +145,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const pendingReturnStateRef = useRef<TicketsReturnState | null>(readTicketsReturnState())
   const [activeFilter, setActiveFilter] = useState<HomeTicketFilter>(() => {
     const initialFilter = searchParams.get('filter')
-    if (initialFilter === 'premiados' || initialFilter === 'sin_premio') {
+    if (initialFilter === 'premiados' || initialFilter === 'compartidos') {
       return initialFilter
     }
     return pendingReturnStateRef.current?.filter ?? 'todos'
@@ -409,7 +412,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const handleQuickPrizeCheck = async (ticket: TicketRow) => {
     const pre = evaluateQuickPrizeCheckPrecondition(ticket.draw_date)
     if (!pre.canCheck) {
-      setToastVariant('warning')
+      setToastVariant('info')
       setClaimToastMsg(pre.message || `El sorteo del ${pre.shortDate} aún no se ha celebrado.`)
       return
     }
@@ -653,26 +656,51 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     })
   }
 
+  const isShared = useCallback(
+    (item: (typeof unifiedActiveTickets)[number]) =>
+      isSharedListItem(item, allShares, pendingInviteTicketIds),
+    [allShares, pendingInviteTicketIds]
+  )
+  const sharedTickets = useMemo(
+    () => filterHomeTickets(unifiedActiveTickets, 'compartidos', isShared),
+    [unifiedActiveTickets, isShared]
+  )
+
   const todosCount = unifiedActiveTickets.length
+  const compartidosCount = sharedTickets.length
   const premiadosCount = useMemo(
     () => filterHomeTickets(unifiedActiveTickets, 'premiados').length,
     [unifiedActiveTickets]
   )
-  const sinPremioCount = useMemo(
-    () => filterHomeTickets(unifiedActiveTickets, 'sin_premio').length,
-    [unifiedActiveTickets]
-  )
 
   const prizesSummary = useMemo(
-    () => buildPrizesSummary(allTickets, allShares, archivedTicketIds, user?.id || ''),
-    [allTickets, allShares, archivedTicketIds, user?.id]
+    () =>
+      buildPrizesSummary(
+        allTickets,
+        allShares,
+        archivedTicketIds,
+        user?.id || '',
+        pendingInvitePctByTicket
+      ),
+    [allTickets, allShares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
+  )
+  const drawsSummary = useMemo(
+    () => buildDrawsSummary(unifiedActiveTickets),
+    [unifiedActiveTickets]
+  )
+  const sharedSummary = useMemo(
+    () => buildSharedSummary(sharedTickets, allShares, pendingInviteTicketIds, user?.id || ''),
+    [sharedTickets, allShares, pendingInviteTicketIds, user?.id]
   )
 
-  const filteredActiveTickets = filterHomeTickets(unifiedActiveTickets, activeFilter)
+  const filteredActiveTickets =
+    activeFilter === 'compartidos'
+      ? sharedTickets
+      : filterHomeTickets(unifiedActiveTickets, activeFilter)
 
   return (
     <div className="space-y-4 pb-24 max-w-xl mx-auto">
-      {/* Selector segmentado de filtro (Todos / Premiados / Sin premio) con contadores */}
+      {/* Selector segmentado de filtro (Todos / Compartidos / Premiados) con contadores */}
       <div
         role="tablist"
         aria-label="Filtrar décimos por resultado"
@@ -681,8 +709,8 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         {(
           [
             { id: 'todos', label: 'Todos', count: todosCount },
+            { id: 'compartidos', label: 'Compartidos', count: compartidosCount },
             { id: 'premiados', label: 'Premiados', count: premiadosCount },
-            { id: 'sin_premio', label: 'Sin premio', count: sinPremioCount },
           ] as const
         ).map((option) => {
           const isActive = activeFilter === option.id
@@ -708,7 +736,41 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         })}
       </div>
 
-      {/* Hero Card financiera Bento integrada en la pestaña Premiados */}
+      {/* Tarjeta resumen de cada pestaña (discreta, mismo formato en las tres) */}
+      {!isLoading && activeFilter === 'todos' && todosCount > 0 && (
+        <ListSummaryCard
+          label="Jugado"
+          value={formatEuroAmount(prizesSummary.totalPlayedEuros)}
+          tone="gold"
+          footerLabel={
+            <>
+              Sorteados:{' '}
+              <span className="font-medium text-gray-700 dark:text-gray-300">
+                {drawsSummary.heldCount} de {drawsSummary.totalCount}
+              </span>
+            </>
+          }
+          percent={drawsSummary.heldPercent}
+          progressLabel="Décimos ya sorteados"
+        />
+      )}
+      {!isLoading && activeFilter === 'compartidos' && compartidosCount > 0 && (
+        <ListSummaryCard
+          label="Compartes con"
+          value={`${sharedSummary.peopleCount} ${sharedSummary.peopleCount === 1 ? 'persona' : 'personas'}`}
+          tone="green"
+          footerLabel={
+            <>
+              Aceptados:{' '}
+              <span className="font-medium text-gray-700 dark:text-gray-300">
+                {sharedSummary.acceptedCount} de {sharedSummary.sharedCount}
+              </span>
+            </>
+          }
+          percent={sharedSummary.acceptedPercent}
+          progressLabel="Décimos compartidos aceptados por todos"
+        />
+      )}
       {!isLoading && activeFilter === 'premiados' && (
         <PrizesHeroCard summary={prizesSummary} />
       )}
@@ -726,14 +788,14 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
               ? 'No tienes décimos ni participaciones'
               : activeFilter === 'premiados'
               ? 'No tienes décimos ni participaciones premiados'
-              : 'No tienes décimos ni participaciones sin premio'}
+              : 'No tienes décimos compartidos'}
           </h3>
           <p className="text-xs text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 max-w-xs mx-auto">
             {unifiedActiveTickets.length === 0
               ? 'Pulsa el botón Añadir abajo para escanear un décimo, introducirlo manualmente o canjear un código.'
               : activeFilter === 'premiados'
               ? 'Cuando compruebes un sorteo con premio, aparecerá aquí.'
-              : 'Los décimos ya comprobados sin premio aparecerán aquí.'}
+              : 'Aquí verás los décimos que repartes y las participaciones que te comparten.'}
           </p>
         </div>
       ) : (
@@ -803,7 +865,9 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       )}
 
       {/* Botón flotante "Añadir" */}
-      <div className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] md:bottom-6 left-4 right-4 z-30 max-w-lg mx-auto">
+      {/* Franja del color del fondo detrás del botón: los décimos no se ven por debajo */}
+      <div className="fixed bottom-0 inset-x-0 z-20 bg-[#F5F5F7] dark:bg-[#000000] px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-6">
+       <div className="max-w-lg mx-auto">
         <button
           type="button"
           onClick={() => {
@@ -816,6 +880,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           <Camera className="w-4.5 h-4.5 text-[#1D1D1F] shrink-0" />
           <span>Añadir</span>
         </button>
+       </div>
       </div>
 
       {/* Modales */}
@@ -970,11 +1035,15 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           className={`fixed bottom-20 md:bottom-6 inset-x-4 max-w-sm mx-auto z-50 px-4 py-3 text-xs font-semibold rounded-[20px] shadow-2xl border flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-4 duration-200 ${
             toastVariant === 'warning'
               ? 'bg-[#D04848] border-[#D04848] text-white'
+              : toastVariant === 'info'
+              ? 'bg-[#FBF7F0] border-[#C5A880]/60 text-[#5C4424] dark:bg-[#2C2C2E] dark:border-[#C5A880]/45 dark:text-[#F5F5F7]'
               : 'bg-[#3A5245] border-[#3A5245] text-white'
           }`}
         >
           <div className="flex items-center gap-2">
-            {toastVariant === 'warning' ? (
+            {toastVariant === 'info' ? (
+              <CalendarClock className="h-4 w-4 text-[#C5A880] shrink-0" />
+            ) : toastVariant === 'warning' ? (
               <CalendarClock className="h-4 w-4 text-amber-300 shrink-0" />
             ) : (
               <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
@@ -984,7 +1053,11 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           <button
             type="button"
             onClick={() => setClaimToastMsg(null)}
-            className="p-1 text-white/80 hover:text-white transition cursor-pointer"
+            className={`p-1 transition cursor-pointer ${
+              toastVariant === 'info'
+                ? 'text-[#5C4424]/70 hover:text-[#5C4424] dark:text-[#F5F5F7]/70 dark:hover:text-[#F5F5F7]'
+                : 'text-white/80 hover:text-white'
+            }`}
             title="Cerrar aviso"
           >
             <X className="h-3.5 w-3.5" />

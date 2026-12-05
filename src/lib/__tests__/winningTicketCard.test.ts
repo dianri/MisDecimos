@@ -141,7 +141,7 @@ test('resolveTicketCardPresentation - isShared distingue décimo propio 100% sin
   assert.strictEqual(participant.isShared, true)
 })
 
-test('filterHomeTickets - Todos, Premiados y Sin premio excluyen estrictamente los pendientes', () => {
+test('filterHomeTickets - Todos, Compartidos y Premiados (los pendientes solo en Todos)', () => {
   const items = [
     { id: 'pending', ticket: { status: 'PENDIENTE', last_checked_at: null, prize_amount_cents: 0 } },
     { id: 'winner', ticket: { status: 'VALIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 2000 } },
@@ -158,9 +158,10 @@ test('filterHomeTickets - Todos, Premiados y Sin premio excluyen estrictamente l
     ['winner', 'settled']
   )
   assert.deepStrictEqual(
-    filterHomeTickets(items, 'sin_premio').map((i) => i.id),
+    filterHomeTickets(items, 'compartidos', (i) => i.id === 'loser').map((i) => i.id),
     ['loser']
   )
+  assert.deepStrictEqual(filterHomeTickets(items, 'compartidos'), [])
 })
 
 test('formatDrawLabel - formatea Navidad (12-22), El Niño (01-06) y fechas ordinarias', () => {
@@ -182,7 +183,8 @@ test('Marca "Mis Décimos", filtro en pantalla principal y tarjeta sin cabecera 
   assert.ok(shell.includes('Mis Décimos'))
   assert.ok(login.includes('Mis Décimos'))
   assert.ok(!ticketsPage.includes('Mis Décimos y Participaciones'))
-  assert.ok(ticketsPage.includes('Todos') && ticketsPage.includes('Premiados') && ticketsPage.includes('Sin premio'))
+  assert.ok(ticketsPage.includes('Todos') && ticketsPage.includes('Compartidos') && ticketsPage.includes('Premiados'))
+  assert.ok(!ticketsPage.includes('Sin premio'))
 
   assert.ok(!card.includes('{/* Cabecera */}'))
   assert.ok(card.includes('Banknote'))
@@ -200,10 +202,11 @@ test('Marca "Mis Décimos", filtro en pantalla principal y tarjeta sin cabecera 
   assert.ok(card.includes('<span>Compartir</span>'))
   assert.ok(card.includes('<span>Participación</span>'))
   assert.ok(card.includes('<Users className="w-3.5 h-3.5 shrink-0" />'))
-  assert.ok(
-    card.includes('bg-[#FFFFFF] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7]'),
-    'La etiqueta Participación debe usar estilo neutro claro/oscuro sin tonos rojizos'
-  )
+  // «Participación» es texto informativo (sin aspecto de botón) y el rótulo «Número» desaparece
+  const participationTag = card.slice(card.indexOf('<Users className'), card.indexOf('<span>Participación</span>'))
+  assert.ok(!participationTag.includes('<button'))
+  assert.ok(!card.includes("'Número'"))
+  assert.ok(card.includes('isOwner && decimoCount > 1'), 'El número de décimos solo lo ve el propietario')
   assert.ok(
     !card.includes('text-rose-') && !card.includes('bg-rose-') && !card.includes('text-red-') && !card.includes('bg-red-') && !card.includes('#D04848'),
     'La etiqueta Participación no debe usar colores rojizos ni rosados'
@@ -220,7 +223,7 @@ test('resolveTicketCardPresentation - restaura bordes originales sin filos paste
   })
   assert.ok(!ownNormal.containerClasses.includes('#B6D0C0'))
   assert.ok(!ownNormal.containerClasses.includes('#BFD1E5'))
-  assert.ok(ownNormal.containerClasses.includes('border-y border-y-[#1D1D1F]/[0.07] dark:border-y-[#F5F5F7]/[0.08]'))
+  assert.ok(ownNormal.containerClasses.includes('border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08]'))
 
   const partNormal = resolveTicketCardPresentation({
     prizeAmountCents: 0,
@@ -230,7 +233,7 @@ test('resolveTicketCardPresentation - restaura bordes originales sin filos paste
   })
   assert.ok(!partNormal.containerClasses.includes('#B6D0C0'))
   assert.ok(!partNormal.containerClasses.includes('#BFD1E5'))
-  assert.ok(partNormal.containerClasses.includes('border-y border-y-[#1D1D1F]/[0.07] dark:border-y-[#F5F5F7]/[0.08]'))
+  assert.ok(partNormal.containerClasses.includes('border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08]'))
 
   const partPrized = resolveTicketCardPresentation({
     prizeAmountCents: 100000,

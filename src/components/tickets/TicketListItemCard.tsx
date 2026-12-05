@@ -78,6 +78,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
 
   const primaryTextClass = 'text-[#1D1D1F] dark:text-[#F5F5F7]'
 
+  const decimoCount = normalizeDecimoCount(ticket.decimo_count)
   const userPrizeCents = Math.round((ticket.prize_amount_cents * userPercentage) / 100)
   const prizeTypography = resolvePrizeBannerTypography(userPrizeCents)
 
@@ -94,17 +95,22 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
       {/* Número de 5 dígitos como rey visual + Serie/Fracción */}
       <div className="flex items-end justify-between gap-4 py-1">
         <div>
-          <p className={`text-[10px] font-semibold uppercase tracking-widest mb-1 ${secondaryTextClass}`}>
-            {normalizeDecimoCount(ticket.decimo_count) > 1
-              ? `Número · ${formatDecimoCount(ticket.decimo_count)}`
-              : 'Número'}
-          </p>
           <div className="flex items-center gap-1">
             <p
               className={`text-4xl sm:text-[42px] font-black tracking-tight tabular-nums leading-none ${primaryTextClass}`}
             >
               {ticket.number}
             </p>
+            {/* Cantidad de décimos del mismo número: solo la ve el propietario */}
+            {isOwner && decimoCount > 1 && (
+              <span
+                title={formatDecimoCount(decimoCount)}
+                aria-label={formatDecimoCount(decimoCount)}
+                className={`ml-1 self-start text-sm font-bold tabular-nums ${secondaryTextClass}`}
+              >
+                ×{decimoCount}
+              </span>
+            )}
             {sealStatus?.isSigned && (
               <button
                 type="button"
@@ -230,7 +236,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
               <span>Compartir</span>
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#FFFFFF] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0 select-none">
+            <span className={`inline-flex items-center gap-1.5 py-1.5 text-[11px] font-semibold shrink-0 select-none ${secondaryTextClass}`}>
               <Users className="w-3.5 h-3.5 shrink-0" />
               <span>Participación</span>
             </span>

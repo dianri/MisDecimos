@@ -1,6 +1,11 @@
 import React from 'react'
 import { Archive, ArchiveRestore, Trash2, LogOut } from 'lucide-react'
-import { SWIPE_ACTION_WIDTH, resolveCardTapWithSwipe, type SwipeSide } from '../../lib/swipeCardState'
+import {
+  SWIPE_ACTION_WIDTH,
+  SWIPE_REVEAL_THRESHOLD_PX,
+  resolveCardTapWithSwipe,
+  type SwipeSide,
+} from '../../lib/swipeCardState'
 import { useSwipeGesture } from '../../hooks/useSwipeGesture'
 import { useReliableTap } from '../../hooks/useReliableTap'
 
@@ -59,6 +64,11 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
     }
   })
 
+  // Las capas de acción (verde a la izquierda, roja a la derecha) solo existen mientras se desliza
+  // de verdad o la tarjeta está abierta; con la tarjeta en reposo no se pintan.
+  const showLeftAction = dragOffset > SWIPE_REVEAL_THRESHOLD_PX
+  const showRightAction = hasRightAction && dragOffset < -SWIPE_REVEAL_THRESHOLD_PX
+
   const handleWrapperClick = (e: React.MouseEvent) => {
     // Si el clic proviene de un botón, enlace o elemento marcado para no navegar, abortar
     const targetEl = e.target as HTMLElement | null
@@ -84,10 +94,9 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       className="relative rounded-[22px] overflow-hidden select-none touch-pan-y"
     >
       {/* Fondo izquierdo: botón Archivar / Desarchivar (revelado al deslizar hacia la derecha) */}
+      {showLeftAction && (
       <div
-        className={`absolute inset-y-0 left-0 flex items-center justify-center transition-opacity ${
-          dragOffset > 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
+        className="absolute inset-y-0 left-0 flex items-center justify-center"
         style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
       >
         <button
@@ -104,13 +113,12 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
           <span>{isArchived ? 'Restaurar' : 'Archivar'}</span>
         </button>
       </div>
+      )}
 
       {/* Fondo derecho: botón Eliminar (propietario) o Renunciar (participación) */}
-      {hasRightAction && (
+      {showRightAction && (
         <div
-          className={`absolute inset-y-0 right-0 flex items-center justify-center transition-opacity ${
-            dragOffset < 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
+          className="absolute inset-y-0 right-0 flex items-center justify-center"
           style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
         >
           <button

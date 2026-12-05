@@ -368,7 +368,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
             {/* Texto que se firma: firmar ya expresa el consentimiento (sin casilla, como con certificado) */}
             <div className="p-3 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] space-y-1">
               <p className="text-[10px] font-bold uppercase tracking-wide text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-                Al firmar declaras
+                Al firmar declaras:
               </p>
               <p className="text-xs leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
                 {isOwner

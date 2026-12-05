@@ -1,5 +1,5 @@
 import { userShareCents } from './shareAmountAllocation.ts'
-export type HomeTicketFilter = 'todos' | 'premiados' | 'sin_premio'
+export type HomeTicketFilter = 'todos' | 'compartidos' | 'premiados'
 
 export type PrizeAmountTier = 'short' | 'medium' | 'large'
 
@@ -127,11 +127,9 @@ export function resolveTicketCardPresentation(params: {
     }
   }
 
-  const swipeEdgeClasses = 'border-l-4 border-l-[#3A5245] border-r-4 border-r-[#D04848]'
-
   const containerClasses = isPrized
-    ? `bg-gradient-to-br from-[#FCF9F3] via-[#F7EFE0] to-[#EFE0C4] dark:from-[#262017] dark:via-[#1F1B15] dark:to-[#1D1D1F] border-[1.5px] border-[#C5A880] dark:border-[#C5A880]/75 ${swipeEdgeClasses} shadow-[0_4px_16px_rgba(197,168,128,0.18)] text-[#1D1D1F] dark:text-[#F5F5F7] rounded-[22px] p-5 hover:brightness-[0.98] active:scale-[0.99] transition-all cursor-pointer space-y-4 relative overflow-hidden`
-    : `bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-[#F5F5F7] rounded-[22px] border-y border-y-[#1D1D1F]/[0.07] dark:border-y-[#F5F5F7]/[0.08] ${swipeEdgeClasses} shadow-[0_2px_10px_rgba(29,29,31,0.04)] dark:shadow-none p-5 hover:shadow-md active:scale-[0.99] transition-all cursor-pointer space-y-4 relative overflow-hidden`
+    ? `bg-gradient-to-br from-[#FCF9F3] via-[#F7EFE0] to-[#EFE0C4] dark:from-[#262017] dark:via-[#1F1B15] dark:to-[#1D1D1F] border-[1.5px] border-[#C5A880] dark:border-[#C5A880]/75 shadow-[0_4px_16px_rgba(197,168,128,0.18)] text-[#1D1D1F] dark:text-[#F5F5F7] rounded-[22px] p-5 hover:brightness-[0.98] active:scale-[0.99] transition-all cursor-pointer space-y-4 relative overflow-hidden`
+    : `bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-[#F5F5F7] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-[0_2px_10px_rgba(29,29,31,0.04)] dark:shadow-none p-5 hover:shadow-md active:scale-[0.99] transition-all cursor-pointer space-y-4 relative overflow-hidden`
 
   return {
     isPrized,
@@ -166,9 +164,8 @@ export function isTicketChecked(ticket: {
 /**
  * Filtra la lista unificada de la pantalla principal según el selector:
  * - todos: todos los elementos
+ * - compartidos: los que cumplen `isShared` (participaciones recibidas y décimos repartidos)
  * - premiados: únicamente comprobados con premio > 0
- * - sin_premio: únicamente comprobados con premio === 0
- * Los décimos pendientes de comprobar quedan excluidos de ambos filtros específicos.
  */
 export function filterHomeTickets<
   T extends {
@@ -178,16 +175,16 @@ export function filterHomeTickets<
       prize_amount_cents?: number | null
     }
   }
->(items: T[], filter: HomeTicketFilter): T[] {
-  if (filter === 'todos') return items
+>(items: T[], filter: HomeTicketFilter, isShared?: (item: T) => boolean): T[] {
+  if (filter === 'compartidos') {
+    return isShared ? items.filter(isShared) : []
+  }
   if (filter === 'premiados') {
     return items.filter(
       (item) => isTicketChecked(item.ticket) && (item.ticket.prize_amount_cents || 0) > 0
     )
   }
-  return items.filter(
-    (item) => isTicketChecked(item.ticket) && (item.ticket.prize_amount_cents || 0) === 0
-  )
+  return items
 }
 
 /**

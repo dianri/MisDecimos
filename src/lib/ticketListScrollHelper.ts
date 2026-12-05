@@ -25,7 +25,7 @@ function resolveStorage(customStorage?: StorageLike | null): StorageLike | null 
 }
 
 function isValidHomeFilter(value: unknown): value is HomeTicketFilter {
-  return value === 'todos' || value === 'premiados' || value === 'sin_premio'
+  return value === 'todos' || value === 'compartidos' || value === 'premiados'
 }
 
 export function saveTicketsReturnState(
