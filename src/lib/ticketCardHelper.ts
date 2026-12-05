@@ -1,5 +1,17 @@
 import { userShareCents } from './shareAmountAllocation.ts'
-export type HomeTicketFilter = 'todos' | 'compartidos' | 'premiados'
+/**
+ * Pestañas de la lista principal (v1.32.0): «Décimos» (los que guardas tú, compartidos o no),
+ * «Participaciones» (partes de décimos que guarda otra persona) y «Premiados» (de ambos).
+ */
+export type HomeTicketFilter = 'decimos' | 'participaciones' | 'premiados'
+
+export const DEFAULT_HOME_FILTER: HomeTicketFilter = 'decimos'
+
+/** Convierte un valor guardado o de la URL en una pestaña válida (los antiguos «todos»/«compartidos» → Décimos). */
+export function normalizeHomeFilter(value: unknown): HomeTicketFilter {
+  if (value === 'decimos' || value === 'participaciones' || value === 'premiados') return value
+  return DEFAULT_HOME_FILTER
+}
 
 export type PrizeAmountTier = 'short' | 'medium' | 'large'
 
@@ -163,28 +175,25 @@ export function isTicketChecked(ticket: {
 
 /**
  * Filtra la lista unificada de la pantalla principal según el selector:
- * - todos: todos los elementos
- * - compartidos: los que cumplen `isShared` (participaciones recibidas y décimos repartidos)
- * - premiados: únicamente comprobados con premio > 0
+ * - decimos: los décimos que guardas tú (`isOwner`), compartidos o no
+ * - participaciones: las participaciones que te han dado en décimos de otra persona
+ * - premiados: únicamente comprobados con premio > 0 (de las dos)
  */
 export function filterHomeTickets<
   T extends {
+    isOwner: boolean
     ticket: {
       status: string
       last_checked_at?: string | null
       prize_amount_cents?: number | null
     }
   }
->(items: T[], filter: HomeTicketFilter, isShared?: (item: T) => boolean): T[] {
-  if (filter === 'compartidos') {
-    return isShared ? items.filter(isShared) : []
-  }
-  if (filter === 'premiados') {
-    return items.filter(
-      (item) => isTicketChecked(item.ticket) && (item.ticket.prize_amount_cents || 0) > 0
-    )
-  }
-  return items
+>(items: T[], filter: HomeTicketFilter): T[] {
+  if (filter === 'decimos') return items.filter((item) => item.isOwner)
+  if (filter === 'participaciones') return items.filter((item) => !item.isOwner)
+  return items.filter(
+    (item) => isTicketChecked(item.ticket) && (item.ticket.prize_amount_cents || 0) > 0
+  )
 }
 
 /**

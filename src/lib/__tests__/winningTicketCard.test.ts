@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   filterHomeTickets,
+  normalizeHomeFilter,
   formatDrawLabel,
   resolveTicketCardPresentation,
 } from '../ticketCardHelper.ts'
@@ -141,27 +142,34 @@ test('resolveTicketCardPresentation - isShared distingue décimo propio 100% sin
   assert.strictEqual(participant.isShared, true)
 })
 
-test('filterHomeTickets - Todos, Compartidos y Premiados (los pendientes solo en Todos)', () => {
+test('filterHomeTickets - Décimos (los guardas tú), Participaciones (de otra persona) y Premiados (de ambos)', () => {
   const items = [
-    { id: 'pending', ticket: { status: 'PENDIENTE', last_checked_at: null, prize_amount_cents: 0 } },
-    { id: 'winner', ticket: { status: 'VALIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 2000 } },
-    { id: 'settled', ticket: { status: 'LIQUIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 10000 } },
-    { id: 'loser', ticket: { status: 'VALIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 0 } },
+    { id: 'pending', isOwner: true, ticket: { status: 'PENDIENTE', last_checked_at: null, prize_amount_cents: 0 } },
+    { id: 'winner', isOwner: false, ticket: { status: 'VALIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 2000 } },
+    { id: 'settled', isOwner: true, ticket: { status: 'LIQUIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 10000 } },
+    { id: 'loser', isOwner: false, ticket: { status: 'VALIDADO', last_checked_at: '2026-12-22T12:00:00Z', prize_amount_cents: 0 } },
   ]
 
   assert.deepStrictEqual(
-    filterHomeTickets(items, 'todos').map((i) => i.id),
-    ['pending', 'winner', 'settled', 'loser']
+    filterHomeTickets(items, 'decimos').map((i) => i.id),
+    ['pending', 'settled']
+  )
+  assert.deepStrictEqual(
+    filterHomeTickets(items, 'participaciones').map((i) => i.id),
+    ['winner', 'loser']
   )
   assert.deepStrictEqual(
     filterHomeTickets(items, 'premiados').map((i) => i.id),
     ['winner', 'settled']
   )
-  assert.deepStrictEqual(
-    filterHomeTickets(items, 'compartidos', (i) => i.id === 'loser').map((i) => i.id),
-    ['loser']
-  )
-  assert.deepStrictEqual(filterHomeTickets(items, 'compartidos'), [])
+})
+
+test('normalizeHomeFilter - los valores antiguos o desconocidos vuelven a Décimos', () => {
+  assert.strictEqual(normalizeHomeFilter('participaciones'), 'participaciones')
+  assert.strictEqual(normalizeHomeFilter('premiados'), 'premiados')
+  assert.strictEqual(normalizeHomeFilter('todos'), 'decimos')
+  assert.strictEqual(normalizeHomeFilter('compartidos'), 'decimos')
+  assert.strictEqual(normalizeHomeFilter(null), 'decimos')
 })
 
 test('formatDrawLabel - formatea Navidad (12-22), El Niño (01-06) y fechas ordinarias', () => {
@@ -183,7 +191,9 @@ test('Marca "Mis Décimos", filtro en pantalla principal y tarjeta sin cabecera 
   assert.ok(shell.includes('Mis Décimos'))
   assert.ok(login.includes('Mis Décimos'))
   assert.ok(!ticketsPage.includes('Mis Décimos y Participaciones'))
-  assert.ok(ticketsPage.includes('Todos') && ticketsPage.includes('Compartidos') && ticketsPage.includes('Premiados'))
+  assert.ok(ticketsPage.includes("label: 'Décimos'") && ticketsPage.includes("label: 'Participaciones'") && ticketsPage.includes("label: 'Premiados'"))
+  assert.ok(!ticketsPage.includes("label: 'Todos'") && !ticketsPage.includes("label: 'Compartidos'"))
+  assert.ok(card.includes('Compartido con {sharedWithCount}'))
   assert.ok(!ticketsPage.includes('Sin premio'))
 
   assert.ok(!card.includes('{/* Cabecera */}'))
@@ -203,7 +213,7 @@ test('Marca "Mis Décimos", filtro en pantalla principal y tarjeta sin cabecera 
   assert.ok(card.includes('<span>Participación</span>'))
   assert.ok(card.includes('<Users className="w-3.5 h-3.5 shrink-0" />'))
   // «Participación» es texto informativo (sin aspecto de botón) y el rótulo «Número» desaparece
-  const participationTag = card.slice(card.indexOf('<Users className'), card.indexOf('<span>Participación</span>'))
+  const participationTag = card.slice(card.lastIndexOf('<Users className', card.indexOf('<span>Participación</span>')), card.indexOf('<span>Participación</span>'))
   assert.ok(!participationTag.includes('<button'))
   assert.ok(!card.includes("'Número'"))
   assert.ok(card.includes('isOwner && decimoCount > 1'), 'El número de décimos solo lo ve el propietario')
