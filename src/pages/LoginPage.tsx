@@ -27,6 +27,7 @@ import {
   stripOAuthErrorParams,
 } from '../lib/oauthHelper'
 import { LEGAL_PATHS } from '../lib/legalPages'
+import { LOGIN_ERROR_STORAGE_KEY } from '../lib/emailLinkAuth'
 import { shouldShowPasswordLogin, validatePasswordLogin } from '../lib/passwordLogin'
 
 /** Logotipo oficial multicolor de Google («G»). */
@@ -103,6 +104,19 @@ export const LoginPage: React.FC = () => {
       referrer: document.referrer,
       search: window.location.search,
     })
+
+  // Enlace del correo ya usado o caducado (lo valida AuthContext): se avisa una vez
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem(LOGIN_ERROR_STORAGE_KEY)
+      if (stored) {
+        sessionStorage.removeItem(LOGIN_ERROR_STORAGE_KEY)
+        setErrorMsg(stored)
+      }
+    } catch {
+      /* sin sessionStorage */
+    }
+  }, [])
 
   // Vuelta de Google con error (cancelado o fallo): mensaje en español y URL limpia
   useEffect(() => {
