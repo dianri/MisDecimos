@@ -85,10 +85,10 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
             />
             <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-4">
               <div className="flex justify-between items-start">
-                <span className="bg-black/65 text-white font-mono text-[10px] px-2.5 py-0.5 rounded-full backdrop-blur-xs">
+                <span className="bg-black/65 text-white tabular-nums text-[10px] px-2.5 py-0.5 rounded-full backdrop-blur-xs">
                   {ticket.draw_name}
                 </span>
-                <span className="bg-[#3A5245] text-white font-mono text-xs px-2.5 py-0.5 rounded-full font-semibold shadow-xs">
+                <span className="bg-[#3A5245] text-white tabular-nums text-xs px-2.5 py-0.5 rounded-full font-semibold shadow-xs">
                   {decimoCount > 1 ? `${decimoCount} × ${unitPrice} €` : `${unitPrice} €`}
                 </span>
               </div>
@@ -198,7 +198,7 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                 >
                   {sealStatus?.isSigned ? 'FIRMADO' : 'SIN FIRMAR'}
                 </p>
-                <p className="text-[7.5px] font-mono leading-tight mt-0.5 text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
+                <p className="text-[7.5px] tabular-nums leading-tight mt-0.5 text-[#1D1D1F]/65 dark:text-[#F5F5F7]/65">
                   {sealStatus?.isSigned
                     ? sealStatus.mode === 'digital'
                       ? sealStatus.verificationCode || 'CERTIFICADO DIGITAL'
@@ -256,7 +256,7 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                     />
                   ))}
                 </div>
-                <p className="font-mono text-[9px] tracking-wider text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+                <p className="tabular-nums text-[9px] tracking-wider text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
                   {ticket.barcode_raw
                     ? `GS1: ${ticket.barcode_raw.slice(0, 24)}...`
                     : `01${ticket.number}${ticket.fraccion || '01'}${ticket.serie || '001'}2026`}

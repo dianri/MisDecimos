@@ -509,6 +509,13 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Perfil unificado, bloqueo por separado y casita (v1.33.0)
+
+- `ProfilePage`: estado `activeSection` (`'datos' | 'notificaciones' | 'seguridad' | 'archivados'`) y menú `menuRows`; cada subpantalla reutiliza el bloque que antes era una tarjeta. `useModalBackHandler` con `modalKey: 'profile-section'` hace que Atrás vuelva al menú. «Historial de movimientos» navega a `/auditoria` y «Ayuda y contacto» a `/ayuda`.
+- Bloqueo: `SecurityLockSetupModal` pasa a los modos `enableBiometric`, `disableBiometric`, `enablePin`, `changePin` y `disablePin`. La huella se registra sin código y el código se guarda sin huella; `planLockFactorRemoval` (`src/lib/securityLockOptions.ts`) decide qué borrar al quitar uno (si no queda ninguno, `clearAllBiometricSecurityState`). Quitar la huella con código deja `credentialId` vacío y el bloqueo activo. `BiometricLockScreen` sustituye «Cerrar sesión (he olvidado el código)» por `EMAIL_RECOVERY_LABEL` («Entrar con mi correo»). Los usuarios que ya tenían huella y código no cambian.
+- `AppShell`: `showHomeButton` (fuera de la pestaña `billetes` o con un décimo abierto) muestra la casita (`House`) antes de compartir y la campana; reutiliza `goHome`, igual que pulsar «Mis Décimos».
+- Tipografía: `font-mono` se sustituye por `tabular-nums` (letra de la app con cifras de ancho fijo) salvo en el diagnóstico de `VersionBadge`, huellas `SHA-256` y detalles técnicos de auditoría. Sin cambios de base de datos.
+
 ## Lista principal: Décimos · Participaciones · Premiados (v1.32.0)
 
 - `HomeTicketFilter` pasa a `'decimos' | 'participaciones' | 'premiados'` y `filterHomeTickets(items, filtro)` separa por `isOwner` (ya no recibe el predicado de «compartido»). `normalizeHomeFilter` convierte los valores antiguos (`todos`, `compartidos`, `sin_premio`) guardados o en la URL en `decimos`; `?tab=participaciones` (al aceptar una invitación) abre Participaciones.

@@ -745,12 +745,12 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {isArchived && ticket.status !== 'ARCHIVADO' && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider bg-[#1D1D1F]/10 dark:bg-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums uppercase tracking-wider bg-[#1D1D1F]/10 dark:bg-[#F5F5F7]/10 text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
               ARCHIVADO
             </span>
           )}
           <span
-            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono border uppercase tracking-wider ${getStatusBadgeStyle(
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums border uppercase tracking-wider ${getStatusBadgeStyle(
               ticket.status
             )}`}
           >

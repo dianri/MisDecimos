@@ -223,21 +223,21 @@ export const InvitePage: React.FC<InvitePageProps> = ({
                 <span className="text-[11px] font-bold text-lottery uppercase tracking-wider">
                   {preview.draw_name || 'Lotería Nacional'}
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-lottery text-white text-xs font-bold font-mono">
+                <span className="px-2.5 py-1 rounded-full bg-lottery text-white text-xs font-bold tabular-nums">
                   {preview.percentage}%
                 </span>
               </div>
 
               <div className="text-center py-2">
                 <span className="text-xs text-gray-500 block mb-0.5">Décimo Nº</span>
-                <span className="text-4xl font-extrabold font-mono tracking-wider text-gray-950">
+                <span className="text-4xl font-extrabold tabular-nums tracking-wider text-gray-950">
                   {preview.number}
                 </span>
               </div>
 
               <div className="border-t border-lottery/15 pt-2 flex items-center justify-between text-[11px] text-gray-600">
                 <span>Compartido por: <strong>{preview.owner_name}</strong></span>
-                <span className="font-mono">Ref. invitación: {preview.short_code}</span>
+                <span className="tabular-nums">Ref. invitación: {preview.short_code}</span>
               </div>
             </div>
 
