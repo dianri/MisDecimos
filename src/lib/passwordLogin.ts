@@ -30,3 +30,26 @@ export function validatePasswordLogin(input: PasswordLoginInput): PasswordLoginV
   // La contraseña se envía tal cual (sin recortar espacios): forma parte de la credencial
   return { ok: true, email, password: input.password }
 }
+
+export interface PasswordLoginVisibilityInput {
+  userAgent: string
+  isStandalone: boolean
+  /** `document.referrer`: la app de Android (TWA) abre la web con `android-app://<paquete>/`. */
+  referrer?: string
+  /** `window.location.search` */
+  search?: string
+}
+
+/** Parámetro para mostrar el acceso con contraseña en la web (p. ej. a los revisores): `?acceso=revisor`. */
+export const PASSWORD_LOGIN_QUERY = 'acceso=revisor'
+
+/**
+ * El acceso con contraseña solo hace falta para la revisión de Google Play: se muestra en la app
+ * instalada en Android (TWA o PWA en Android) y, en la web, solo con `?acceso=revisor`.
+ */
+export function shouldShowPasswordLogin(input: PasswordLoginVisibilityInput): boolean {
+  if ((input.referrer ?? '').startsWith('android-app://')) return true
+  if (input.isStandalone && /Android/i.test(input.userAgent)) return true
+  const params = new URLSearchParams(input.search ?? '')
+  return params.get('acceso') === 'revisor'
+}
