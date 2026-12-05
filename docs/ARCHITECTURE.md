@@ -509,6 +509,13 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Lista principal: pestañas y tarjetas resumen (v1.28.0)
+
+- `HomeTicketFilter` = `'todos' | 'compartidos' | 'premiados'` (`ticketCardHelper.ts`). `filterHomeTickets(items, filtro, isShared)` recibe el predicado de «compartido», que `TicketsPage` construye con `isSharedListItem` (`src/lib/listSummaries.ts`): participación recibida, o décimo propio con participaciones `ACEPTADA`/`PENDIENTE` de otros o invitaciones `PENDIENTE`. Un filtro guardado o en la URL con el valor antiguo `sin_premio` vuelve a `todos`.
+- `listSummaries.ts` (funciones puras, con tests): `buildDrawsSummary` (sorteados = comprobados o con fecha anterior a hoy en hora de Madrid), `buildSharedSummary` (personas distintas con participación aceptada y décimos aceptados por todos) y `percentOf`. El importe jugado sigue saliendo de `buildPrizesSummary`, ahora con los porcentajes de invitaciones pendientes para que el reparto cuadre al céntimo.
+- `<ListSummaryCard />` es la tarjeta común (etiqueta + píldora + barra) con tonos `gold`, `green` y `emerald`; `<PrizesHeroCard />` la usa para Premiados.
+- `SwipeableTicketCard` solo monta las capas de acción cuando el desplazamiento supera `SWIPE_REVEAL_THRESHOLD_PX` (4 px); la tarjeta (`resolveTicketCardPresentation`) ya no lleva filos `border-l`/`border-r` de colores.
+
 ## Acuerdo en lugar de Certificación (v1.27.0)
 
 - Solo cambian textos visibles: `certificationTexts.ts` (`CERTIFY_SECTION_TITLE` = «Firma de acuerdo», sin `HANDWRITTEN_LEGAL_HINT`), `legalAuditHelper`/`auditHelper`/`legalPdfGenerator` (títulos de eventos y PDF, con `PDF_DISCLAIMER_LINES` al pie de cada página), `resolveTicketSealState` (modo `digital`/`handwritten`/`unsigned`; `TicketListItemCard` no pinta icono si no hay firma). Los identificadores internos (`certificacion`, `?tab=certification`, tablas y tipos de evento) no cambian para no romper enlaces ni datos.

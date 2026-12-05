@@ -2,6 +2,9 @@ export type SwipeSide = 'left' | 'right' | null
 export type SwipeRightActionMode = 'delete' | 'renounce'
 
 export const SWIPE_ACTION_WIDTH = 84
+
+/** Desplazamiento mínimo (px) para mostrar las capas de acción al deslizar una tarjeta. */
+export const SWIPE_REVEAL_THRESHOLD_PX = 4
 export const SWIPE_OPEN_THRESHOLD = 42
 
 /**
