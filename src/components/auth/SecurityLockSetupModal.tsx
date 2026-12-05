@@ -10,27 +10,32 @@ import {
   isWebAuthnNotAllowedError,
   mapWebAuthnErrorMessage,
   verifyDeviceBiometric,
+  readBiometricLockConfig,
   writeBiometricLockConfig,
-  type BiometricLockConfig,
 } from '../../lib/biometricLockHelper'
 import {
   attemptPinUnlock,
   buildPinRecord,
   clearAllBiometricSecurityState,
+  clearUserPinHash,
   writePinRecord,
-  type StoredPinRecord,
 } from '../../lib/pinFallbackHelper'
+import { planLockFactorRemoval } from '../../lib/securityLockOptions'
 import { PinCodeInput } from './PinCodeInput'
 
-export type SecurityLockSetupMode = 'enable' | 'changePin' | 'disable'
+/** Huella y código se activan y desactivan por separado (v1.33.0). */
+export type SecurityLockSetupMode =
+  | 'enableBiometric'
+  | 'disableBiometric'
+  | 'enablePin'
+  | 'changePin'
+  | 'disablePin'
 
 export interface SecurityLockSetupModalProps {
   isOpen: boolean
   mode: SecurityLockSetupMode
   userId: string
   userLabel: string
-  /** El navegador expone WebAuthn (se puede intentar registrar la huella). */
-  canUseBiometric: boolean
   hasBiometric: boolean
   hasPin: boolean
   onClose: () => void
@@ -50,21 +55,26 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
   mode,
   userId,
   userLabel,
-  canUseBiometric,
   hasBiometric,
   hasPin,
   onClose,
   onDone,
   onForcedSignOut,
 }) => {
-  // Desactivar siempre pasa por «verify»; cambiar el código solo si hay algo con qué verificar
+  // Activar la huella va directo al registro; desactivar siempre pasa por «verify»;
+  // cambiar el código, solo si hay algo con qué verificar
   const initialStep: Step =
-    mode === 'disable' || (mode === 'changePin' && (hasBiometric || hasPin)) ? 'verify' : 'newPin'
+    mode === 'enableBiometric'
+      ? 'biometric'
+      : mode === 'disableBiometric' ||
+        mode === 'disablePin' ||
+        (mode === 'changePin' && (hasBiometric || hasPin))
+      ? 'verify'
+      : 'newPin'
 
   const [step, setStep] = useState<Step>(initialStep)
   const [pin, setPin] = useState('')
   const [newPin, setNewPin] = useState('')
-  const [pendingRecord, setPendingRecord] = useState<StoredPinRecord | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const [isCheckingPin, setIsCheckingPin] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -95,7 +105,6 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
     setStep(initialStep)
     setPin('')
     setNewPin('')
-    setPendingRecord(null)
     setIsBusy(false)
     setIsCheckingPin(false)
     setErrorMsg(null)
@@ -114,9 +123,29 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
 
   /** Tras verificar identidad (huella o PIN actual). */
   const afterVerified = () => {
-    if (mode === 'disable') {
-      clearAllBiometricSecurityState(userId)
-      onDone('Bloqueo desactivado en este dispositivo.')
+    if (mode === 'disableBiometric' || mode === 'disablePin') {
+      const plan = planLockFactorRemoval(mode === 'disableBiometric' ? 'biometric' : 'pin', {
+        hasBiometric,
+        hasPin,
+      })
+      if (plan.disableLock) {
+        clearAllBiometricSecurityState(userId)
+        onDone('Bloqueo desactivado en este dispositivo.')
+        return
+      }
+      if (plan.clearPin) {
+        clearUserPinHash(userId)
+        onDone('Código desactivado. La huella sigue activa.')
+        return
+      }
+      const cfg = readBiometricLockConfig(userId)
+      writeBiometricLockConfig(userId, {
+        enabled: true,
+        credentialId: '',
+        timeoutMs: cfg?.timeoutMs ?? BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+        updatedAt: new Date().toISOString(),
+      })
+      onDone('Huella desactivada. El código sigue activo.')
       return
     }
     setErrorMsg(null)
@@ -213,18 +242,6 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
     }
   }
 
-  const finalizePinOnly = (record: StoredPinRecord) => {
-    writePinRecord(userId, record)
-    const config: BiometricLockConfig = {
-      enabled: true,
-      credentialId: '',
-      timeoutMs: BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
-      updatedAt: new Date().toISOString(),
-    }
-    writeBiometricLockConfig(userId, config)
-    onDone('Bloqueo con código de 4 dígitos activado en este dispositivo.')
-  }
-
   const handleConfirmPin = async (value: string) => {
     setPin(value)
     if (value.length !== 4 || isBusy) return
@@ -238,20 +255,22 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
     setIsBusy(true)
     try {
       const record = await buildPinRecord(value)
-      if (mode === 'changePin') {
-        writePinRecord(userId, record)
-        onDone('Código de 4 dígitos actualizado.')
-        return
+      writePinRecord(userId, record)
+      // El bloqueo queda activo; si ya había huella, se conserva
+      const cfg = readBiometricLockConfig(userId)
+      if (!cfg?.enabled) {
+        writeBiometricLockConfig(userId, {
+          enabled: true,
+          credentialId: '',
+          timeoutMs: BIOMETRIC_LOCK_DEFAULT_GRACE_MS,
+          updatedAt: new Date().toISOString(),
+        })
       }
-      // Activación: el PIN no se guarda hasta terminar (sin estados a medias)
-      setPendingRecord(record)
-      setPin('')
-      if (canUseBiometric) {
-        setErrorMsg(null)
-        setStep('biometric')
-      } else {
-        finalizePinOnly(record)
-      }
+      onDone(
+        mode === 'changePin' && hasPin
+          ? 'Código de 4 dígitos actualizado.'
+          : 'Bloqueo con código de 4 dígitos activado en este dispositivo.'
+      )
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo guardar el código.')
     } finally {
@@ -260,30 +279,30 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
   }
 
   const handleRegisterBiometric = () => {
-    if (!pendingRecord) return
-    const record = pendingRecord
     runWebAuthn(
       () => createDeviceBiometricCredential(userId, userLabel),
       (config) => {
-        writePinRecord(userId, record)
+        // El código (si lo hay) no se toca: huella y código son independientes
         writeBiometricLockConfig(userId, config)
-        onDone('Bloqueo con huella y código de 4 dígitos activado en este dispositivo.')
+        onDone('Bloqueo con huella activado en este dispositivo.')
       },
       (err) =>
         isWebAuthnNotAllowedError(err)
-          ? 'No se pudo registrar la huella (cancelado o no permitido). Reinténtalo o usa solo el código.'
+          ? 'No se pudo registrar la huella (cancelado o no permitido). Inténtalo de nuevo.'
           : mapWebAuthnErrorMessage(err)
     )
   }
 
   const title =
-    mode === 'enable'
-      ? 'Activar bloqueo al abrir'
-      : mode === 'disable'
-      ? 'Desactivar bloqueo'
-      : hasPin
+    mode === 'enableBiometric'
+      ? 'Activar bloqueo con huella'
+      : mode === 'disableBiometric'
+      ? 'Desactivar la huella'
+      : mode === 'disablePin'
+      ? 'Desactivar el código'
+      : mode === 'changePin' && hasPin
       ? 'Cambiar código de 4 dígitos'
-      : 'Configurar código de 4 dígitos'
+      : 'Activar bloqueo con código'
 
   let description = ''
   if (step === 'verify') {
@@ -297,13 +316,13 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
         : 'Confirma para continuar.'
   } else if (step === 'newPin') {
     description =
-      mode === 'enable'
-        ? 'Elige un código de 4 dígitos. Servirá para entrar si la huella falla.'
-        : 'Elige tu nuevo código de 4 dígitos.'
+      mode === 'changePin' && hasPin
+        ? 'Elige tu nuevo código de 4 dígitos.'
+        : 'Elige un código de 4 dígitos para abrir la app.'
   } else if (step === 'confirmPin') {
     description = 'Repite el código para confirmarlo.'
   } else {
-    description = 'Ahora registra tu huella. Si no funciona en este dispositivo, puedes usar solo el código.'
+    description = 'Pon tu huella para activarlo. Si algún día falla, podrás entrar con tu correo.'
   }
 
   return (
@@ -391,32 +410,17 @@ export const SecurityLockSetupModal: React.FC<SecurityLockSetupModalProps> = ({
           />
         )}
 
-        {step === 'biometric' && pendingRecord && (
-          <div className="space-y-2.5">
-            <button type="button" onClick={handleRegisterBiometric} className={PRIMARY_BTN}>
-              {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
-              <span>
-                {isBusy
-                  ? 'Esperando huella... (pulsa para reintentar)'
-                  : biometricFailed
-                  ? 'Reintentar registro de huella'
-                  : 'Registrar huella'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                attemptIdRef.current += 1
-                clearSafetyTimer()
-                abortActiveWebAuthnRequest()
-                finalizePinOnly(pendingRecord)
-              }}
-              className={SECONDARY_BTN}
-            >
-              <KeyRound className="h-4 w-4" />
-              <span>Usar solo el código</span>
-            </button>
-          </div>
+        {step === 'biometric' && (
+          <button type="button" onClick={handleRegisterBiometric} className={PRIMARY_BTN}>
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
+            <span>
+              {isBusy
+                ? 'Esperando huella... (pulsa para reintentar)'
+                : biometricFailed
+                ? 'Reintentar registro de huella'
+                : 'Registrar huella'}
+            </span>
+          </button>
         )}
       </div>
     </div>

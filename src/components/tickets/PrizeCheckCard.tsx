@@ -442,7 +442,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
             <CalendarClock className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 font-mono">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 tabular-nums">
               Sorteo no celebrado
             </h4>
             <p className="text-xs text-amber-950/90 leading-relaxed">
@@ -484,7 +484,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                   <Trophy className="h-5 w-5 text-amber-600" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-800 font-mono">
+                  <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-800 tabular-nums">
                     {ticket.check_source === 'simulacion' ? 'Resultado simulado · Prueba' : 'Resultado Oficial'}
                     {displayPrizeCategory ? ` · ${displayPrizeCategory}` : ''}
                   </span>
@@ -509,7 +509,7 @@ export const PrizeCheckCard: React.FC<PrizeCheckCardProps> = ({
                     </div>
                     <div className="text-right">
                       <span className="text-gray-500 font-medium text-[11px]">Tu premio proporcional:</span>
-                      <p className="text-base font-black text-lottery font-mono">
+                      <p className="text-base font-black text-lottery tabular-nums">
                         {myProportionalPrize} €
                       </p>
                     </div>

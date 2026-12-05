@@ -223,7 +223,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
             </h3>
             <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
               Disponible para repartir:{' '}
-              <strong className="text-[#3A5245] dark:text-[#C5A880] font-mono">
+              <strong className="text-[#3A5245] dark:text-[#C5A880] tabular-nums">
                 {availablePercentage}%
               </strong>
             </p>
@@ -391,7 +391,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span className="text-gray-700">Porcentaje a ceder:</span>
-                  <span className="text-base font-extrabold font-mono text-lottery bg-lottery-50 px-2.5 py-0.5 rounded-lg border border-lottery-200">
+                  <span className="text-base font-extrabold tabular-nums text-lottery bg-lottery-50 px-2.5 py-0.5 rounded-lg border border-lottery-200">
                     {manualPercentage}%
                   </span>
                 </div>
@@ -416,7 +416,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                         type="button"
                         disabled={disabled}
                         onClick={() => setManualPercentage(preset)}
-                        className={`flex-1 py-1 rounded-lg text-[11px] font-mono font-semibold border transition ${
+                        className={`flex-1 py-1 rounded-lg text-[11px] tabular-nums font-semibold border transition ${
                           manualPercentage === preset
                             ? 'border-lottery bg-lottery text-white shadow-xs'
                             : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none'

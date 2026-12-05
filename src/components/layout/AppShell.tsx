@@ -13,7 +13,7 @@ import { TicketDetailPage } from '../../pages/TicketDetailPage'
 import { AlertsPage } from '../../pages/AlertsPage'
 import { AuditPage } from '../../pages/AuditPage'
 import { ProfilePage } from '../../pages/ProfilePage'
-import { Bell, User as UserIcon, LogOut, BellOff, X, Share2, CheckCircle2 } from 'lucide-react'
+import { Bell, User as UserIcon, LogOut, BellOff, X, Share2, CheckCircle2, House } from 'lucide-react'
 import {
   resolveAlertDotPriority,
   getAlertDotColorClass,
@@ -201,6 +201,17 @@ export const AppShell: React.FC = () => {
 
   const isProfileActive = (activeTab === 'perfil' || activeTab === 'auditoria') && !selectedTicketId
   const isAlertsActive = activeTab === 'alertas' && !selectedTicketId
+  // Casita de inicio: solo fuera de la pantalla principal (v1.33.0)
+  const showHomeButton = activeTab !== 'billetes' || Boolean(selectedTicketId)
+  const goHome = () => {
+    setHomeResetCounter((c) => c + 1)
+    if (activeTab === 'billetes' && !selectedTicketId) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      navigateTo({ tab: 'billetes', ticketId: null })
+      window.scrollTo({ top: 0 })
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col justify-between selection:bg-[#C5A880] selection:text-[#1D1D1F] pb-8 md:pb-10 transition-colors">
@@ -237,14 +248,7 @@ export const AppShell: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => {
-                setHomeResetCounter((c) => c + 1)
-                if (activeTab === 'billetes' && !selectedTicketId) {
-                  window.scrollTo({ top: 0, behavior: 'smooth' })
-                } else {
-                  navigateTo({ tab: 'billetes', ticketId: null })
-                }
-              }}
+              onClick={goHome}
               aria-label="Ir a la pantalla principal"
               title="Inicio · Mis Décimos"
               className="rounded-xl px-1.5 py-1 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 min-w-0"
@@ -257,6 +261,17 @@ export const AppShell: React.FC = () => {
 
           {/* Derecha: Compartir App (solo standalone) + Campana de Notificaciones / Alertas */}
           <div className="flex items-center gap-1.5 shrink-0">
+            {showHomeButton && (
+              <button
+                type="button"
+                onClick={goHome}
+                aria-label="Volver al inicio"
+                title="Inicio"
+                className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 cursor-pointer shrink-0"
+              >
+                <House className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+            )}
             {isStandalone && (
               <button
                 type="button"

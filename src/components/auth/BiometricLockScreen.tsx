@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Fingerprint, KeyRound, Loader2, LogOut } from 'lucide-react'
+import { Fingerprint, KeyRound, Loader2, Mail } from 'lucide-react'
+import { EMAIL_RECOVERY_HINT, EMAIL_RECOVERY_LABEL } from '../../lib/securityLockOptions'
 import {
   BIOMETRIC_VERIFY_SAFETY_TIMEOUT_MS,
   abortActiveWebAuthnRequest,
@@ -295,21 +296,26 @@ export const BiometricLockScreen: React.FC<BiometricLockScreenProps> = ({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => void signOutAndClear()}
-          disabled={isSigningOut}
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 hover:text-[#D04848] dark:hover:text-[#D04848] transition cursor-pointer disabled:opacity-50"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>
-            {isSigningOut
-              ? 'Cerrando sesión...'
-              : hasPin
-              ? 'Cerrar sesión (he olvidado el código)'
-              : 'Cerrar sesión'}
-          </span>
-        </button>
+        <div className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void signOutAndClear()}
+            disabled={isSigningOut}
+            className={`inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 ${
+              hasPin
+                ? 'text-[11px] font-medium text-[#1D1D1F]/50 dark:text-[#F5F5F7]/50 hover:text-[#3A5245] dark:hover:text-[#C5A880]'
+                : 'text-xs font-bold text-[#3A5245] dark:text-[#C5A880] hover:underline'
+            }`}
+          >
+            <Mail className="h-3.5 w-3.5" />
+            <span>{isSigningOut ? 'Cerrando sesión...' : EMAIL_RECOVERY_LABEL}</span>
+          </button>
+          {!hasPin && (
+            <p className="text-[10px] leading-snug text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 max-w-[16rem]">
+              {EMAIL_RECOVERY_HINT}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )

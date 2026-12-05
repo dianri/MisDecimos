@@ -60,15 +60,16 @@ import {
   LogOut,
   ShieldCheck,
   ChevronRight,
-  ChevronDown,
+  ChevronLeft,
   Archive,
   ArchiveRestore,
   Sun,
   Moon,
   Monitor,
   Fingerprint,
+  KeyRound,
   Lock,
-  UserX,
+  IdCard,
   MessageCircleQuestion,
 } from 'lucide-react'
 import {
@@ -77,6 +78,8 @@ import {
   LEGAL_PATHS,
   buildAccountDeletionMailto,
 } from '../lib/legalPages'
+
+export type ProfileSection = 'datos' | 'notificaciones' | 'seguridad' | 'archivados'
 
 export interface ProfilePageProps {
   onNavigateToAudit?: () => void
@@ -114,7 +117,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   // Décimos archivados
   const [archivedTickets, setArchivedTickets] = useState<TicketItemWithMeta[]>([])
-  const [isArchivedExpanded, setIsArchivedExpanded] = useState(false)
+  // Subpantalla abierta desde el menú único del perfil (v1.33.0)
+  const [activeSection, setActiveSection] = useState<ProfileSection | null>(null)
+  const openSection = (section: ProfileSection) => {
+    setStatusMsg(null)
+    setActiveSection(section)
+    window.scrollTo({ top: 0 })
+  }
+  const closeSection = () => {
+    setStatusMsg(null)
+    setActiveSection(null)
+    window.scrollTo({ top: 0 })
+  }
+  // El botón «Atrás» de Android vuelve al menú del perfil
+  useModalBackHandler({
+    isOpen: activeSection !== null,
+    onClose: closeSection,
+    modalKey: 'profile-section',
+  })
   const [isLoadingArchived, setIsLoadingArchived] = useState(false)
   const [archivedActionId, setArchivedActionId] = useState<string | null>(null)
 
@@ -458,10 +478,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     }
   }
 
-  const handleToggleLock = () => {
+  const openLockModal = (mode: SecurityLockSetupMode) => {
     if (!user?.id) return
     setStatusMsg(null)
-    setSecurityModalMode(lockEnabled ? 'disable' : 'enable')
+    setSecurityModalMode(mode)
   }
 
   // 3. Conmutar suscripción a Notificaciones Push
@@ -582,62 +602,68 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   const avatarDisplay = safeImageUrl(profile?.avatar_url)
 
+  const sectionTitles: Record<ProfileSection, string> = {
+    datos: 'Datos personales',
+    notificaciones: 'Notificaciones y dispositivo',
+    seguridad: 'Seguridad',
+    archivados: 'Décimos archivados',
+  }
+
+  const menuRows: {
+    id: string
+    label: string
+    icon: React.ComponentType<{ className?: string }>
+    onClick?: () => void
+    href?: string
+  }[] = [
+    { id: 'datos', label: 'Datos personales', icon: IdCard, onClick: () => openSection('datos') },
+    {
+      id: 'notificaciones',
+      label: 'Notificaciones y dispositivo',
+      icon: Smartphone,
+      onClick: () => openSection('notificaciones'),
+    },
+    { id: 'seguridad', label: 'Seguridad', icon: Lock, onClick: () => openSection('seguridad') },
+    {
+      id: 'historial',
+      label: 'Historial de movimientos',
+      icon: ShieldCheck,
+      onClick: () => {
+        if (onNavigateToAudit) {
+          onNavigateToAudit()
+        } else {
+          window.location.pathname = '/auditoria'
+        }
+      },
+    },
+    {
+      id: 'archivados',
+      label: `Décimos archivados (${archivedTickets.length})`,
+      icon: Archive,
+      onClick: () => openSection('archivados'),
+    },
+    { id: 'ayuda', label: 'Ayuda y contacto', icon: MessageCircleQuestion, href: HELP_PAGE_PATH },
+  ]
+
   return (
-    <div className="max-w-xl mx-auto space-y-6 pt-4 sm:pt-6 pb-20">
-      {/* Cabecera */}
-      <div className="space-y-1">
-        <h2 className="text-xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
-          Mi Perfil
-        </h2>
-        <p className="text-xs text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-          Visible para tus amigos y familiares al compartir décimos y participaciones.
-        </p>
-      </div>
+    <div className="max-w-xl mx-auto space-y-5 pt-4 sm:pt-6 pb-20">
 
-      {/* Selector Rápido de Apariencia (Claro / Oscuro / Sistema) */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">Apariencia</h3>
-            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-              Elige el modo visual de la aplicación
-            </p>
+      {activeSection ? (
+        <>
+          {/* Subpantalla del perfil (v1.33.0) */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={closeSection}
+              aria-label="Volver a Mi Perfil"
+              className="-ml-2 h-10 w-10 rounded-full flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition cursor-pointer"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <h2 className="text-xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+              {sectionTitles[activeSection]}
+            </h2>
           </div>
-        </div>
-
-        <div
-          role="radiogroup"
-          aria-label="Selector de apariencia"
-          className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#F5F5F7] dark:bg-[#000000]"
-        >
-          {(
-            [
-              { id: 'light', label: 'Claro', icon: Sun },
-              { id: 'dark', label: 'Oscuro', icon: Moon },
-              { id: 'system', label: 'Sistema', icon: Monitor },
-            ] as const
-          ).map(({ id, label, icon: Icon }) => {
-            const active = themeMode === id
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setThemeMode(id as ThemeMode)}
-                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#C5A880] text-[#1D1D1F] shadow-sm'
-                    : 'text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{label}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
 
       {/* Avisos de estado */}
       {statusMsg && (
@@ -657,81 +683,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
       )}
 
-      {/* Tarjeta de Avatar y Datos */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-6">
-        {/* Avatar Circular con Botón de Cámara y Menú de Selección */}
-        <div className="flex flex-col items-center">
-          <div
-            className="relative cursor-pointer group"
-            onClick={() => setIsAvatarSheetOpen(true)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setIsAvatarSheetOpen(true)
-              }
-            }}
-            aria-label="Cambiar foto de perfil"
-            title="Cambiar foto de perfil"
-          >
-            <div className="w-28 h-28 rounded-full border-2 border-[#C5A880]/70 dark:border-[#C5A880]/60 shadow-sm overflow-hidden bg-[#C5A880]/[0.08] dark:bg-[#C5A880]/[0.10] flex items-center justify-center transition group-hover:opacity-95">
-              {avatarDisplay ? (
-                <img
-                  src={avatarDisplay}
-                  referrerPolicy="no-referrer"
-                  alt={profile?.display_name || 'Avatar'}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-12 h-12 text-[#8C6D43] dark:text-[#E2CCA8]" />
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                setIsAvatarSheetOpen(true)
-              }}
-              disabled={isUploadingAvatar}
-              className="absolute bottom-0 right-0 h-9 w-9 rounded-full bg-[#C5A880] hover:bg-[#B8996F] text-[#1D1D1F] ring-2 ring-white dark:ring-[#1D1D1F] flex items-center justify-center shadow-sm active:scale-95 transition disabled:opacity-50 cursor-pointer"
-              title="Cambiar foto de perfil"
-              aria-label="Abrir selector de foto de perfil"
-            >
-              {isUploadingAvatar ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Camera className="h-4 w-4" />
-              )}
-            </button>
-
-            {/* Inputs ocultos para cámara y galería */}
-            <input
-              ref={cameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="user"
-              className="hidden"
-              onChange={handleAvatarSelect}
-            />
-
-            <input
-              ref={galleryInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleAvatarSelect}
-            />
-          </div>
-          <p className="mt-2 text-[11px] text-gray-400">
-            {isUploadingAvatar
-              ? 'Comprimiendo y subiendo...'
-              : 'Toca para hacerte una foto o elegir de la galería'}
-          </p>
-        </div>
-
-        {/* Formulario de Datos Personales */}
+          {activeSection === 'datos' && (
+            <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-6">
         <form onSubmit={handleSaveProfile} className="space-y-4">
           {/* Campo Nombre */}
           <div className="space-y-1 text-left">
@@ -817,120 +770,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </button>
           </div>
         </form>
-      </div>
-
-      {/* Sección Seguridad */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-          <div className="h-8 w-8 rounded-xl bg-[#3A5245]/10 dark:bg-[#3A5245]/30 text-[#3A5245] dark:text-[#F5F5F7] flex items-center justify-center">
-            <Lock className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Seguridad
-            </h3>
-            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-              Protección de acceso local en este dispositivo
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#000000]">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Fingerprint
-                className={`h-4 w-4 ${
-                  lockEnabled
-                    ? 'text-[#3A5245] dark:text-[#C5A880]'
-                    : 'text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40'
-                }`}
-              />
-              <h4 className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Bloqueo con huella al abrir
-              </h4>
             </div>
-            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
-              {lockEnabled
-                ? lockHasBiometric
-                  ? `Activo con huella${lockHasPin ? ' y código de 4 dígitos de respaldo' : ''}. Se pide al abrir la app o tras más de 1 minuto en segundo plano.`
-                  : 'Activo solo con código de 4 dígitos. Se pide al abrir la app o tras más de 1 minuto en segundo plano.'
-                : canUseBiometric
-                ? `Pide huella o un código de 4 dígitos de respaldo al abrir la app.${biometricSupported ? '' : ' Si la huella no funciona en este dispositivo, podrás usar solo el código.'}`
-                : 'Este navegador no admite huella: podrás activar el bloqueo solo con un código de 4 dígitos.'}
-            </p>
-          </div>
+          )}
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={lockEnabled}
-            aria-label="Bloqueo con huella al abrir"
-            onClick={handleToggleLock}
-            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lottery focus:ring-offset-2 cursor-pointer ${
-              lockEnabled ? 'bg-lottery' : 'bg-gray-300 dark:bg-white/20'
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                lockEnabled ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
-
-        {lockEnabled && (
-          <button
-            type="button"
-            onClick={() => {
-              setStatusMsg(null)
-              setSecurityModalMode('changePin')
-            }}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-[#3A5245]/30 text-[#3A5245] dark:text-[#C5A880] text-xs font-bold transition active:scale-98 cursor-pointer"
-          >
-            <Lock className="h-3.5 w-3.5" />
-            <span>{lockHasPin ? 'Cambiar código de 4 dígitos' : 'Configurar código de 4 dígitos de respaldo'}</span>
-          </button>
-        )}
-      </div>
-
-      {user?.id && (
-        <SecurityLockSetupModal
-          isOpen={securityModalMode !== null}
-          mode={securityModalMode ?? 'enable'}
-          userId={user.id}
-          userLabel={profile?.display_name || user.email || 'Usuario Mis Décimos'}
-          canUseBiometric={canUseBiometric}
-          hasBiometric={lockHasBiometric}
-          hasPin={lockHasPin}
-          onClose={() => setSecurityModalMode(null)}
-          onDone={(message) => {
-            setSecurityModalMode(null)
-            refreshLockState()
-            setStatusMsg({ type: 'success', text: message })
-          }}
-          onForcedSignOut={async () => {
-            setSecurityModalMode(null)
-            await signOut()
-          }}
-        />
-      )}
-
-      {/* Sección Dispositivo y Notificaciones */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-          <div className="h-8 w-8 rounded-xl bg-[#3A5245]/10 dark:bg-[#3A5245]/30 text-[#3A5245] dark:text-[#F5F5F7] flex items-center justify-center">
-            <Smartphone className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Dispositivo y Notificaciones
-            </h3>
-            <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-              Alertas de sorteos, premios y confirmaciones
-            </p>
-          </div>
-        </div>
-
+          {activeSection === 'notificaciones' && (
+            <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-6 space-y-5">
         {/* Switch Notificaciones Push */}
         <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#000000]">
           <div className="space-y-1">
@@ -1037,86 +881,104 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </button>
           </div>
         )}
-      </div>
-
-      {/* 2.5 Acceso al Centro de Auditoría */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-4 sm:p-5">
-        <button
-          type="button"
-          onClick={() => {
-            if (onNavigateToAudit) {
-              onNavigateToAudit()
-            } else {
-              window.location.pathname = '/auditoria'
-            }
-          }}
-          className="w-full flex items-center justify-between gap-3 text-left p-1 rounded-2xl hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition active:scale-[0.99] cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#3A5245]/10 dark:bg-[#3A5245]/30 text-[#3A5245] dark:text-[#F5F5F7] shrink-0">
-              <ShieldCheck className="h-6 w-6" />
             </div>
-            <div className="min-w-0 flex flex-col justify-center">
-              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
-                Centro de Auditoría
-              </h3>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 font-medium truncate mt-0.5">
-                Historial inmutable de movimientos, participaciones y premios
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="h-5 w-5 text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40 shrink-0" />
-        </button>
-      </div>
-
-      {/* 3. Tarjeta de Cierre de Sesión */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-4 sm:p-5">
-        <button
-          type="button"
-          onClick={handleSignOut}
-          disabled={isLoggingOut}
-          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl border border-[#D04848]/30 bg-[#D04848]/10 text-[#D04848] text-xs font-bold hover:bg-[#D04848]/15 transition active:scale-98 disabled:opacity-50 shadow-xs cursor-pointer"
-        >
-          {isLoggingOut ? (
-            <Loader2 className="h-4 w-4 animate-spin text-[#D04848]" />
-          ) : (
-            <LogOut className="h-4 w-4 text-[#D04848]" />
           )}
-          <span>{isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
-        </button>
-      </div>
 
-      {/* Sección Desplegable: Décimos archivados */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setIsArchivedExpanded((prev) => !prev)}
-          aria-expanded={isArchivedExpanded}
-          className="w-full min-h-[56px] p-5 flex items-center justify-between text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition cursor-pointer"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#F5F5F7] dark:bg-[#000000] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 flex items-center justify-center shrink-0">
-              <Archive className="w-4.5 h-4.5" />
+          {activeSection === 'seguridad' && (
+            <div className="space-y-3">
+        {/* Huella y código, opciones independientes (v1.33.0) */}
+        <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+          <div className="flex items-center justify-between gap-4 p-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <Fingerprint
+                className={`h-5 w-5 shrink-0 ${
+                  lockHasBiometric ? 'text-[#3A5245] dark:text-[#C5A880]' : 'text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40'
+                }`}
+              />
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Bloquear con huella</h4>
+                {!canUseBiometric ? (
+                  <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+                    Este navegador no admite huella.
+                  </p>
+                ) : (
+                  !biometricSupported &&
+                  !lockHasBiometric && (
+                    <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+                      Puede que este dispositivo no tenga huella; si no funciona, usa el código.
+                    </p>
+                  )
+                )}
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Décimos archivados ({archivedTickets.length})
-              </h3>
-              <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
-                Consulta, restaura o elimina décimos ocultos
-              </p>
-            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={lockHasBiometric}
+              aria-label="Bloquear con huella"
+              disabled={!canUseBiometric && !lockHasBiometric}
+              onClick={() => openLockModal(lockHasBiometric ? 'disableBiometric' : 'enableBiometric')}
+              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lottery focus:ring-offset-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                lockHasBiometric ? 'bg-lottery' : 'bg-gray-300 dark:bg-white/20'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  lockHasBiometric ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
           </div>
 
-          <ChevronDown
-            className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
-              isArchivedExpanded ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
+          <div className="flex items-center justify-between gap-4 p-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <KeyRound
+                className={`h-5 w-5 shrink-0 ${
+                  lockHasPin ? 'text-[#3A5245] dark:text-[#C5A880]' : 'text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40'
+                }`}
+              />
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Bloquear con código</h4>
+                {lockHasPin && (
+                  <button
+                    type="button"
+                    onClick={() => openLockModal('changePin')}
+                    className="text-[11px] font-semibold text-[#3A5245] dark:text-[#C5A880] hover:underline cursor-pointer"
+                  >
+                    Cambiar código
+                  </button>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={lockHasPin}
+              aria-label="Bloquear con código"
+              onClick={() => openLockModal(lockHasPin ? 'disablePin' : 'enablePin')}
+              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lottery focus:ring-offset-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                lockHasPin ? 'bg-lottery' : 'bg-gray-300 dark:bg-white/20'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  lockHasPin ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
 
-        {isArchivedExpanded && (
-          <div className="px-5 pb-5 pt-1 border-t border-gray-100 space-y-3">
+        <p className="px-2 text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
+          {lockEnabled
+            ? 'Se pide al abrir la app o tras más de 1 minuto en segundo plano. Si la huella falla y no tienes código, podrás entrar con tu correo.'
+            : 'Opcional. Protege tus décimos si otra persona usa tu móvil. Puedes activar la huella, el código o los dos.'}
+        </p>
+            </div>
+          )}
+
+          {activeSection === 'archivados' && (
+            <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-5 space-y-3">
             {isLoadingArchived ? (
               <div className="flex justify-center py-6">
                 <Loader2 className="h-5 w-5 animate-spin text-lottery" />
@@ -1142,7 +1004,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-base font-extrabold font-mono text-gray-900 tracking-wider">
+                            <span className="text-base font-extrabold tabular-nums text-gray-900 tracking-wider">
                               {item.ticket.number}
                             </span>
                             <span
@@ -1154,7 +1016,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             >
                               {item.isOwner ? 'Décimo' : 'Participación'}
                             </span>
-                            <span className="text-[11px] font-mono font-bold text-lottery">
+                            <span className="text-[11px] tabular-nums font-bold text-lottery">
                               {item.isOwner && item.userPercentage === 100
                                 ? '100% tuyo'
                                 : `${item.userPercentage}%`}
@@ -1204,31 +1066,170 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 })}
               </div>
             )}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <h2 className="text-xl font-extrabold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+            Mi Perfil
+          </h2>
+
+          {/* Tarjeta de identidad: avatar, nombre y correo */}
+          <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-5 flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setIsAvatarSheetOpen(true)}
+              disabled={isUploadingAvatar}
+              aria-label="Cambiar foto de perfil"
+              title="Cambiar foto de perfil"
+              className="relative shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <span className="w-20 h-20 rounded-full border-2 border-[#C5A880]/70 dark:border-[#C5A880]/60 overflow-hidden bg-[#C5A880]/[0.08] dark:bg-[#C5A880]/[0.10] flex items-center justify-center">
+                {avatarDisplay ? (
+                  <img
+                    src={avatarDisplay}
+                    referrerPolicy="no-referrer"
+                    alt={profile?.display_name || 'Avatar'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-9 h-9 text-[#8C6D43] dark:text-[#E2CCA8]" />
+                )}
+              </span>
+              <span className="absolute -bottom-0.5 -right-0.5 h-7 w-7 rounded-full bg-[#C5A880] text-[#1D1D1F] ring-2 ring-white dark:ring-[#1D1D1F] flex items-center justify-center">
+                {isUploadingAvatar ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" />
+                )}
+              </span>
+            </button>
+            <div className="min-w-0">
+              <p className="text-lg font-bold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                {profile?.display_name || 'Sin nombre'}
+              </p>
+              <p className="text-sm text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 truncate">
+                {profile?.email || user?.email || ''}
+              </p>
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Ayuda, preguntas frecuentes y dudas o sugerencias (/ayuda) */}
-      <a
-        href={HELP_PAGE_PATH}
-        className="flex items-center gap-2.5 bg-white dark:bg-[#1D1D1F] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:opacity-90 transition"
-      >
-        <MessageCircleQuestion className="h-4 w-4 shrink-0 text-[#3A5245] dark:text-[#C5A880]" />
-        <span className="flex-1">Ayuda, dudas y sugerencias</span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40" />
-      </a>
-
-      {/* Eliminar la cuenta (por solicitud a privacidad@; requisito de Google Play) */}
-      <div className="bg-white dark:bg-[#1D1D1F] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
-        <button
-          type="button"
-          onClick={() => setIsDeleteAccountOpen((open) => !open)}
-          aria-expanded={isDeleteAccountOpen}
-          className="w-full flex items-center gap-2.5 text-left text-sm font-semibold text-rose-600 cursor-pointer"
+          {/* Apariencia (Claro / Oscuro / Sistema) */}
+          <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-4 sm:p-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">Apariencia</h3>
+        <div
+          role="radiogroup"
+          aria-label="Selector de apariencia"
+          className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#F5F5F7] dark:bg-[#000000]"
         >
-          <UserX className="h-4 w-4 shrink-0" />
-          <span>Eliminar mi cuenta</span>
-        </button>
+          {(
+            [
+              { id: 'light', label: 'Claro', icon: Sun },
+              { id: 'dark', label: 'Oscuro', icon: Moon },
+              { id: 'system', label: 'Sistema', icon: Monitor },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const active = themeMode === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setThemeMode(id as ThemeMode)}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#C5A880] text-[#1D1D1F] shadow-sm'
+                    : 'text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+          </div>
+
+      {/* Avisos de estado */}
+      {statusMsg && (
+        <div
+          className={`flex items-center gap-2.5 p-3.5 rounded-2xl text-xs font-medium ${
+            statusMsg.type === 'success'
+              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border border-rose-200 text-rose-800'
+          }`}
+        >
+          {statusMsg.type === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+          )}
+          <span>{statusMsg.text}</span>
+        </div>
+      )}
+
+          {/* Menú único con separadores sutiles (v1.33.0) */}
+          <nav aria-label="Opciones del perfil" className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm px-4 py-1">
+            <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+              {menuRows.map(({ id, label, icon: Icon, onClick, href }) => {
+                const content = (
+                  <>
+                    <span className="h-10 w-10 rounded-full bg-[#F5F5F7] dark:bg-[#000000] text-[#3A5245] dark:text-[#C5A880] flex items-center justify-center shrink-0">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="flex-1 min-w-0 truncate text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {label}
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#1D1D1F]/35 dark:text-[#F5F5F7]/35" />
+                  </>
+                )
+                const rowClass =
+                  'w-full flex items-center gap-3.5 py-3 text-left hover:opacity-80 transition cursor-pointer'
+                return (
+                  <li key={id}>
+                    {href ? (
+                      <a href={href} className={rowClass}>
+                        {content}
+                      </a>
+                    ) : (
+                      <button type="button" onClick={onClick} className={rowClass}>
+                        {content}
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+
+          <div className="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-4">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isLoggingOut}
+              className="w-full flex items-center gap-3 py-3.5 px-5 rounded-2xl border border-[#D04848]/30 bg-[#D04848]/10 text-[#D04848] text-sm font-bold hover:bg-[#D04848]/15 transition active:scale-98 disabled:opacity-50 cursor-pointer"
+            >
+              {isLoggingOut ? (
+                <Loader2 className="h-5 w-5 animate-spin shrink-0" />
+              ) : (
+                <LogOut className="h-5 w-5 shrink-0" />
+              )}
+              <span className="flex-1 text-center pr-8">
+                {isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+              </span>
+            </button>
+
+            <div className="text-center space-y-3">
+              <button
+                type="button"
+                onClick={() => setIsDeleteAccountOpen((open) => !open)}
+                aria-expanded={isDeleteAccountOpen}
+                className="text-sm font-semibold text-[#D04848]/70 hover:text-[#D04848] transition cursor-pointer"
+              >
+                Eliminar mi cuenta
+              </button>
         {isDeleteAccountOpen && (
           <div className="space-y-3 text-xs leading-relaxed text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
             <p>
@@ -1251,7 +1252,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </p>
           </div>
         )}
-      </div>
+            </div>
+          </div>
 
       {/* Acceso permanente a Términos y Condiciones de uso */}
       <div className="text-center pt-1 pb-2">
@@ -1266,6 +1268,47 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             : ''}
         </button>
       </div>
+        </>
+      )}
+
+      {user?.id && (
+        <SecurityLockSetupModal
+          isOpen={securityModalMode !== null}
+          mode={securityModalMode ?? 'enableBiometric'}
+          userId={user.id}
+          userLabel={profile?.display_name || user.email || 'Usuario Mis Décimos'}
+          hasBiometric={lockHasBiometric}
+          hasPin={lockHasPin}
+          onClose={() => setSecurityModalMode(null)}
+          onDone={(message) => {
+            setSecurityModalMode(null)
+            refreshLockState()
+            setStatusMsg({ type: 'success', text: message })
+          }}
+          onForcedSignOut={async () => {
+            setSecurityModalMode(null)
+            await signOut()
+          }}
+        />
+      )}
+
+            {/* Inputs ocultos para cámara y galería */}
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="user"
+              className="hidden"
+              onChange={handleAvatarSelect}
+            />
+
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarSelect}
+            />
 
       {/* Píldora flotante de versión exclusiva de Mi Perfil */}
       <VersionBadge variant="floating" />

@@ -206,7 +206,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                   placeholder="Ej. 493072"
                   value={code}
                   onChange={(e) => setCode(e.target.value.trim())}
-                  className="w-full text-center tracking-widest text-xl font-bold font-mono py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
+                  className="w-full text-center tracking-widest text-xl font-bold tabular-nums py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#C5A880]/40 focus:border-[#C5A880] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-gray-400 dark:placeholder:text-gray-500 shadow-sm transition"
                 />
                 <p className="text-[11px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 leading-snug">
                   No es el número del décimo; introduce el código de 6 caracteres que te ha enviado el propietario.
@@ -250,7 +250,7 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                       {preview.draw_name}
                     </span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#3A5245] text-white text-xs font-bold font-mono whitespace-nowrap shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#3A5245] text-white text-xs font-bold tabular-nums whitespace-nowrap shrink-0">
                     Participación del {preview.percentage}%
                   </span>
                 </div>
@@ -279,12 +279,12 @@ export const InviteClaimModal: React.FC<InviteClaimModalProps> = ({
                   </p>
                   <p>
                     Fecha del sorteo:{' '}
-                    <span className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <span className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {preview.draw_date}
                     </span>
                   </p>
                   {preview.short_code && (
-                    <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 font-mono">
+                    <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 tabular-nums">
                       Ref. invitación: {preview.short_code}
                     </p>
                   )}

@@ -44,7 +44,7 @@
 | **Compartir Invitación** | [`src/components/tickets/ShareInviteModal.tsx`](./src/components/tickets/ShareInviteModal.tsx) | Generación de enlace web, PIN de 6 dígitos, código QR y botón WhatsApp. |
 | **Línea de Auditoría** | [`src/components/tickets/TicketAuditTimeline.tsx`](./src/components/tickets/TicketAuditTimeline.tsx) | Historial inmutable de eventos por décimo. |
 | **Bandeja de Alertas** | [`src/pages/AlertsPage.tsx`](./src/pages/AlertsPage.tsx) | Notificaciones Realtime, marcado masivo y botones directos de renuncia. |
-| **Centro de Auditoría** | [`src/pages/AuditPage.tsx`](./src/pages/AuditPage.tsx) | Las 4 Reglas de Oro, buscador global y filtrado por categorías. |
+| **Historial de movimientos** (Centro de Auditoría) | [`src/pages/AuditPage.tsx`](./src/pages/AuditPage.tsx) | Las 4 Reglas de Oro, buscador global y filtrado por categorías. |
 | **Perfil y Ajustes** | [`src/pages/ProfilePage.tsx`](./src/pages/ProfilePage.tsx) | Edición de perfil, avatar WebP, interruptor Push y test de notificación. |
 | **Servicio Web Push** | [`src/services/push/pushSubscription.ts`](./src/services/push/pushSubscription.ts) · [`public/push-sw.js`](./public/push-sw.js) | Suscripción VAPID y manejador de notificaciones del Service Worker. |
 | **Instalador PWA** | [`src/components/pwa/PwaInstallBanner.tsx`](./src/components/pwa/PwaInstallBanner.tsx) | Prompt nativo en Android y tutorial guiado en iOS Safari. |

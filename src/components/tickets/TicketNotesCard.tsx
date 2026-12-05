@@ -132,7 +132,7 @@ export const TicketNotesCard: React.FC<TicketNotesCardProps> = ({
           />
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-mono text-gray-500 dark:text-gray-400">
+            <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
               {draft.length}/{MAX_TICKET_NOTES_LENGTH}
             </span>
             {errorMsg && (

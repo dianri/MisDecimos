@@ -257,7 +257,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
                 Código de Invitación (6 dígitos)
               </span>
               <div className="flex items-center justify-center gap-3">
-                <span className="text-3xl font-black font-mono tracking-[0.25em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                <span className="text-3xl font-black tabular-nums tracking-[0.25em] text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {activeInvite.short_code}
                 </span>
                 <button
