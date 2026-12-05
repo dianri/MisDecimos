@@ -425,8 +425,11 @@ test('ciclo completo de renuncia y nueva participación en el mismo décimo aís
   )
 })
 
-test('generateLegalCustodyPdf muestra nombres duales (app + certificado), renunciadas, sin "?" y secuencia cronológica completa con paginación', async () => {
+test('generateLegalCustodyPdf muestra nombres duales (app + certificado), renunciadas, sin "?" y secuencia cronológica completa con paginación', async (t) => {
   const { inflateSync } = await import('node:zlib')
+  // Fecha fija: el PDF incluye la hora de emisión y, según los bytes comprimidos resultantes,
+  // la extracción simple de texto de este test podía fallar de forma intermitente
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-05T12:00:00.000Z') })
 
   // Generar una lista larga de eventos incluyendo la secuencia completa
   const baseEvents = [
