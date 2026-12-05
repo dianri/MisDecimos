@@ -509,6 +509,10 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - Tabla `public.tester_signups` (`id`, `email`, `name`, `ip_hash`, `user_agent`, `created_at`, `attempts`, `last_attempt_at`; índice único por `lower(email)`): RLS activado sin políticas y sin privilegios para `anon`/`authenticated`; solo la usa `service_role`. Migraciones `20261204160000_tester_signups` y `20261204170000_tester_signup_attempts`.
 - Secretos de la función (en producción y en staging): `RESEND_API_KEY` (clave de solo envío limitada al dominio), `TESTER_SIGNUP_TO`, y opcionales `TESTER_SIGNUP_FROM` y `TESTER_IP_SALT`.
 
+## Activar notificaciones desde Notificaciones (v1.31.0)
+
+- `resolvePushBannerState` (`src/lib/pushBanner.ts`) decide el recuadro de `AlertsPage`: `activate` si hay soporte Web Push y el permiso no es `granted` o `profile.push_enabled` es falso; `blocked` si el permiso es `denied`; `hidden` en otro caso. «Activar» usa `subscribeUserToPush` (mismo flujo que Perfil), `resetPushPromptDismissals` y `refreshProfile`. El permiso se vuelve a leer en `visibilitychange` (al volver de los ajustes). Sin cambios de base de datos.
+
 ## Pantalla de entrada e icono de Android (v1.30.0)
 
 - `LoginPage` sin tarjeta: métodos de acceso apilados (Google primero; «Código por correo» despliega el formulario con `isEmailFormOpen`, abierto de inicio si `shouldShowGoogleSignIn` es falso) y la casilla de Términos una sola vez, fuera de los métodos. El paso `otp` no cambia.
