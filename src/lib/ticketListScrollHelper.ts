@@ -25,7 +25,7 @@ function resolveStorage(customStorage?: StorageLike | null): StorageLike | null 
 }
 
 function isValidHomeFilter(value: unknown): value is HomeTicketFilter {
-  return value === 'todos' || value === 'compartidos' || value === 'premiados'
+  return value === 'decimos' || value === 'participaciones' || value === 'premiados'
 }
 
 export function saveTicketsReturnState(
@@ -39,7 +39,7 @@ export function saveTicketsReturnState(
   const payload: TicketsReturnState = {
     ticketId: input.ticketId,
     scrollY: Number.isFinite(input.scrollY) ? Math.max(0, Math.round(input.scrollY)) : 0,
-    filter: isValidHomeFilter(input.filter) ? input.filter : 'todos',
+    filter: isValidHomeFilter(input.filter) ? input.filter : 'decimos',
     savedAt: nowMs,
   }
 
@@ -77,7 +77,7 @@ export function readTicketsReturnState(
       scrollY: typeof parsed.scrollY === 'number' && Number.isFinite(parsed.scrollY)
         ? Math.max(0, parsed.scrollY)
         : 0,
-      filter: isValidHomeFilter(parsed.filter) ? parsed.filter : 'todos',
+      filter: isValidHomeFilter(parsed.filter) ? parsed.filter : 'decimos',
       savedAt,
     }
   } catch {

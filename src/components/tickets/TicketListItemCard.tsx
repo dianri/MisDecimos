@@ -18,6 +18,8 @@ export interface TicketListItemCardProps {
   /** Solo depositario: porcentajes del resto de participaciones e invitaciones (reparto en céntimos exacto). */
   otherPercentages?: number[]
   participantsCount?: number
+  /** Personas con participación aceptada en un décimo propio: etiqueta «Compartido con N» (v1.32.0). */
+  sharedWithCount?: number
   hasParticipations?: boolean
   isArchived?: boolean
   isRenounced?: boolean
@@ -36,6 +38,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
   ticket,
   userPercentage,
   isOwner = true,
+  sharedWithCount = 0,
   otherPercentages,
   hasParticipations,
   isArchived = false,
@@ -215,9 +218,17 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
         }`}
       >
         <div className={`flex items-center justify-between gap-2 text-[11px] ${secondaryTextClass}`}>
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <Calendar className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{formatDrawLabel(ticket.draw_date)}</span>
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{formatDrawLabel(ticket.draw_date)}</span>
+            </div>
+            {isOwner && sharedWithCount > 0 && (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Compartido con {sharedWithCount}</span>
+              </div>
+            )}
           </div>
 
           {isOwner ? (

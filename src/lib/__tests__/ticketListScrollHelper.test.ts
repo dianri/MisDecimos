@@ -50,7 +50,7 @@ describe('ticketListScrollHelper', () => {
     const now = 1_700_000_000_000
 
     saveTicketsReturnState(
-      { ticketId: 'ticket-99', scrollY: 300, filter: 'compartidos' },
+      { ticketId: 'ticket-99', scrollY: 300, filter: 'participaciones' },
       storage,
       now
     )
@@ -76,7 +76,7 @@ describe('ticketListScrollHelper', () => {
     assert.deepEqual(parsed, {
       ticketId: 't-1',
       scrollY: 0,
-      filter: 'todos',
+      filter: 'decimos',
       savedAt: 100,
     })
   })

@@ -142,17 +142,17 @@ test('sortTicketsByDrawAndNumber - ordena por sorteo más reciente primero y nú
     ['t-nino27', 't-nav26-low', 't-nav26-mid', 't-nav26-high', 't-nav25']
   )
 
-  // Persistencia del orden en los 3 filtros (Todos, Compartidos, Premiados)
+  // Persistencia del orden en las 3 pestañas (Décimos, Participaciones, Premiados)
   assert.deepEqual(
-    filterHomeTickets(sorted, 'todos').map((i) => i.ticket.id),
-    ['t-nino27', 't-nav26-low', 't-nav26-mid', 't-nav26-high', 't-nav25']
+    filterHomeTickets(sorted, 'decimos').map((i) => i.ticket.id),
+    ['t-nav26-mid', 't-nav26-high', 't-nav25']
   )
   assert.deepEqual(
     filterHomeTickets(sorted, 'premiados').map((i) => i.ticket.id),
     ['t-nav26-low', 't-nav26-mid', 't-nav25']
   )
   assert.deepEqual(
-    filterHomeTickets(sorted, 'compartidos', (i) => !i.isOwner).map((i) => i.ticket.id),
+    filterHomeTickets(sorted, 'participaciones').map((i) => i.ticket.id),
     ['t-nino27', 't-nav26-low']
   )
 })

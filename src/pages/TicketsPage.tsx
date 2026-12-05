@@ -41,10 +41,15 @@ import {
 import { resolveScannerHaveCodeTransition, resolveSwipeRightAction } from '../lib/swipeCardState'
 import { ARCHIVE_SUCCESS_TOAST, RESTORE_SUCCESS_TOAST } from '../lib/archivedTickets'
 import { buildTicketCreatedToast, TICKET_CREATED_TOAST_MS } from '../lib/ticketCreatedToast'
-import { filterHomeTickets, type HomeTicketFilter } from '../lib/ticketCardHelper'
+import {
+  DEFAULT_HOME_FILTER,
+  filterHomeTickets,
+  normalizeHomeFilter,
+  type HomeTicketFilter,
+} from '../lib/ticketCardHelper'
 import { userShareCents } from '../lib/shareAmountAllocation'
 import { buildPrizesSummary, formatEuroAmount } from '../lib/prizesSummary'
-import { buildDrawsSummary, buildSharedSummary, isSharedListItem } from '../lib/listSummaries'
+import { buildDrawsSummary, isSharedListItem, percentOf } from '../lib/listSummaries'
 import {
   extractSupabaseErrorMessage,
   findActiveUserShare,
@@ -145,17 +150,17 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const pendingReturnStateRef = useRef<TicketsReturnState | null>(readTicketsReturnState())
   const [activeFilter, setActiveFilter] = useState<HomeTicketFilter>(() => {
     const initialFilter = searchParams.get('filter')
-    if (initialFilter === 'premiados' || initialFilter === 'compartidos') {
-      return initialFilter
-    }
-    return pendingReturnStateRef.current?.filter ?? 'todos'
+    if (initialFilter) return normalizeHomeFilter(initialFilter)
+    // Tras aceptar una invitación se vuelve con ?tab=participaciones
+    if (searchParams.get('tab') === 'participaciones') return 'participaciones'
+    return pendingReturnStateRef.current?.filter ?? DEFAULT_HOME_FILTER
   })
   const [openSwipeTicketId, setOpenSwipeTicketId] = useState<string | null>(null)
 
-  // Al pulsar "Mis Décimos" en la cabecera, volver al filtro Todos
+  // Al pulsar "Mis Décimos" en la cabecera, volver a la pestaña Décimos
   useEffect(() => {
     if (resetFilterTrigger > 0) {
-      setActiveFilter('todos')
+      setActiveFilter(DEFAULT_HOME_FILTER)
       if (searchParams.get('filter')) {
         const nextParams = new URLSearchParams(searchParams)
         nextParams.delete('filter')
@@ -661,17 +666,28 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       isSharedListItem(item, allShares, pendingInviteTicketIds),
     [allShares, pendingInviteTicketIds]
   )
-  const sharedTickets = useMemo(
-    () => filterHomeTickets(unifiedActiveTickets, 'compartidos', isShared),
-    [unifiedActiveTickets, isShared]
-  )
 
-  const todosCount = unifiedActiveTickets.length
-  const compartidosCount = sharedTickets.length
+  // Pestañas: Décimos (los guardas tú) · Participaciones (los guarda otra persona) · Premiados
+  const ownTickets = useMemo(() => filterHomeTickets(unifiedActiveTickets, 'decimos'), [unifiedActiveTickets])
+  const participationTickets = useMemo(
+    () => filterHomeTickets(unifiedActiveTickets, 'participaciones'),
+    [unifiedActiveTickets]
+  )
   const premiadosCount = useMemo(
     () => filterHomeTickets(unifiedActiveTickets, 'premiados').length,
     [unifiedActiveTickets]
   )
+  const ownSharedCount = useMemo(() => ownTickets.filter(isShared).length, [ownTickets, isShared])
+
+  // Personas con participación aceptada en cada décimo propio (etiqueta «Compartido con N»)
+  const sharedWithCountByTicket = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const share of allShares) {
+      if (share.status !== 'ACEPTADA' || share.role === 'PROPIETARIO' || share.user_id === user?.id) continue
+      counts[share.ticket_id] = (counts[share.ticket_id] || 0) + 1
+    }
+    return counts
+  }, [allShares, user?.id])
 
   const prizesSummary = useMemo(
     () =>
@@ -684,23 +700,44 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       ),
     [allTickets, allShares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
   )
-  const drawsSummary = useMemo(
-    () => buildDrawsSummary(unifiedActiveTickets),
-    [unifiedActiveTickets]
+  // Lo jugado se separa por pestaña: tu parte en tus décimos y en tus participaciones
+  const ownPlayedSummary = useMemo(
+    () =>
+      buildPrizesSummary(
+        allTickets.filter((t) => t.owner_id === user?.id),
+        allShares,
+        archivedTicketIds,
+        user?.id || '',
+        pendingInvitePctByTicket
+      ),
+    [allTickets, allShares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
   )
-  const sharedSummary = useMemo(
-    () => buildSharedSummary(sharedTickets, allShares, pendingInviteTicketIds, user?.id || ''),
-    [sharedTickets, allShares, pendingInviteTicketIds, user?.id]
+  const participationPlayedSummary = useMemo(
+    () =>
+      buildPrizesSummary(
+        allTickets.filter((t) => t.owner_id !== user?.id),
+        allShares,
+        archivedTicketIds,
+        user?.id || '',
+        pendingInvitePctByTicket
+      ),
+    [allTickets, allShares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
+  )
+  const participationDrawsSummary = useMemo(
+    () => buildDrawsSummary(participationTickets),
+    [participationTickets]
   )
 
   const filteredActiveTickets =
-    activeFilter === 'compartidos'
-      ? sharedTickets
-      : filterHomeTickets(unifiedActiveTickets, activeFilter)
+    activeFilter === 'decimos'
+      ? ownTickets
+      : activeFilter === 'participaciones'
+      ? participationTickets
+      : filterHomeTickets(unifiedActiveTickets, 'premiados')
 
   return (
     <div className="space-y-4 pb-24 max-w-xl mx-auto">
-      {/* Selector segmentado de filtro (Todos / Compartidos / Premiados) con contadores */}
+      {/* Selector segmentado (Décimos / Participaciones / Premiados) con contadores */}
       <div
         role="tablist"
         aria-label="Filtrar décimos por resultado"
@@ -708,8 +745,8 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       >
         {(
           [
-            { id: 'todos', label: 'Todos', count: todosCount },
-            { id: 'compartidos', label: 'Compartidos', count: compartidosCount },
+            { id: 'decimos', label: 'Décimos', count: ownTickets.length },
+            { id: 'participaciones', label: 'Participaciones', count: participationTickets.length },
             { id: 'premiados', label: 'Premiados', count: premiadosCount },
           ] as const
         ).map((option) => {
@@ -737,38 +774,38 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       </div>
 
       {/* Tarjeta resumen de cada pestaña (discreta, mismo formato en las tres) */}
-      {!isLoading && activeFilter === 'todos' && todosCount > 0 && (
+      {!isLoading && activeFilter === 'decimos' && ownTickets.length > 0 && (
         <ListSummaryCard
           label="Jugado"
-          value={formatEuroAmount(prizesSummary.totalPlayedEuros)}
+          value={formatEuroAmount(ownPlayedSummary.totalPlayedEuros)}
           tone="gold"
+          footerLabel={
+            <>
+              Compartidos:{' '}
+              <span className="font-medium text-gray-700 dark:text-gray-300">
+                {ownSharedCount} de {ownTickets.length}
+              </span>
+            </>
+          }
+          percent={percentOf(ownSharedCount, ownTickets.length)}
+          progressLabel="Décimos que compartes"
+        />
+      )}
+      {!isLoading && activeFilter === 'participaciones' && participationTickets.length > 0 && (
+        <ListSummaryCard
+          label="Jugado"
+          value={formatEuroAmount(participationPlayedSummary.totalPlayedEuros)}
+          tone="green"
           footerLabel={
             <>
               Sorteados:{' '}
               <span className="font-medium text-gray-700 dark:text-gray-300">
-                {drawsSummary.heldCount} de {drawsSummary.totalCount}
+                {participationDrawsSummary.heldCount} de {participationDrawsSummary.totalCount}
               </span>
             </>
           }
-          percent={drawsSummary.heldPercent}
-          progressLabel="Décimos ya sorteados"
-        />
-      )}
-      {!isLoading && activeFilter === 'compartidos' && compartidosCount > 0 && (
-        <ListSummaryCard
-          label="Compartes con"
-          value={`${sharedSummary.peopleCount} ${sharedSummary.peopleCount === 1 ? 'persona' : 'personas'}`}
-          tone="green"
-          footerLabel={
-            <>
-              Aceptados:{' '}
-              <span className="font-medium text-gray-700 dark:text-gray-300">
-                {sharedSummary.acceptedCount} de {sharedSummary.sharedCount}
-              </span>
-            </>
-          }
-          percent={sharedSummary.acceptedPercent}
-          progressLabel="Décimos compartidos aceptados por todos"
+          percent={participationDrawsSummary.heldPercent}
+          progressLabel="Participaciones ya sorteadas"
         />
       )}
       {!isLoading && activeFilter === 'premiados' && (
@@ -788,14 +825,18 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
               ? 'No tienes décimos ni participaciones'
               : activeFilter === 'premiados'
               ? 'No tienes décimos ni participaciones premiados'
-              : 'No tienes décimos compartidos'}
+              : activeFilter === 'participaciones'
+              ? 'No tienes participaciones'
+              : 'No tienes décimos'}
           </h3>
           <p className="text-xs text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 max-w-xs mx-auto">
             {unifiedActiveTickets.length === 0
               ? 'Pulsa el botón Añadir abajo para escanear un décimo, introducirlo manualmente o canjear un código.'
               : activeFilter === 'premiados'
               ? 'Cuando compruebes un sorteo con premio, aparecerá aquí.'
-              : 'Aquí verás los décimos que repartes y las participaciones que te comparten.'}
+              : activeFilter === 'participaciones'
+              ? 'Aquí verás las participaciones que te comparten otras personas.'
+              : 'Aquí verás los décimos que guardas tú, los compartas o no.'}
           </p>
         </div>
       ) : (
@@ -839,6 +880,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
                   isOwner={item.isOwner}
                   otherPercentages={item.isOwner ? getOwnerOtherPercentages(item.ticket.id) : undefined}
                   participantsCount={item.participantsCount}
+                  sharedWithCount={item.isOwner ? sharedWithCountByTicket[item.ticket.id] || 0 : 0}
                   hasParticipations={hasThirdPartyParticipations({
                     ticketId: item.ticket.id,
                     shares: allShares,
