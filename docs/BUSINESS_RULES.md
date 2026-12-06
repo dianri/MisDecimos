@@ -28,20 +28,22 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 
 1. **Titularidad Inicial:**
    - Todo décimo se crea con un único registro en `public.ownership_shares` asignado al propietario (`role = 'PROPIETARIO'`) con el **100.00%** y estado `ACEPTADA`.
-2. **Creación de Participaciones Manuales:**
-   - El propietario puede ceder un porcentaje arbitrario `P` ($0 < P \le \text{porcentaje disponible del propietario}$).
-   - El porcentaje `P` se descuenta de forma atómica del registro del propietario en `ownership_shares` y se crea un registro en `public.pending_invites` en estado `PENDIENTE` con:
+2. **Solo partes iguales, una sola vez (v1.35.0):**
+   - Desde la v1.35.0 no hay porcentaje manual: la app ya no puede llamar a `create_manual_participation` (permiso retirado a `authenticated`).
+   - Un décimo se reparte una sola vez: `create_equal_split_participations` falla si hay participaciones aceptadas con porcentaje o invitaciones `PENDIENTE` (*«Este décimo ya está repartido…»*). Para volver a repartir hay que eliminar antes todas las participaciones.
+   - Un décimo ya comprobado (`last_checked_at`, estado `VALIDADO`/`LIQUIDADO` o con premio; `is_ticket_sharing_closed`) **no se puede compartir**. Las invitaciones pendientes en ese momento se pueden seguir aceptando o rechazando.
+   - Cada invitación se guarda en `public.pending_invites` en estado `PENDIENTE` con:
      - Un token criptográfico único (`invite_token` UUID).
      - Un código corto numérico de **6 dígitos** (`short_code`), de fácil dictado o introducción manual.
 3. **Reparto a Partes Iguales (Stepper 2 a 10 partes):**
    - El propietario selecciona el número de partes $N$ ($2 \le N \le 10$) y si él participa o no en el reparto.
    - En la app la pregunta es **«¿Te incluye?»**, activada por defecto (v1.19.0). Si el propietario la desactiva, se crean $N$ participaciones para otras personas y su parte es 0%; la hoja lo avisa antes de crear el reparto.
-   - Si existen invitaciones previas en estado `PENDIENTE`, la función transaccional las cancela de inmediato, reintegrando sus porcentajes al propietario para obtener el total disponible $Z$.
+   - El total disponible $Z$ es la cuota del propietario (desde la v1.35.0 ya no se cancelan invitaciones previas: si las hay, el reparto se rechaza).
    - **Fórmula de redondeo anti-pérdidas de céntimos:**
      $$\text{base} = \text{round}\left(\frac{Z}{N}, 2\right)$$
      $$\text{owner\_pct} = Z - \left[\text{base} \times (N - 1)\right]$$
      El propietario absorbe cualquier milésima de céntimo producida por el redondeo para asegurar que la suma exacta de los porcentajes sea siempre idéntica a $Z$ (sin discrepancias de 0.01%).
-   - Se actualiza la cuota del propietario a `owner_pct` y se generan $(N - 1)$ invitaciones pendientes con cuota `base`%. Si el propietario decide no participar, su cuota queda en 0.00% y se crean $N$ invitaciones pendientes.
+   - Se actualiza la cuota del propietario a `owner_pct` y se generan $(N - 1)$ invitaciones pendientes con cuota `base`%. Si el propietario decide no participar, su cuota queda en 0.00% y se crean $N$ invitaciones pendientes; el resto del redondeo se suma a la primera (p. ej. 33,34 + 33,33 + 33,33, v1.35.0).
 4. **Importes en céntimos que siempre cuadran (`shareAmountAllocation.ts` y `record_ticket_prize_check`):**
    - Al convertir porcentajes en euros (importe base de 20 € o premio), cada partícipe o invitación recibe su parte **redondeada a la baja** y el **depositario absorbe el resto**, igual que absorbe el redondeo de porcentajes.
    - Ejemplo: 20,00 € repartidos 33,34 % + 33,33 % + 33,33 % → **6,68 € + 6,66 € + 6,66 € = 20,00 €** (antes se mostraba 6,67 € × 3 = 20,01 €).
@@ -64,7 +66,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   - **Aislamiento en Base de Datos (RLS):** La política `SELECT` de `public.pending_invites` restringe la lectura únicamente al propietario del décimo (`created_by = auth.uid() OR is_ticket_owner(ticket_id)`) y al participante que ya la haya aceptado formalmente (`accepted_by_user_id = auth.uid()`). Ningún otro participante del décimo (`ownership_shares`) puede consultar ni listar invitaciones en estado `PENDIENTE` ni obtener códigos PIN o tokens por API.
   - **Aislamiento en Interfaz:** En `TicketDetailPage.tsx` y `OwnershipBreakdownCard.tsx`, las tarjetas amarillas de invitaciones pendientes, los botones para ver QR/compartir y las acciones de cancelación se renderizan únicamente cuando `isOwner === true`. Para cotitulares terceros, cualquier cuota pendiente o no asignada se refleja exclusivamente en el gráfico Donut y su leyenda como porcentaje agregado neutro (*"Sin asignar / Pendiente (X%)"*).
 - **Cancelación por el Propietario (Individual o Masiva):** El propietario puede cancelar cualquier invitación en estado `PENDIENTE` en cualquier momento antes de su aceptación, tanto individualmente como en bloque mediante `cancel_all_pending_invites`, sin importar si el décimo se encuentra en estado `PENDIENTE`, `VALIDADO` o `ARCHIVADO` (salvo que ya esté `LIQUIDADO`). La función RPC marca la invitación como `CANCELADA` y **suma inmediatamente el porcentaje cancelado a la participación del propietario**.
-- **Rechazo por el Invitado:** Si el destinatario decide rechazar la invitación, esta pasa al estado `RECHAZADA` y **su porcentaje se restituye automáticamente al propietario**.
+- **Eliminar una invitación: recuperar o repartir (v1.35.0):** `cancel_pending_invite(p_invite_id, p_mode)` con `p_mode = 'recuperar'` devuelve el porcentaje al propietario; con `'repartir'` lo reparte a partes iguales entre el propietario, las participaciones aceptadas con porcentaje y las invitaciones pendientes restantes (redondeo a la baja; el resto, al propietario) y avisa a cada partícipe que mejora (`SHARE_INCREASED`). «Repartir» no está disponible si el décimo ya se comprobó.
+- **Rechazo por el Invitado:** la invitación pasa a `RECHAZADA` y, desde la v1.35.0, **se crea otra invitación del mismo porcentaje** (`pending_invites.regenerated_from = 'RECHAZADA'`) para compartirla con otra persona. Si el décimo ya se comprobó, el porcentaje vuelve al propietario.
 - **Invariante:** Bajo ninguna circunstancia puede existir porcentaje huérfano ni la suma total de participaciones activas + invitaciones pendientes puede ser distinta del 100.00%.
 
 ---
@@ -77,13 +80,13 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   1. El propietario pulsa *"Solicitar renuncia"*, ejecutando la RPC `request_share_waiver(share_id)`.
   2. El sistema marca `waiver_requested = true, waiver_requested_at = now()` y emite una notificación de alta prioridad al participante.
   3. El participante dispone de dos opciones exclusivas:
-     - **Aceptar renuncia:** El porcentaje del participante pasa a 0.00%, su estado cambia a `RENUNCIADA`, `waiver_requested = false` y el porcentaje cedido se acredita de inmediato a la cuota del propietario.
+     - **Aceptar renuncia:** El porcentaje del participante pasa a 0.00%, su estado cambia a `RENUNCIADA` y `waiver_requested = false`. Desde la v1.35.0 se crea otra invitación del mismo porcentaje (`regenerated_from = 'RENUNCIADA'`), igual que en la renuncia voluntaria; si el décimo ya se comprobó, el porcentaje vuelve al propietario.
      - **Rechazar renuncia:** Se cancela la petición (`waiver_requested = false`) y la participación se mantiene íntegra y vigente.
      - **Participación firmada con certificado digital:** aceptar la solicitud exige una renuncia firmada (trigger `guard_signed_participation_renounce`). La app no llama a `respond_share_waiver`: explica el motivo y abre la firma electrónica de renuncia (`verify-signature` + `renounce_own_participation`, que también limpia `waiver_requested`). v1.21.1.
 - **Renuncia Voluntaria del Participante (`renounce_own_participation`):**
   - Cualquier cotitular con cuota aceptada (`status = 'ACEPTADA'`, `role = 'PARTICIPANTE'`) puede renunciar de forma directa y voluntaria a su participación sin requerir solicitud previa del propietario.
   - **Condiciones:** El décimo no debe encontrarse en estado `LIQUIDADO` ni en estado `VALIDADO` con premio pendiente de cobro (`prize_amount_cents > 0`).
-  - **Efectos Atómicos:** El porcentaje íntegro del participante se reintegra de inmediato a la cuota del propietario (`role = 'PROPIETARIO'`), la participación pasa al estado `RENUNCIADA` con 0,00%, se limpia cualquier solicitud de renuncia pendiente y se inserta un evento inmutable en `public.audit_events` (`RENUNCIA_VOLUNTARIA_PARTICIPANTE`), notificando al custodio mediante alerta interna y Web Push nativo.
+  - **Efectos Atómicos:** Desde la v1.35.0 se crea otra invitación del mismo porcentaje (`regenerated_from = 'RENUNCIADA'`; si el décimo ya se comprobó, el porcentaje vuelve al propietario), la participación pasa al estado `RENUNCIADA` con 0,00%, se limpia cualquier solicitud de renuncia pendiente y se inserta un evento inmutable en `public.audit_events` (`RENUNCIA_VOLUNTARIA_PARTICIPANTE`), notificando al custodio mediante alerta interna y Web Push nativo.
 - **Salida Automática y Redirección tras Renunciar:**
   - Al confirmarse cualquier renuncia (voluntaria o aceptando la solicitud del custodio), el participante es redirigido de forma automática e inmediata a la pestaña **Participaciones** (`/?tab=participaciones`) con `replace: true`, eliminando `/billete/:id` del historial del navegador.
   - Se muestra un toast informativo: *"Has renunciado a la participación. El décimo se ha retirado de tus participaciones."*
@@ -92,6 +95,8 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
   - Si un usuario no propietario intenta acceder directamente a `/billetes/:id` de un billete cuya cuota fue renunciada (o no activa), la ficha bloquea la carga, muestra el toast *"Ya no tienes acceso a este décimo porque renunciaste a tu participación."* y redirige de inmediato a `/?tab=participaciones` (`replace: true`).
   - Al confirmarse la renuncia (en la ficha o desde la bandeja de alertas), todas las notificaciones pendientes vinculadas a dicho billete para ese usuario se marcan atómicamente como leídas en Supabase (`is_read = true`).
   - En la bandeja de Alertas (`AlertsPage.tsx`), las alertas asociadas a décimos con participación renunciada inhabilitan el acceso a la ficha, sustituyen el enlace *"Ver billete"* por la insignia `Participación renunciada · Sin acceso` y al pulsarse muestran el aviso informativo sin transferir navegación.
+
+- **Volver a firmar si la participación mejora (v1.35.0):** si el porcentaje de una participación firmada aumenta (p. ej. al repartir una invitación eliminada), sigue contando como firmada, pero el partícipe ve en Acuerdo *«Tu participación ha mejorado del X % al Y %: vuelve a firmar…»* con **`Volver a firmar`** (táctil o certificado) y el propietario ve la fila como **`Volver a firmar`**. Las firmas manuscritas guardan historial: una por custodio y décimo (`ticket_handwritten_signatures_custodian_unique`) y varias por participación; el servidor solo admite otra si el porcentaje actual supera el de la última firma (*«Ya has firmado esta participación»*). El acuerdo y el PDF muestran la última.
 
 ---
 

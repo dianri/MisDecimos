@@ -40,7 +40,7 @@
 | **Criptografía y PDF Legal** | [`src/lib/digitalSignature.ts`](./src/lib/digitalSignature.ts) · [`src/lib/legalCustody.ts`](./src/lib/legalCustody.ts) · [`src/lib/legalPdfGenerator.ts`](./src/lib/legalPdfGenerator.ts) | Procesamiento X.509/PKCS#7/PKCS#12 (`node-forge`), aislamiento por `participation_id` y generación del Certificado Legal PDF con `pdf-lib`. |
 | **Comprobador de Premios**| [`src/components/tickets/PrizeCheckCard.tsx`](./src/components/tickets/PrizeCheckCard.tsx) | Consulta de premios en vivo, desglose de IRPF y confirmación de cobro. |
 | **Cuadro de Propiedad** | [`src/components/tickets/OwnershipBreakdownCard.tsx`](./src/components/tickets/OwnershipBreakdownCard.tsx) | Gráfico Donut SVG (`100% Distribuido`), lista de cotitulares y renuncias. |
-| **Reparto y Cuotas** | [`src/components/tickets/CreateParticipationSheet.tsx`](./src/components/tickets/CreateParticipationSheet.tsx) | Reparto manual o a partes iguales con absorción de redondeos. |
+| **Reparto y Cuotas** | [`src/components/tickets/CreateParticipationSheet.tsx`](./src/components/tickets/CreateParticipationSheet.tsx) | Reparto a partes iguales (una sola vez) con absorción de redondeos. |
 | **Compartir Invitación** | [`src/components/tickets/ShareInviteModal.tsx`](./src/components/tickets/ShareInviteModal.tsx) | Generación de enlace web, PIN de 6 dígitos, código QR y botón WhatsApp. |
 | **Línea de Auditoría** | [`src/components/tickets/TicketAuditTimeline.tsx`](./src/components/tickets/TicketAuditTimeline.tsx) | Historial inmutable de eventos por décimo. |
 | **Bandeja de Alertas** | [`src/pages/AlertsPage.tsx`](./src/pages/AlertsPage.tsx) | Notificaciones Realtime, marcado masivo y botones directos de renuncia. |

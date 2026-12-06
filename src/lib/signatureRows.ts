@@ -1,4 +1,5 @@
 import { getShareBadgeState, getShareDisplayName, type ShareDisplayCandidate } from './shareDisplayHelper.ts'
+import { pickLatestHandwrittenSignature } from './sharingRules.ts'
 
 /**
  * Lista unificada «Firmas» de la pestaña Certificación (v1.21.0): propietario, partícipes e
@@ -21,6 +22,7 @@ export interface SignatureRowHandwritten {
   full_name: string
   nif: string
   signature_image_b64: string
+  signed_at?: string | null
 }
 
 export interface SignatureRowCertification {
@@ -59,6 +61,8 @@ export interface BuildSignatureRowsInput {
   certification: SignatureRowCertification | null
   handwrittenSignatures: SignatureRowHandwritten[]
   digitalByShareId: Map<string, SignatureRowDigitalEvent>
+  /** v1.35.0: participaciones firmadas que han mejorado y deben volver a firmarse. */
+  resignShareIds?: ReadonlySet<string>
 }
 
 function identity(name?: string | null, nif?: string | null): string {
@@ -69,7 +73,7 @@ export function buildSignatureRows(input: BuildSignatureRowsInput): SignatureRow
   const rows: SignatureRow[] = []
 
   // 1. Propietario (primera fila)
-  const ownerHw = input.handwrittenSignatures.find((h) => h.signer_role === 'custodian') || null
+  const ownerHw = pickLatestHandwrittenSignature(input.handwrittenSignatures, { role: 'custodian' }) || null
   const ownerHasDigital = Boolean(input.certification)
   const ownerName =
     input.ownerShare?.profiles?.display_name ||
@@ -119,27 +123,33 @@ export function buildSignatureRows(input: BuildSignatureRowsInput): SignatureRow
     }
 
     const digital = input.digitalByShareId.get(s.id) || null
+    // Historial de firmas manuscritas (v1.35.0): se muestra la más reciente
     const hw =
-      input.handwrittenSignatures.find(
-        (h) => h.signer_role === 'participant' && h.participation_id === s.id
-      ) || null
+      pickLatestHandwrittenSignature(input.handwrittenSignatures, {
+        role: 'participant',
+        participationId: s.id,
+      }) || null
     const signed = Boolean(digital || hw)
     const accepted = status === 'ACEPTADA'
+    // Sigue contando como firmada, pero se avisa de que debe volver a firmar
+    const needsResign = signed && accepted && Boolean(input.resignShareIds?.has(s.id))
 
     rows.push({
       key: s.id,
       kind: 'participant',
       title: name,
       percentage: pct,
-      detail: digital
+      detail: needsResign
+        ? 'Ha mejorado su participación · debe volver a firmar'
+        : digital
         ? identity(digital.actor_name, digital.actor_nif)
         : hw
         ? identity(hw.full_name, hw.nif)
         : accepted
         ? 'Aceptada · sin firmar'
         : 'Pendiente de aceptar',
-      badgeLabel: signed ? 'Firmada' : accepted ? 'Aceptada' : 'Pendiente',
-      badgeTone: signed ? 'signed' : accepted ? 'neutral' : 'pending',
+      badgeLabel: needsResign ? 'Volver a firmar' : signed ? 'Firmada' : accepted ? 'Aceptada' : 'Pendiente',
+      badgeTone: needsResign ? 'pending' : signed ? 'signed' : accepted ? 'neutral' : 'pending',
       hasHandwritten: Boolean(hw),
       hasDigital: Boolean(digital),
       handwrittenImage: hw?.signature_image_b64 || null,
