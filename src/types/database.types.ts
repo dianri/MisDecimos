@@ -260,6 +260,7 @@ export type Database = {
           invite_token: string
           label: string | null
           percentage: number
+          regenerated_from: string | null
           shared_at: string | null
           short_code: string
           status: string
@@ -276,6 +277,7 @@ export type Database = {
           invite_token?: string
           label?: string | null
           percentage: number
+          regenerated_from?: string | null
           shared_at?: string | null
           short_code: string
           status?: string
@@ -292,6 +294,7 @@ export type Database = {
           invite_token?: string
           label?: string | null
           percentage?: number
+          regenerated_from?: string | null
           shared_at?: string | null
           short_code?: string
           status?: string
@@ -890,7 +893,10 @@ export type Database = {
         Args: { p_ticket_id: string }
         Returns: number
       }
-      cancel_pending_invite: { Args: { p_invite_id: string }; Returns: boolean }
+      cancel_pending_invite: {
+        Args: { p_invite_id: string; p_mode?: string }
+        Returns: boolean
+      }
       confirm_prize_payout_received: {
         Args: { p_share_id: string }
         Returns: Json

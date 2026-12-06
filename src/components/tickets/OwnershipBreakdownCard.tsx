@@ -10,6 +10,12 @@ import { CreateParticipationSheet } from './CreateParticipationSheet'
 import { ShareInviteModal } from './ShareInviteModal'
 import { SwipeableShareCard } from './SwipeableShareCard'
 import { ConfirmActionModal } from '../common/ConfirmActionModal'
+import { DeleteInviteChoiceModal } from './DeleteInviteChoiceModal'
+import {
+  buildDeleteInviteOptions,
+  regeneratedInviteNote,
+  type DeleteInviteMode,
+} from '../../lib/sharingRules'
 import {
   buildCancelAllInvitesConfirmConfig,
   buildConfirmPrizePayoutConfirmConfig,
@@ -88,6 +94,8 @@ interface OwnershipBreakdownCardProps {
   ownerSigned?: boolean
   /** Participaciones con firma vigente (manuscrita o certificado digital). */
   signedShareIds?: ReadonlySet<string>
+  /** v1.35.0: el décimo ya se ha comprobado (premiado o no) y no se puede compartir. */
+  sharingClosed?: boolean
 }
 
 import {
@@ -133,6 +141,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   onMarkShareAsSent,
   ownerSigned = false,
   signedShareIds,
+  sharingClosed = false,
 }) => {
   const { user } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -165,6 +174,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     hasCustomLabel: boolean
   } | null>(null)
   const [isSavingAlias, setIsSavingAlias] = useState(false)
+  const [deletingInvite, setDeletingInvite] = useState<{ invite: PendingInvite; name: string } | null>(null)
+  const [deleteLoadingMode, setDeleteLoadingMode] = useState<DeleteInviteMode | null>(null)
 
   const handleSaveAlias = async () => {
     if (!editingAlias || isSavingAlias) return
@@ -218,11 +229,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
   // Apertura automática del modal de nueva participación si viene de la acción rápida "Compartir"
   useEffect(() => {
-    if (autoOpenCreateShare && isOwner) {
+    if (autoOpenCreateShare && isOwner && !sharingClosed) {
       setShowCreateSheet(true)
       onAutoOpenHandled?.()
     }
-  }, [autoOpenCreateShare, isOwner, onAutoOpenHandled])
+  }, [autoOpenCreateShare, isOwner, sharingClosed, onAutoOpenHandled])
 
   // Cerrar menú flotante al hacer scroll o pulsar Escape
   useEffect(() => {
@@ -292,6 +303,39 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         }
       },
     })
+  }
+
+  // v1.35.0: eliminar una invitación pendiente recuperando o repartiendo su porcentaje
+  const handleDeleteInvite = async (mode: DeleteInviteMode) => {
+    if (!deletingInvite) return
+    const { invite } = deletingInvite
+    setDeleteLoadingMode(mode)
+    setActionMsg(null)
+    try {
+      const { error } = await supabase.rpc('cancel_pending_invite', {
+        p_invite_id: invite.id,
+        p_mode: mode,
+      })
+      if (error) throw error
+      setDeletingInvite(null)
+      setActionMsg({
+        type: 'success',
+        text:
+          mode === 'recuperar'
+            ? `Invitación eliminada. Has recuperado el ${formatSharePercent(Number(invite.percentage))}.`
+            : `Invitación eliminada. Su ${formatSharePercent(Number(invite.percentage))} se ha repartido a partes iguales.`,
+      })
+      await onRefresh()
+    } catch (err: unknown) {
+      console.error('Error eliminando la invitación:', err)
+      setActionMsg({
+        type: 'error',
+        text: extractSupabaseErrorMessage(err, 'No se pudo eliminar la invitación.'),
+      })
+      setDeletingInvite(null)
+    } finally {
+      setDeleteLoadingMode(null)
+    }
   }
 
   // Solicitar renuncia (Propietario pide al participante que devuelva su cuota)
@@ -428,7 +472,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
       setActionMsg({
         type: 'success',
-        text: `Has renunciado voluntariamente a tu participación del ${renouncingShare.percentage}%. La cuota ha vuelto a la custodia del propietario.`,
+        text: `Has renunciado voluntariamente a tu participación del ${renouncingShare.percentage}%.`,
       })
       await onRefresh()
     } catch (err: unknown) {
@@ -1038,6 +1082,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                     {badgeState === 'ENVIADA' ? 'ENVIADA' : 'Pendiente'}
                   </span>
                 </div>
+                {regeneratedInviteNote(invite.regenerated_from) && (
+                  <p className="text-[10px] font-medium text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
+                    {regeneratedInviteNote(invite.regenerated_from)}
+                  </p>
+                )}
               </div>
 
               <div className="text-right shrink-0">
@@ -1050,16 +1099,27 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               </div>
             </div>
 
-            {/* Acción única de compartir ocupando todo el ancho */}
-            <div className="pt-1 border-t border-[#C5A880]/30">
+            {/* Compartir (ancho principal) y Eliminar (recuperar o repartir) */}
+            <div className="pt-1 border-t border-[#C5A880]/30 flex gap-2">
               <button
                 type="button"
                 onClick={() => setActiveShareInvite(invite)}
-                className="w-full min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs cursor-pointer"
+                className="flex-1 min-h-[44px] py-2 px-3 bg-white dark:bg-[#1D1D1F] border border-[#C5A880]/60 rounded-xl text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#C5A880]/10 active:scale-95 transition shadow-xs cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <span>Compartir</span>
               </button>
+              {ticketStatus !== 'LIQUIDADO' && (
+                <button
+                  type="button"
+                  onClick={() => setDeletingInvite({ invite, name: inviteDisplayName })}
+                  aria-label={`Eliminar ${inviteDisplayName}`}
+                  className="min-h-[44px] py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Eliminar</span>
+                </button>
+              )}
             </div>
           </div>
           )
@@ -1198,6 +1258,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         isOwner,
         ticketStatus,
         availablePercentage: ownerPct,
+        participationsCount:
+          participantShares.filter((sh) => Number(sh.percentage) > 0).length +
+          activePendingInvites.length,
+        sharingClosed,
       }) && (
         <div className="pt-1">
           <button
@@ -1206,11 +1270,29 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
           >
             <UserPlus className="h-4 w-4 text-[#1D1D1F]" />
-            {/* No se bloquea aunque ya haya participaciones aceptadas: solo se reparte tu parte libre */}
+            {/* v1.35.0: solo se muestra si no hay participaciones (se reparte una sola vez) */}
             <span>Repartir mi {formatSharePercent(ownerPct)}</span>
           </button>
         </div>
       )}
+
+      <DeleteInviteChoiceModal
+        isOpen={!!deletingInvite}
+        inviteName={deletingInvite?.name ?? ''}
+        options={
+          deletingInvite
+            ? buildDeleteInviteOptions({
+                percentage: Number(deletingInvite.invite.percentage),
+                acceptedParticipants: participantShares.filter((sh) => Number(sh.percentage) > 0).length,
+                pendingInvites: activePendingInvites.length,
+                sharingClosed,
+              })
+            : []
+        }
+        loadingMode={deleteLoadingMode}
+        onChoose={handleDeleteInvite}
+        onClose={() => setDeletingInvite(null)}
+      />
 
       {/* Modal / Bottom Sheet para crear participaciones */}
       <CreateParticipationSheet
@@ -1220,13 +1302,6 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         ticketNumber={ticketNumber}
         drawName={drawName}
         availablePercentage={ownerPct}
-        decimoCount={normalizeDecimoCount(decimoCount)}
-        ticketPrice={TICKET_BASE_CENTS / 100}
-        onInviteCreated={async (newInvite) => {
-          setShowCreateSheet(false)
-          openShareModal([newInvite])
-          await onRefresh()
-        }}
         onEqualSplitComplete={async (createdInvitations) => {
           setShowCreateSheet(false)
           if (createdInvitations.length > 0) {

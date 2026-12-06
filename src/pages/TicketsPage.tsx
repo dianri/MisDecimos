@@ -79,6 +79,7 @@ import {
   CalendarClock,
   X,
 } from 'lucide-react'
+import { countSharedWith } from '../lib/sharingRules'
 
 export interface TicketsPageProps {
   resetFilterTrigger?: number
@@ -710,15 +711,21 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   )
   const ownSharedCount = useMemo(() => ownTickets.filter(isShared).length, [ownTickets, isShared])
 
-  // Personas con participación aceptada en cada décimo propio (etiqueta «Compartido con N»)
+  // v1.35.0: «Compartido con X» = participaciones aceptadas + invitaciones pendientes de cada décimo propio
   const sharedWithCountByTicket = useMemo(() => {
-    const counts: Record<string, number> = {}
+    const accepted: Record<string, number> = {}
     for (const share of allShares) {
       if (share.status !== 'ACEPTADA' || share.role === 'PROPIETARIO' || share.user_id === user?.id) continue
-      counts[share.ticket_id] = (counts[share.ticket_id] || 0) + 1
+      if (Number(share.percentage) <= 0) continue
+      accepted[share.ticket_id] = (accepted[share.ticket_id] || 0) + 1
+    }
+    const counts: Record<string, number> = {}
+    const ticketIds = new Set([...Object.keys(accepted), ...Object.keys(pendingInvitePctByTicket)])
+    for (const id of ticketIds) {
+      counts[id] = countSharedWith(accepted[id] || 0, pendingInvitePctByTicket[id]?.length || 0)
     }
     return counts
-  }, [allShares, user?.id])
+  }, [allShares, user?.id, pendingInvitePctByTicket])
 
   const prizesSummary = useMemo(
     () =>

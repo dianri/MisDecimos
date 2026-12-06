@@ -4,10 +4,12 @@ import type { Database } from '../../types/database.types'
 import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck, PenLine } from 'lucide-react'
 import {
   formatDrawLabel,
+  isTicketChecked,
   resolvePrizeBannerTypography,
   resolveTicketCardPresentation,
 } from '../../lib/ticketCardHelper'
 import type { TicketSealStatus } from '../../lib/legalAuditHelper'
+import { resolveListShareButton } from '../../lib/sharingRules'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
 
@@ -73,6 +75,12 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
     isArchived,
     isRenounced,
     lastCheckedAt: ticket.last_checked_at,
+  })
+
+  // v1.35.0: «Compartido con X» (aceptadas + pendientes), «No compartido» si ya se comprobó sin compartir
+  const shareButton = resolveListShareButton({
+    sharedWithCount,
+    checked: isTicketChecked(ticket),
   })
 
   const secondaryTextClass = isPrized
@@ -218,20 +226,16 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
         }`}
       >
         <div className={`flex items-center justify-between gap-2 text-[11px] ${secondaryTextClass}`}>
-          <div className="flex flex-col gap-1 min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{formatDrawLabel(ticket.draw_date)}</span>
-            </div>
-            {isOwner && sharedWithCount > 0 && (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Users className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Compartido con {sharedWithCount}</span>
-              </div>
-            )}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{formatDrawLabel(ticket.draw_date)}</span>
           </div>
 
-          {isOwner ? (
+          {isOwner && shareButton.kind === 'not_shared' ? (
+            <span className={`inline-flex items-center gap-1.5 py-1.5 text-[11px] font-semibold shrink-0 select-none ${secondaryTextClass}`}>
+              <span>{shareButton.label}</span>
+            </span>
+          ) : isOwner ? (
             <button
               type="button"
               data-no-card-nav="true"
@@ -244,7 +248,8 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] bg-[#C5A880]/18 hover:bg-[#C5A880]/28 active:scale-[0.98] text-[#73562E] dark:bg-[#C5A880]/18 dark:hover:bg-[#C5A880]/28 dark:text-[#E5CFA9] border border-[#C5A880]/45 font-semibold transition-all shrink-0 cursor-pointer"
             >
-              <span>Compartir</span>
+              {shareButton.kind === 'shared' && <Users className="w-3.5 h-3.5 shrink-0" />}
+              <span>{shareButton.label}</span>
             </button>
           ) : (
             <span className={`inline-flex items-center gap-1.5 py-1.5 text-[11px] font-semibold shrink-0 select-none ${secondaryTextClass}`}>

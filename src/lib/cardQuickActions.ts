@@ -187,12 +187,25 @@ export function formatQuickPrizeCheckToast(
 }
 
 /**
- * Determina si debe mostrarse el botón "Crear participación" en la ficha de propiedad.
+ * Determina si debe mostrarse el botón «Repartir mi X %» en la ficha de propiedad.
+ * v1.35.0: el décimo se reparte una sola vez. El botón se oculta mientras haya
+ * participaciones (aceptadas o pendientes) y cuando el décimo ya se ha comprobado;
+ * vuelve a aparecer si se eliminan todas las participaciones.
  */
 export function shouldShowCreateParticipationButton(params: {
   isOwner: boolean
   ticketStatus: string
   availablePercentage: number
+  /** Participaciones aceptadas con porcentaje + invitaciones pendientes. */
+  participationsCount?: number
+  /** El décimo ya se ha comprobado (premiado o no): no se puede compartir. */
+  sharingClosed?: boolean
 }): boolean {
-  return params.isOwner && params.ticketStatus !== 'LIQUIDADO' && params.availablePercentage > 0
+  return (
+    params.isOwner &&
+    params.ticketStatus !== 'LIQUIDADO' &&
+    params.availablePercentage > 0 &&
+    (params.participationsCount ?? 0) === 0 &&
+    !params.sharingClosed
+  )
 }

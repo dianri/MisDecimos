@@ -54,6 +54,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react'
+import { isTicketChecked } from '../lib/ticketCardHelper'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
 
@@ -853,6 +854,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
               onMarkShareAsSent={handleMarkShareAsSent}
               ownerSigned={signedParties.ownerSigned}
               signedShareIds={signedParties.signedShareIds}
+              sharingClosed={isTicketChecked(ticket)}
             />
 
             {/* Tarjeta de Premio Oficial (solo si el décimo ya está premiado) */}
