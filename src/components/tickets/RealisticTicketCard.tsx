@@ -183,7 +183,7 @@ export const RealisticTicketCard: React.FC<RealisticTicketCardProps> = ({
                       : 'bg-white dark:bg-[#1D1D1F] border-[#C5A880]/50 text-[#C5A880]'
                   }`}
                 >
-                  {sealStatus?.mode === 'digital' ? (
+                  {sealStatus?.isSigned ? (
                     <ShieldCheck className="h-4 w-4" />
                   ) : (
                     <PenLine className="h-4 w-4" />

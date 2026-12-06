@@ -1,7 +1,7 @@
 import React from 'react'
 import { formatDecimoCount, normalizeDecimoCount } from '../../lib/decimoCount'
 import type { Database } from '../../types/database.types'
-import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck, PenLine } from 'lucide-react'
+import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
 import {
   formatDrawLabel,
   isTicketChecked,
@@ -141,11 +141,8 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
                 title={`${sealStatus.title} · Abrir acuerdo`}
                 className="p-2 -m-1 rounded-full shrink-0 transition active:scale-90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
               >
-                {sealStatus.mode === 'digital' ? (
-                  <ShieldCheck className="w-6 h-6 text-[#C5A880]" strokeWidth={2.25} />
-                ) : (
-                  <PenLine className="w-5 h-5 text-[#3A5245] dark:text-[#7FB08F]" strokeWidth={2.25} />
-                )}
+                {/* v1.36.0: el mismo escudo dorado para firma táctil y certificado digital */}
+                <ShieldCheck className="w-6 h-6 text-[#C5A880]" strokeWidth={2.25} />
               </button>
             )}
           </div>

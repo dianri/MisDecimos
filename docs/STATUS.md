@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.35.1` (Producción estable)  
+**Versión actual:** `1.36.0` (Producción estable)  
 **Última actualización:** 2026-12-06  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -66,11 +66,14 @@
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
 
+**Sin volver a firmar, cambios de porcentaje en el PDF y un solo escudo (v1.36.0):**
+- Un aumento de porcentaje por reparto no obliga a volver a firmar: se quita el aviso «Volver a firmar» (partícipe y propietario) y la migración `20261206120000_one_signature_per_participation` (producción y staging) devuelve `guard_client_handwritten_signature_insert` a una firma manuscrita por participación. Probado en producción en transacción revertida: segunda firma tras subir el porcentaje bloqueada; primera firma de otro partícipe admitida. El anexo cronológico del PDF añade, desde `audit_events`, los rechazos (`PARTICIPACION_RECHAZADA`) y las invitaciones eliminadas (`PARTICIPACION_CANCELADA`, recuperar o repartir). La lista usa el escudo dorado para los dos tipos de firma.
+
 **Casita siempre visible y AAB 1.0.1 (v1.35.1):**
-- La casita de la cabecera aparece en todas las pantallas. AAB 1.0.1 (código 2) de la app Android generado y firmado con la clave de subida, con el icono adaptable a sangre; pendiente de que el propietario lo suba a Play Console. Sin cambios de base de datos.
+- La casita de la cabecera aparece en todas las pantallas. AAB 1.0.1 (código 2) de la app Android generado y firmado con la clave de subida, con el icono adaptable a sangre; subido a Play Console y enviado a revisión (06-12-2026); la app está en prueba cerrada (14 días). Sin cambios de base de datos.
 
 **Reglas de reparto y re-firma (v1.35.0):**
-- Solo reparto a partes iguales (`create_manual_participation` sin permiso para `authenticated`), una sola vez y nunca tras comprobar el décimo (`is_ticket_sharing_closed`). Rechazo, renuncia voluntaria y renuncia pedida regeneran una invitación del mismo porcentaje (`pending_invites.regenerated_from`); `cancel_pending_invite(p_invite_id, p_mode)` recupera o reparte a partes iguales (aviso `SHARE_INCREASED`). Firmas manuscritas con historial (una por custodio, varias por participación si su porcentaje aumenta); aviso «Volver a firmar» en Acuerdo. Migraciones `20261206090000_sharing_rules_equal_split_regenerate` y `20261206100000_waiver_regenerate_resign` en producción y staging, probadas en transacciones revertidas.
+- Solo reparto a partes iguales (`create_manual_participation` sin permiso para `authenticated`), una sola vez y nunca tras comprobar el décimo (`is_ticket_sharing_closed`). Rechazo, renuncia voluntaria y renuncia pedida regeneran una invitación del mismo porcentaje (`pending_invites.regenerated_from`); `cancel_pending_invite(p_invite_id, p_mode)` recupera o reparte a partes iguales (aviso `SHARE_INCREASED`). Firmas manuscritas con historial (una por custodio, varias por participación si su porcentaje aumenta); aviso «Volver a firmar» en Acuerdo (retirado en v1.36.0). Migraciones `20261206090000_sharing_rules_equal_split_regenerate` y `20261206100000_waiver_regenerate_resign` en producción y staging, probadas en transacciones revertidas.
 
 **Cuenta, ayuda, firmados y pista de deslizar (v1.34.0):**
 - Perfil con fila «Cuenta» (métodos de acceso y eliminar cuenta) y scroll recordado al volver; «Activar notificaciones»; Ayuda y contacto con textos nuevos y vuelta a `/perfil`; Historial sin tarjeta técnica; Participaciones con «Firmados: X de Y» (eventos `PARTICIPATION_SIGNED` / `HANDWRITTEN_PARTICIPATION_SIGNED` propios); pista única de deslizar por dispositivo; capa de color bajo las esquinas; teclado numérico en el código de invitación. Sin cambios de base de datos.
