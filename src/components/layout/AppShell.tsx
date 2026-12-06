@@ -201,8 +201,7 @@ export const AppShell: React.FC = () => {
 
   const isProfileActive = (activeTab === 'perfil' || activeTab === 'auditoria') && !selectedTicketId
   const isAlertsActive = activeTab === 'alertas' && !selectedTicketId
-  // Casita de inicio: solo fuera de la pantalla principal (v1.33.0)
-  const showHomeButton = activeTab !== 'billetes' || Boolean(selectedTicketId)
+  // Casita de inicio: siempre visible (v1.35.1). En la pantalla principal sube al principio.
   const goHome = () => {
     setHomeResetCounter((c) => c + 1)
     if (activeTab === 'billetes' && !selectedTicketId) {
@@ -261,17 +260,15 @@ export const AppShell: React.FC = () => {
 
           {/* Derecha: Compartir App (solo standalone) + Campana de Notificaciones / Alertas */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {showHomeButton && (
-              <button
-                type="button"
-                onClick={goHome}
-                aria-label="Volver al inicio"
-                title="Inicio"
-                className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 cursor-pointer shrink-0"
-              >
-                <House className="w-5 h-5" strokeWidth={1.75} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label="Volver al inicio"
+              title="Inicio"
+              className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-all active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880]/60 cursor-pointer shrink-0"
+            >
+              <House className="w-5 h-5" strokeWidth={1.75} />
+            </button>
             {isStandalone && (
               <button
                 type="button"
