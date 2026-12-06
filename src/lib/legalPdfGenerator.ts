@@ -28,6 +28,8 @@ export interface LegalPdfEventItem {
   metadata?: unknown
   participation_id?: string | null
   signaturePngBase64?: string | null
+  /** v1.36.0: texto propio del evento (cambios de porcentaje); sustituye a la línea del actor. */
+  detail?: string | null
 }
 
 export interface LegalPdfInput {
@@ -123,6 +125,12 @@ function formatEventLabel(eventType: string): string {
       return 'Renuncia de participación'
     case 'HANDWRITTEN_PARTICIPATION_RENOUNCED':
       return 'Renuncia de participación (firma tactil)'
+    case 'INVITE_REJECTED_REGENERATED':
+      return 'Invitación rechazada'
+    case 'INVITE_DELETED_RECOVERED':
+      return 'Invitación eliminada'
+    case 'INVITE_DELETED_REDISTRIBUTED':
+      return 'Reparto a partes iguales'
     default:
       return 'Evento legal registrado'
   }
@@ -577,6 +585,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
       } else if (ev.event_type === 'HANDWRITTEN_PARTICIPATION_RENOUNCED') {
         actorDetailLine = `Renuncia de participacion con firma tactil por ${ev.actor_name}${ev.actor_nif ? ` (NIF: ${ev.actor_nif})` : ''}`
       }
+      if (ev.detail) actorDetailLine = ev.detail
 
       drawText(
         `${formatDateEs(ev.created_at)} - ${formatEventLabel(ev.event_type)}`,
@@ -623,15 +632,17 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
         }
       }
 
-      drawWrappedLine(
-        `SHA-256: ${ev.payload_sha256}`,
-        margin + 10,
-        contentWidth - 10,
-        7.5,
-        10,
-        fontRegular,
-        muted
-      )
+      if (ev.payload_sha256) {
+        drawWrappedLine(
+          `SHA-256: ${ev.payload_sha256}`,
+          margin + 10,
+          contentWidth - 10,
+          7.5,
+          10,
+          fontRegular,
+          muted
+        )
+      }
       y -= 6
     }
   }

@@ -61,8 +61,6 @@ export interface BuildSignatureRowsInput {
   certification: SignatureRowCertification | null
   handwrittenSignatures: SignatureRowHandwritten[]
   digitalByShareId: Map<string, SignatureRowDigitalEvent>
-  /** v1.35.0: participaciones firmadas que han mejorado y deben volver a firmarse. */
-  resignShareIds?: ReadonlySet<string>
 }
 
 function identity(name?: string | null, nif?: string | null): string {
@@ -131,25 +129,21 @@ export function buildSignatureRows(input: BuildSignatureRowsInput): SignatureRow
       }) || null
     const signed = Boolean(digital || hw)
     const accepted = status === 'ACEPTADA'
-    // Sigue contando como firmada, pero se avisa de que debe volver a firmar
-    const needsResign = signed && accepted && Boolean(input.resignShareIds?.has(s.id))
 
     rows.push({
       key: s.id,
       kind: 'participant',
       title: name,
       percentage: pct,
-      detail: needsResign
-        ? 'Ha mejorado su participación · debe volver a firmar'
-        : digital
+      detail: digital
         ? identity(digital.actor_name, digital.actor_nif)
         : hw
         ? identity(hw.full_name, hw.nif)
         : accepted
         ? 'Aceptada · sin firmar'
         : 'Pendiente de aceptar',
-      badgeLabel: needsResign ? 'Volver a firmar' : signed ? 'Firmada' : accepted ? 'Aceptada' : 'Pendiente',
-      badgeTone: needsResign ? 'pending' : signed ? 'signed' : accepted ? 'neutral' : 'pending',
+      badgeLabel: signed ? 'Firmada' : accepted ? 'Aceptada' : 'Pendiente',
+      badgeTone: signed ? 'signed' : accepted ? 'neutral' : 'pending',
       hasHandwritten: Boolean(hw),
       hasDigital: Boolean(digital),
       handwrittenImage: hw?.signature_image_b64 || null,

@@ -41,8 +41,6 @@ export interface HandwrittenSignatureTabProps {
   hasSharedPhoto?: boolean
   /** Muestra el formulario de firma (la sección «Certificar» lo abre con su botón). */
   showForm?: boolean
-  /** v1.35.0: la participación ha mejorado desde la última firma y se puede volver a firmar. */
-  allowResign?: boolean
   onSharedPhotoSelected?: (file: File | null) => Promise<void> | void
   onRefresh: () => Promise<void>
   onRenounced?: (percentage: number) => void
@@ -60,7 +58,6 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
   sharedPhotoSha256,
   hasSharedPhoto,
   showForm = true,
-  allowResign = false,
   onSharedPhotoSelected,
   onRefresh,
   onRenounced: _onRenounced,
@@ -289,7 +286,7 @@ export const HandwrittenSignatureTab: React.FC<HandwrittenSignatureTabProps> = (
       )}
 
       {/* Formulario del propietario o partícipe activo si aún no ha firmado manuscrito */}
-      {showForm && (!currentUserHw || (allowResign && !isOwner)) && (isOwner || (userShare && userShare.status === 'ACEPTADA')) && (
+      {showForm && !currentUserHw && (isOwner || (userShare && userShare.status === 'ACEPTADA')) && (
         <form
           onSubmit={handleSubmitSignature}
           className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] p-5 space-y-3.5 shadow-xs"
