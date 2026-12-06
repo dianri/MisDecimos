@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.35.0` (Producción estable)  
+**Versión actual:** `1.35.1` (Producción estable)  
 **Última actualización:** 2026-12-06  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Casita siempre visible y AAB 1.0.1 (v1.35.1):**
+- La casita de la cabecera aparece en todas las pantallas. AAB 1.0.1 (código 2) de la app Android generado y firmado con la clave de subida, con el icono adaptable a sangre; pendiente de que el propietario lo suba a Play Console. Sin cambios de base de datos.
 
 **Reglas de reparto y re-firma (v1.35.0):**
 - Solo reparto a partes iguales (`create_manual_participation` sin permiso para `authenticated`), una sola vez y nunca tras comprobar el décimo (`is_ticket_sharing_closed`). Rechazo, renuncia voluntaria y renuncia pedida regeneran una invitación del mismo porcentaje (`pending_invites.regenerated_from`); `cancel_pending_invite(p_invite_id, p_mode)` recupera o reparte a partes iguales (aviso `SHARE_INCREASED`). Firmas manuscritas con historial (una por custodio, varias por participación si su porcentaje aumenta); aviso «Volver a firmar» en Acuerdo. Migraciones `20261206090000_sharing_rules_equal_split_regenerate` y `20261206100000_waiver_regenerate_resign` en producción y staging, probadas en transacciones revertidas.
