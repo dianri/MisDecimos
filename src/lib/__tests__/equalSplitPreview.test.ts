@@ -38,12 +38,15 @@ test('CreateParticipationSheet usa «¿Te incluye?», textos nuevos y sin colore
     resolve(process.cwd(), 'src/components/tickets/CreateParticipationSheet.tsx'),
     'utf8'
   )
-  const equalBlock = src.slice(src.indexOf('MODO A: Partes Iguales'), src.indexOf('MODO B: Porcentaje Manual'))
+  const equalBlock = src.slice(src.indexOf('Reparto a partes iguales (único modo'), src.indexOf('Pie fijo'))
+  // v1.35.0: solo partes iguales
+  assert.ok(!src.includes('Porcentaje manual'))
+  assert.ok(!src.includes('create_manual_participation'))
   assert.ok(equalBlock.includes('¿Te incluye?'))
   assert.ok(!src.includes('El propietario no recibe parte del premio'))
   assert.ok(!src.includes('absorbe redondeo'))
   assert.ok(!src.includes('para consolidar el reparto'))
-  assert.ok(src.includes('Las invitaciones pendientes previas se cancelarán.'))
+  assert.ok(src.includes('El décimo se reparte una sola vez'))
   assert.ok(src.includes('<span>Crear participaciones</span>'))
   assert.ok(!src.includes('Crear participaciones a partes iguales'))
   assert.ok(!equalBlock.includes('font-mono'))

@@ -193,7 +193,9 @@ test('Marca "Mis Décimos", filtro en pantalla principal y tarjeta sin cabecera 
   assert.ok(!ticketsPage.includes('Mis Décimos y Participaciones'))
   assert.ok(ticketsPage.includes("label: 'Décimos'") && ticketsPage.includes("label: 'Participaciones'") && ticketsPage.includes("label: 'Premiados'"))
   assert.ok(!ticketsPage.includes("label: 'Todos'") && !ticketsPage.includes("label: 'Compartidos'"))
-  assert.ok(card.includes('Compartido con {sharedWithCount}'))
+  // v1.35.0: «Compartido con X» es el propio botón (resolveListShareButton)
+  assert.ok(card.includes('resolveListShareButton') && card.includes('{shareButton.label}'))
+  assert.ok(!card.includes('Compartido con {sharedWithCount}'))
   assert.ok(!ticketsPage.includes('Sin premio'))
 
   assert.ok(!card.includes('{/* Cabecera */}'))
@@ -208,8 +210,8 @@ test('Marca "Mis Décimos", filtro en pantalla principal y tarjeta sin cabecera 
   assert.ok(card.includes('formatDrawLabel(ticket.draw_date)'))
 
   // Simetría Compartir (isOwner) vs Participación (!isOwner) y margen inferior pb-28
-  assert.ok(card.includes('{isOwner ? ('), 'Debe bifurcar la posición derecha según isOwner')
-  assert.ok(card.includes('<span>Compartir</span>'))
+  assert.ok(card.includes(') : isOwner ? ('), 'Debe bifurcar la posición derecha según isOwner')
+  assert.ok(card.includes('<span>{shareButton.label}</span>'))
   assert.ok(card.includes('<span>Participación</span>'))
   assert.ok(card.includes('<Users className="w-3.5 h-3.5 shrink-0" />'))
   // «Participación» es texto informativo (sin aspecto de botón) y el rótulo «Número» desaparece
