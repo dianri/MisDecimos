@@ -3,12 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   buildDeleteInviteOptions,
-  buildOwnerResignNote,
-  buildResignBanner,
   countSharedWith,
-  evaluateResign,
   keepLatestHandwrittenPerSigner,
-  latestSignedPercentageByShare,
   pickLatestHandwrittenSignature,
   regeneratedInviteNote,
   resolveListShareButton,
@@ -61,30 +57,6 @@ test('invitaciones regeneradas y opciones al eliminar (recuperar / repartir)', (
   assert.deepEqual(alone.map((o) => o.mode), ['recuperar'])
 })
 
-test('re-firma: porcentaje de la última firma y aviso cuando mejora', () => {
-  const events = [
-    { event_type: 'HANDWRITTEN_PARTICIPATION_SIGNED', participation_id: 'p1', share_percentage: 25, created_at: '2026-12-01T10:00:00Z' },
-    { event_type: 'PARTICIPATION_SIGNED', participation_id: 'p2', share_percentage: 30, created_at: '2026-12-01T10:00:00Z' },
-    { event_type: 'PARTICIPATION_SIGNED', participation_id: 'p3', share_percentage: 10, signature_b64: 'x', cert_serial: 's', created_at: '2026-12-01T10:00:00Z' },
-    { event_type: 'PARTICIPATION_RENOUNCED', participation_id: 'p3', created_at: '2026-12-02T10:00:00Z' },
-    { event_type: 'HANDWRITTEN_PARTICIPATION_SIGNED', participation_id: 'p1', share_percentage: 33.33, created_at: '2026-12-03T10:00:00Z' },
-  ]
-  const map = latestSignedPercentageByShare(events)
-  assert.equal(map.get('p1'), 33.33)
-  assert.equal(map.has('p2'), false, 'firma digital sin certificado no cuenta')
-  assert.equal(map.has('p3'), false, 'una renuncia anula la firma')
-
-  assert.equal(evaluateResign(50, 33.33).needsResign, true)
-  assert.equal(evaluateResign(33.33, 33.33).needsResign, false)
-  assert.equal(evaluateResign(20, 33.33).needsResign, false)
-  assert.equal(evaluateResign(50, null).needsResign, false)
-  assert.equal(
-    buildResignBanner(25, 33.33),
-    'Tu participación ha mejorado del 25 % al 33,33 %: vuelve a firmar el acuerdo para que recoja el nuevo porcentaje.'
-  )
-  assert.match(buildOwnerResignNote('Ana', 25, 50), /^Ana debe volver a firmar/)
-})
-
 test('historial de firmas manuscritas: se usa la más reciente', () => {
   const sigs = [
     { id: 'c1', signer_role: 'custodian', signer_user_id: 'o', participation_id: null, signed_at: '2026-12-01' },
@@ -96,7 +68,7 @@ test('historial de firmas manuscritas: se usa la más reciente', () => {
   assert.deepEqual(keepLatestHandwrittenPerSigner(sigs).map((s) => s.id), ['c1', 'b'])
 })
 
-test('lista «Firmas»: firmada con aviso «Volver a firmar» para el propietario', () => {
+test('lista «Firmas»: firmada con la firma manuscrita más reciente (sin «Volver a firmar» desde v1.36.0)', () => {
   const rows = buildSignatureRows({
     ownerShare: { id: 'o', role: 'PROPIETARIO', percentage: 50, status: 'ACEPTADA' },
     participantShares: [{ id: 'p1', role: 'PARTICIPANTE', percentage: 50, status: 'ACEPTADA' }],
@@ -107,15 +79,14 @@ test('lista «Firmas»: firmada con aviso «Volver a firmar» para el propietari
       { id: 'b', signer_role: 'participant', participation_id: 'p1', full_name: 'Ana', nif: '1', signature_image_b64: 'new', signed_at: '2026-12-05' },
     ],
     digitalByShareId: new Map(),
-    resignShareIds: new Set(['p1']),
   })
   const p = rows.find((r) => r.key === 'p1')!
-  assert.equal(p.badgeLabel, 'Volver a firmar')
+  assert.equal(p.badgeLabel, 'Firmada')
   assert.equal(p.hasHandwritten, true)
   assert.equal(p.handwrittenImage, 'new')
 })
 
-test('interfaz: sin porcentaje manual, botón Eliminar con recuperar/repartir y re-firma en Acuerdo', () => {
+test('interfaz: sin porcentaje manual y botón Eliminar con recuperar/repartir', () => {
   const sheet = read('../../components/tickets/CreateParticipationSheet.tsx')
   assert.ok(!sheet.includes('Porcentaje manual'))
   assert.ok(!sheet.includes('create_manual_participation'))
@@ -130,11 +101,6 @@ test('interfaz: sin porcentaje manual, botón Eliminar con recuperar/repartir y 
   const list = read('../../components/tickets/TicketListItemCard.tsx')
   assert.ok(list.includes("shareButton.kind === 'not_shared'"))
 
-  const legal = read('../../components/tickets/LegalCertificationTab.tsx')
-  assert.ok(legal.includes('buildResignBanner'))
-  assert.ok(legal.includes('Volver a firmar'))
-  assert.ok(legal.includes('allowResign={userNeedsResign}'))
-  assert.ok(legal.includes('resignShareIds,'))
 })
 
 test('migraciones v1.35.0: reglas en el servidor y bloque de reversión', () => {

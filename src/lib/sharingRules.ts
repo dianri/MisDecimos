@@ -5,7 +5,8 @@
  * - Cuando ya se ha comprobado (premiado o no) no se puede compartir.
  * - Si alguien rechaza o renuncia, el servidor crea otra invitación del mismo porcentaje
  *   (`pending_invites.regenerated_from`).
- * - Si la participación de alguien aumenta después de firmar, se le pide volver a firmar.
+ * - Si la participación de alguien aumenta después de firmar, la firma sigue valiendo (v1.36.0):
+ *   el cambio se anota en el anexo del documento.
  */
 
 export type ListShareButton =
@@ -95,84 +96,73 @@ function formatPct(value: number): string {
 }
 
 /* ------------------------------------------------------------------------- */
-/* Re-firma cuando la participación aumenta                                  */
+/* Cambios de porcentaje en el anexo del documento (v1.36.0)                 */
 /* ------------------------------------------------------------------------- */
 
-export const PARTICIPATION_SIGNATURE_EVENT_TYPES = [
-  'PARTICIPATION_SIGNED',
-  'HANDWRITTEN_PARTICIPATION_SIGNED',
-] as const
-
-export interface SignatureEventLike {
-  event_type: string
-  participation_id?: string | null
-  share_percentage?: number | string | null
-  created_at?: string | null
-  signature_b64?: string | null
-  cert_serial?: string | null
+export interface ShareChangeAuditLike {
+  action: string
+  created_at: string
+  percentage?: number | string | null
+  metadata?: unknown
 }
 
-function isValidSignatureEvent(ev: SignatureEventLike): boolean {
-  if (ev.event_type === 'HANDWRITTEN_PARTICIPATION_SIGNED') return true
-  if (ev.event_type === 'PARTICIPATION_SIGNED') return Boolean(ev.signature_b64 && ev.cert_serial)
-  return false
+export interface ShareChangeHistoryItem {
+  created_at: string
+  event_type: 'INVITE_REJECTED_REGENERATED' | 'INVITE_DELETED_RECOVERED' | 'INVITE_DELETED_REDISTRIBUTED'
+  label: string
+  detail: string
+}
+
+function metaOf(ev: ShareChangeAuditLike): Record<string, unknown> {
+  return ev.metadata && typeof ev.metadata === 'object' ? (ev.metadata as Record<string, unknown>) : {}
 }
 
 /**
- * Porcentaje de la última firma (manuscrita o digital) de cada participación.
- * Una renuncia posterior anula la firma.
+ * Cambios de porcentaje que se anotan en el anexo cronológico del PDF del acuerdo.
+ * Un aumento por reparto no obliga a volver a firmar: las firmas existentes siguen siendo válidas.
  */
-export function latestSignedPercentageByShare(
-  events: readonly SignatureEventLike[]
-): Map<string, number> {
-  const sorted = [...events].sort((a, b) =>
-    String(a.created_at || '').localeCompare(String(b.created_at || ''))
-  )
-  const out = new Map<string, number>()
-  for (const ev of sorted) {
-    if (!ev.participation_id) continue
-    if (ev.event_type === 'PARTICIPATION_RENOUNCED') {
-      out.delete(ev.participation_id)
-      continue
+export function buildShareChangeHistory(
+  auditEvents: readonly ShareChangeAuditLike[]
+): ShareChangeHistoryItem[] {
+  const out: ShareChangeHistoryItem[] = []
+  for (const ev of auditEvents) {
+    const pct = formatPct(Number(ev.percentage) || 0)
+    const meta = metaOf(ev)
+    if (ev.action === 'PARTICIPACION_RECHAZADA') {
+      out.push({
+        created_at: ev.created_at,
+        event_type: 'INVITE_REJECTED_REGENERATED',
+        label: 'Invitación rechazada',
+        detail: meta.regenerated_invite_id
+          ? `Se rechazó una invitación del ${pct}; se creó otra invitación del mismo porcentaje.`
+          : `Se rechazó una invitación del ${pct}.`,
+      })
+    } else if (ev.action === 'PARTICIPACION_CANCELADA') {
+      if (String(meta.mode || '') === 'repartir') {
+        const each = formatPct(Number(meta.each_percentage) || 0)
+        const parts = Math.max(0, Math.floor(Number(meta.recipients) || 0))
+        out.push({
+          created_at: ev.created_at,
+          event_type: 'INVITE_DELETED_REDISTRIBUTED',
+          label: 'Reparto a partes iguales',
+          detail: `Se eliminó una invitación del ${pct} y se repartió a partes iguales entre ${parts} partes (${each} cada una). Las firmas existentes siguen siendo válidas con el nuevo porcentaje.`,
+        })
+      } else {
+        out.push({
+          created_at: ev.created_at,
+          event_type: 'INVITE_DELETED_RECOVERED',
+          label: 'Invitación eliminada',
+          detail: `Se eliminó una invitación del ${pct}; el porcentaje vuelve al propietario.`,
+        })
+      }
     }
-    if (!isValidSignatureEvent(ev)) continue
-    const pct = Number(ev.share_percentage)
-    if (Number.isFinite(pct)) out.set(ev.participation_id, pct)
   }
-  return out
-}
-
-export interface ResignState {
-  needsResign: boolean
-  signedPercentage: number | null
-  currentPercentage: number
-}
-
-/** La participación está firmada pero ha mejorado desde la última firma. */
-export function evaluateResign(
-  currentPercentage: number | string | null | undefined,
-  signedPercentage: number | null | undefined
-): ResignState {
-  const current = Number(currentPercentage) || 0
-  const signed = signedPercentage == null ? null : Number(signedPercentage)
-  const needsResign =
-    signed != null && Number.isFinite(signed) && Math.round(current * 100) > Math.round(signed * 100)
-  return { needsResign, signedPercentage: signed, currentPercentage: current }
-}
-
-/** «Tu participación ha mejorado del 25 % al 33,33 %: vuelve a firmar». */
-export function buildResignBanner(signed: number, current: number): string {
-  return `Tu participación ha mejorado del ${formatPct(signed)} al ${formatPct(current)}: vuelve a firmar el acuerdo para que recoja el nuevo porcentaje.`
-}
-
-/** Texto para el propietario sobre un partícipe que debe volver a firmar. */
-export function buildOwnerResignNote(name: string, signed: number, current: number): string {
-  return `${name} debe volver a firmar: su participación ha pasado del ${formatPct(signed)} al ${formatPct(current)}.`
+  return out.sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)))
 }
 
 /**
  * Firma manuscrita más reciente de una participación (o del custodio si `participationId` es null).
- * Desde v1.35.0 un partícipe puede tener varias (historial); el acuerdo y el PDF muestran la última.
+ * Entre v1.35.0 y v1.36.0 un partícipe pudo firmar varias veces; el acuerdo y el PDF muestran la última.
  */
 export function pickLatestHandwrittenSignature<
   T extends { participation_id?: string | null; signer_role?: string | null; signer_user_id?: string | null; signed_at?: string | null }

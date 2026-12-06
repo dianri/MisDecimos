@@ -38,10 +38,9 @@ import {
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
 import { buildSignatureRows, type SignatureRowTone } from '../../lib/signatureRows'
 import {
-  buildResignBanner,
-  evaluateResign,
+  buildShareChangeHistory,
   keepLatestHandwrittenPerSigner,
-  latestSignedPercentageByShare,
+  type ShareChangeAuditLike,
 } from '../../lib/sharingRules'
 
 const SIGNATURE_BADGE_CLASSES: Record<SignatureRowTone, string> = {
@@ -75,7 +74,6 @@ import {
   LogOut,
   Bell,
   X,
-  TrendingUp,
 } from 'lucide-react'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
@@ -91,6 +89,8 @@ export interface LegalCertificationTabProps {
   certification: TicketCertificationRow | null
   handwrittenSignatures?: TicketHandwrittenSignatureRow[]
   legalEvents: TicketLegalEventRow[]
+  /** v1.36.0: movimientos del décimo; los cambios de porcentaje van al anexo del PDF. */
+  auditEvents?: ShareChangeAuditLike[]
   autoOpenRenounce?: boolean
   onAutoOpenRenounceHandled?: () => void
   onRefresh: () => Promise<void>
@@ -106,6 +106,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
   certification,
   handwrittenSignatures = [],
   legalEvents,
+  auditEvents = [],
   autoOpenRenounce = false,
   onAutoOpenRenounceHandled,
   onRefresh,
@@ -315,22 +316,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
     [handwrittenSignatures]
   )
 
-  // v1.35.0: participaciones firmadas que han mejorado desde la última firma
-  const signedPctByShareId = useMemo(() => latestSignedPercentageByShare(legalEvents), [legalEvents])
-  const resignShareIds = useMemo(() => {
-    const ids = new Set<string>()
-    for (const s of shares) {
-      if (s.role !== 'PARTICIPANTE' || String(s.status).toUpperCase() !== 'ACEPTADA') continue
-      if (evaluateResign(s.percentage, signedPctByShareId.get(s.id)).needsResign) ids.add(s.id)
-    }
-    return ids
-  }, [shares, signedPctByShareId])
-  const userResign =
-    !isOwner && userShare
-      ? evaluateResign(userShare.percentage, signedPctByShareId.get(userShare.id))
-      : null
-  const userNeedsResign = Boolean(userResign?.needsResign) && String(userShare?.status).toUpperCase() === 'ACEPTADA'
-
   const handwrittenAccordionState = useMemo(
     () =>
       evaluateHandwrittenAccordionState({
@@ -353,9 +338,9 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
     : handwrittenAccordionState.hasCurrentUserHandwrittenSigned
   const currentUserDigitallySigned = isOwner ? Boolean(certification) : hasCurrentUserSigned
   const currentUserHasSigned = currentUserHandwrittenSigned || currentUserDigitallySigned
-  // Con la participación mejorada, se vuelven a ofrecer los dos métodos de firma
-  const canSignAgainHandwritten = currentUserHandwrittenSigned && !userNeedsResign
-  const canSignAgainDigital = currentUserDigitallySigned && !userNeedsResign
+  // v1.36.0: una sola firma por participación (un aumento por reparto no obliga a volver a firmar)
+  const canSignAgainHandwritten = currentUserHandwrittenSigned
+  const canSignAgainDigital = currentUserDigitallySigned
   const hasPhotoForSigning = isOwner
     ? Boolean(sharedPhotoSha256 && (photoFile || existingPhotoPath))
     : Boolean(hasCapturedPhoto || existingPhotoPath)
@@ -405,7 +390,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
         certification,
         handwrittenSignatures: latestHandwritten,
         digitalByShareId: participantSignatureByShareId,
-        resignShareIds,
       }),
     [
       shares,
@@ -416,7 +400,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       certification,
       latestHandwritten,
       participantSignatureByShareId,
-      resignShareIds,
     ]
   )
 
@@ -794,7 +777,15 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             }
           }),
         ],
-        events: legalEvents.map((ev) => {
+        events: [
+          ...buildShareChangeHistory(auditEvents).map((h) => ({
+            created_at: h.created_at,
+            event_type: h.event_type,
+            actor_name: '',
+            payload_sha256: '',
+            detail: h.detail,
+          })),
+          ...legalEvents.map((ev) => {
           let signaturePngBase64: string | null = null
           if (ev.event_type === 'HANDWRITTEN_CUSTODY_SIGNED') {
             signaturePngBase64 =
@@ -812,7 +803,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             ...ev,
             signaturePngBase64,
           }
-        }),
+          }),
+        ],
         handwrittenSigners: latestHandwritten.map((hw) => {
           const share =
             hw.signer_role === 'custodian'
@@ -994,11 +986,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               )}
             </div>
           </div>
-          {userNeedsResign ? (
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#C5A880] text-[#1D1D1F] shrink-0">
-              Volver a firmar
-            </span>
-          ) : currentUserHasSigned ? (
+          {currentUserHasSigned ? (
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#3A5245] text-white shrink-0">
               Firmado por ti
             </span>
@@ -1008,27 +996,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             </span>
           )}
         </div>
-
-        {/* v1.35.0: la participación ha mejorado desde la última firma */}
-        {userNeedsResign && userResign?.signedPercentage != null && (
-          <div className="p-3.5 rounded-2xl bg-[#C5A880]/15 border border-[#C5A880]/50 space-y-2.5">
-            <p className="text-xs font-semibold text-[#73562E] dark:text-[#E5CFA9] leading-relaxed flex items-start gap-2">
-              <TrendingUp className="w-4 h-4 shrink-0 mt-px" />
-              <span>{buildResignBanner(userResign.signedPercentage, userResign.currentPercentage)}</span>
-            </p>
-            {!isHandwrittenOpen && (
-              <button
-                type="button"
-                onClick={() => setIsHandwrittenOpen(true)}
-                disabled={!certifyActions.canSignHandwritten}
-                className="w-full min-h-[44px] py-2.5 px-3 rounded-2xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <PenLine className="w-4 h-4 shrink-0" />
-                <span>Volver a firmar</span>
-              </button>
-            )}
-          </div>
-        )}
 
         {/* Declaración firmada: solo se muestra cuando el usuario ya ha firmado de algún modo */}
         {currentUserHasSigned && (isOwner || userShare) && (
@@ -1169,7 +1136,6 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             handwrittenSignatures={handwrittenSignatures}
             legalEvents={legalEvents}
             showForm={isHandwrittenOpen && certifyActions.canSignHandwritten}
-            allowResign={userNeedsResign}
             sharedPhotoFile={photoFile}
             sharedPhotoPath={existingPhotoPath}
             sharedPhotoSha256={sharedPhotoSha256}

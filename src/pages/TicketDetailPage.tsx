@@ -994,6 +994,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
             certification={certification}
             handwrittenSignatures={handwrittenSignatures}
             legalEvents={legalEvents}
+            auditEvents={auditEvents}
             autoOpenRenounce={autoOpenRenounceModal}
             onAutoOpenRenounceHandled={() => setAutoOpenRenounceModal(false)}
             onRefresh={loadTicketDetails}
