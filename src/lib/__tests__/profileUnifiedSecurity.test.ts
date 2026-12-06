@@ -74,10 +74,10 @@ describe('Perfil unificado (v1.33.0)', () => {
   })
 })
 
-describe('Casita de inicio en la cabecera (v1.33.0)', () => {
-  it('solo aparece fuera de la pantalla principal', () => {
+describe('Casita de inicio en la cabecera (v1.33.0, siempre visible desde v1.35.1)', () => {
+  it('aparece siempre, también en la pantalla principal', () => {
     const shell = read('src/components/layout/AppShell.tsx')
-    assert.ok(shell.includes("const showHomeButton = activeTab !== 'billetes' || Boolean(selectedTicketId)"))
+    assert.ok(!shell.includes('showHomeButton'))
     assert.ok(shell.includes('aria-label="Volver al inicio"'))
     assert.ok(shell.indexOf('aria-label="Volver al inicio"') < shell.indexOf('aria-label="Compartir aplicación"'))
   })
