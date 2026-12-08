@@ -53,6 +53,7 @@ import {
   DEFAULT_HOME_FILTER,
   filterHomeTickets,
   normalizeHomeFilter,
+  resolveInitialHomeFilter,
   type HomeTicketFilter,
 } from '../lib/ticketCardHelper'
 import { userShareCents } from '../lib/shareAmountAllocation'
@@ -167,6 +168,15 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   const [checkingTicketId, setCheckingTicketId] = useState<string | null>(null)
   const [togglingCollectedTicketId, setTogglingCollectedTicketId] = useState<string | null>(null)
   const pendingReturnStateRef = useRef<TicketsReturnState | null>(readTicketsReturnState())
+  // v1.37.0: ¿la pestaña inicial viene pedida (enlace, invitación o vuelta atrás)?
+  const explicitInitialFilterRef = useRef(
+    Boolean(
+      searchParams.get('filter') ||
+        searchParams.get('tab') === 'participaciones' ||
+        pendingReturnStateRef.current?.filter
+    )
+  )
+  const initialFilterResolvedRef = useRef(false)
   const [activeFilter, setActiveFilter] = useState<HomeTicketFilter>(() => {
     const initialFilter = searchParams.get('filter')
     if (initialFilter) return normalizeHomeFilter(initialFilter)
@@ -705,6 +715,18 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     () => filterHomeTickets(unifiedActiveTickets, 'participaciones'),
     [unifiedActiveTickets]
   )
+  // v1.37.0: sin décimos propios pero con participaciones → abrir «Participaciones» al entrar
+  useEffect(() => {
+    if (isLoading || initialFilterResolvedRef.current) return
+    initialFilterResolvedRef.current = true
+    const next = resolveInitialHomeFilter({
+      explicitFilter: explicitInitialFilterRef.current,
+      ownCount: ownTickets.length,
+      participationCount: participationTickets.length,
+    })
+    if (next) setActiveFilter(next)
+  }, [isLoading, ownTickets.length, participationTickets.length])
+
   const premiadosCount = useMemo(
     () => filterHomeTickets(unifiedActiveTickets, 'premiados').length,
     [unifiedActiveTickets]

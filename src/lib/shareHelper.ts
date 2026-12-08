@@ -23,24 +23,32 @@ export function buildInviteShareUrl(inviteToken: string, origin?: string): strin
   return `${resolvedOrigin}/invite/${encodeURIComponent(inviteToken.trim())}`
 }
 
+/** «Sorteo Extraordinario de Navidad 2026» → «Sorteo de Navidad 2026» (más corto en el mensaje). */
+export function shortDrawName(drawName?: string | null): string {
+  const raw = String(drawName || '').trim()
+  if (!raw) return 'el sorteo'
+  return raw.replace(/^Sorteo\s+Extraordinario\s+de(l)?\s+/i, (_m, l) => `Sorteo de${l ? 'l' : ''} `)
+}
+
+function formatSharePct(value: number): string {
+  const n = Number(value) || 0
+  return n.toLocaleString('es-ES', { maximumFractionDigits: 2 })
+}
+
 /**
- * Construye el mensaje oficial formateado para compartir por WhatsApp u otras apps.
- * Utiliza los emojis oficiales de la aplicación mediante escapes Unicode UTF-8 seguros:
- * \u{1F3AB} -> 🎟️ (Boleto/Décimo)
- * \u{1F449} -> 👉 (Dedo indicador/Enlace para aceptar)
- * El código de 6 dígitos no se envía: quien recibe el enlace acepta desde él, y el código
- * se sigue pudiendo copiar en la app para compartirlo por otra vía («Usar código»).
+ * Mensaje para compartir una participación por WhatsApp u otras apps (v1.37.0):
+ * «🎄 ¡Hola! Te he pasado una participación del 25% del décimo 28939 para el Sorteo de Navidad 2026.
+ *
+ *  👉 Confírmala aquí: https://www.misdecimos.es/invite/…»
+ * El código de 6 dígitos no se envía: quien recibe el enlace acepta desde él.
  */
 export function buildWhatsAppShareMessage(params: WhatsAppShareParams): string {
-  const ticketDisplay = params.ticketNumber ? ` Nº ${params.ticketNumber}` : ''
-  const drawDisplay = params.drawName || 'Lotería'
-
-  const ticketEmoji = '\u{1F3AB}'
+  const treeEmoji = '\u{1F384}'
   const pointEmoji = '\u{1F449}'
-
+  const ticketPart = params.ticketNumber ? ` del décimo ${params.ticketNumber}` : ''
   return [
-    `${ticketEmoji} ¡Te he compartido una participación del ${params.percentage}% para el décimo${ticketDisplay} de ${drawDisplay} en MisDecimos!`,
-    `${pointEmoji} Acepta tu participación al instante aquí: ${params.shareUrl}`,
+    `${treeEmoji} ¡Hola! Te he pasado una participación del ${formatSharePct(params.percentage)}%${ticketPart} para ${params.drawName ? `el ${shortDrawName(params.drawName)}` : 'el sorteo'}.`,
+    `${pointEmoji} Confírmala aquí: ${params.shareUrl}`,
   ].join('\n\n')
 }
 
@@ -62,11 +70,11 @@ export interface AppSharePayload {
  * Construye el payload para compartir la aplicación MisDécimos desde el modo instalado (standalone).
  */
 export function buildAppSharePayload(): AppSharePayload {
-  const title = 'MisDécimos'
+  const title = 'Mis Décimos'
   const url = APP_PUBLIC_ORIGIN
-  const ticketEmoji = '\u{1F3AB}'
-  const text = `${ticketEmoji} Gestiona y comparte tus décimos de Lotería Nacional con custodia legal y firma digital en MisDécimos.`
-  const clipboardText = `${text}\n${url}`
+  const treeEmoji = '\u{1F384}'
+  const text = `${treeEmoji} Estas Navidades, organiza, comparte y comprueba tu lotería sin líos en Mis Décimos.`
+  const clipboardText = `${text} ${url}/`
   return {
     title,
     url,
