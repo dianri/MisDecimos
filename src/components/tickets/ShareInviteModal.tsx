@@ -12,6 +12,7 @@ import {
   computeShareGuideProgress,
   findNextSendableInviteIndex,
   type ShareableInviteItem,
+  computeShareQrSize,
 } from '../../lib/shareBatchHelper'
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
 import { APP_PUBLIC_ORIGIN } from '../../lib/appDomain'
@@ -48,6 +49,12 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   const [whatsappCopiedNotice, setWhatsappCopiedNotice] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const whatsappTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // v1.39.0: el QR se ajusta a la altura disponible para verse siempre entero
+  const headerRef = useRef<HTMLDivElement>(null)
+  const batchRef = useRef<HTMLDivElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
+  const pillsRef = useRef<HTMLDivElement>(null)
+  const [qrSize, setQrSize] = useState(180)
 
   useEffect(() => {
     return () => {
@@ -193,13 +200,18 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <QrSizeObserver
+        refs={[headerRef, batchRef, footerRef]}
+        onSize={setQrSize}
+      />
+      <SelectedPillScroller containerRef={pillsRef} selectedIndex={currentIndex} />
       <div
         className="w-full max-w-sm rounded-[22px] bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90dvh]"
         role="dialog"
         aria-modal="true"
       >
         {/* Cabecera (shrink-0) */}
-        <div className="flex items-center justify-between p-5 border-b border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7]/60 dark:bg-[#2C2C2E]/60 shrink-0">
+        <div ref={headerRef} className="flex items-center justify-between p-5 border-b border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7]/60 dark:bg-[#2C2C2E]/60 shrink-0">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#3A5245] text-white shadow-xs">
               <Share2 className="h-4 w-4" />
@@ -223,7 +235,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
 
         {/* Selector de lote (solo cuando invitations.length > 1) */}
         {isBatchMode && (
-          <div className="px-4 py-3 border-b border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7]/40 dark:bg-[#2C2C2E]/40 space-y-2 shrink-0">
+          <div ref={batchRef} className="px-4 py-3 border-b border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7]/40 dark:bg-[#2C2C2E]/40 space-y-2 shrink-0">
             {/* v1.38.0: guía paso a paso, una persona por envío */}
             <div className="space-y-1.5">
               <p className="text-[12px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] text-center leading-snug">
@@ -248,7 +260,11 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
                 {progress.done} de {progress.total} enviadas · cada persona recibe su propio enlace
               </p>
             </div>
-            <div className="flex items-center justify-center gap-1.5 flex-wrap">
+            {/* v1.39.0: una sola fila que se desliza en horizontal (no empuja el QR hacia abajo) */}
+            <div
+              ref={pillsRef}
+              className="flex items-center gap-1.5 flex-nowrap overflow-x-auto overscroll-x-contain -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
               {effectiveInvites.map((item, idx) => {
                 const isSelected = idx === currentIndex
                 const isItemShared = sharedIds.has(item.id)
@@ -264,7 +280,8 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
                       setCopied(false)
                       setShowCode(false)
                     }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border disabled:cursor-default ${
+                    data-pill-index={idx}
+                    className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border disabled:cursor-default ${
                       isItemClaimed
                         ? 'bg-[#1D1D1F]/[0.04] dark:bg-[#F5F5F7]/[0.06] text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 border-transparent'
                         : isSelected
@@ -295,15 +312,15 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
               <div className="p-3 bg-white rounded-2xl border border-[#1D1D1F]/10 shadow-sm inline-block">
                 <QRCodeSVG
                   value={shareUrl}
-                  size={180}
+                  size={qrSize}
                   level="M"
                   includeMargin={false}
                   imageSettings={{
                     src: '/logo-4mills.png',
                     x: undefined,
                     y: undefined,
-                    height: 32,
-                    width: 32,
+                    height: Math.round(qrSize * 0.18),
+                    width: Math.round(qrSize * 0.18),
                     excavate: true,
                   }}
                 />
@@ -344,7 +361,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
         </div>
 
         {/* Botones de Compartir y feedback fijos abajo (shrink-0) */}
-        <div className="shrink-0 border-t border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-white dark:bg-[#1D1D1F] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-2">
+        <div ref={footerRef} className="shrink-0 border-t border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-white dark:bg-[#1D1D1F] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-2">
           {allShared && (
             <div className="rounded-xl bg-[#3A5245]/12 dark:bg-[#3A5245]/30 border border-[#3A5245]/30 px-3 py-2 flex items-center gap-2 text-left">
               <CheckCircle2 className="h-4 w-4 text-[#3A5245] dark:text-[#96BFA9] shrink-0" />
@@ -418,4 +435,59 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
       </div>
     </div>
   )
+}
+
+// Cuerpo del QR: relleno (40) + marco (26) + texto inferior (~26) + separación (8)
+const QR_BODY_EXTRA_PX = 100
+// Margen exterior del modal (p-4 arriba y abajo)
+const MODAL_OUTER_PADDING_PX = 32
+
+/** v1.39.0: recalcula el lado del QR al cambiar la pantalla o las partes fijas del modal. */
+function QrSizeObserver({
+  refs,
+  onSize,
+}: {
+  refs: React.RefObject<HTMLDivElement | null>[]
+  onSize: (size: number) => void
+}) {
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const measure = () => {
+      const fixed = refs.reduce((acc, r) => acc + (r.current?.offsetHeight ?? 0), 0)
+      const viewport = window.visualViewport?.height ?? window.innerHeight
+      onSize(
+        computeShareQrSize({
+          viewportHeight: viewport - MODAL_OUTER_PADDING_PX,
+          fixedHeight: fixed + QR_BODY_EXTRA_PX,
+        })
+      )
+    }
+    measure()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    refs.forEach((r) => r.current && ro?.observe(r.current))
+    window.addEventListener('resize', measure)
+    window.visualViewport?.addEventListener('resize', measure)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+      window.visualViewport?.removeEventListener('resize', measure)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return null
+}
+
+/** v1.39.0: mantiene visible la pastilla de la participación activa en la fila deslizable. */
+function SelectedPillScroller({
+  containerRef,
+  selectedIndex,
+}: {
+  containerRef: React.RefObject<HTMLDivElement | null>
+  selectedIndex: number
+}) {
+  useEffect(() => {
+    const el = containerRef.current?.querySelector<HTMLElement>(`[data-pill-index="${selectedIndex}"]`)
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+  }, [containerRef, selectedIndex])
+  return null
 }

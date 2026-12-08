@@ -181,6 +181,8 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   )
   const initialFilterResolvedRef = useRef(false)
   const [activeFilter, setActiveFilter] = useState<HomeTicketFilter>(() => {
+    // v1.39.0: al volver desde el detalle manda la pestaña desde la que se abrió
+    if (pendingReturnStateRef.current?.filter) return pendingReturnStateRef.current.filter
     const initialFilter = searchParams.get('filter')
     if (initialFilter) return normalizeHomeFilter(initialFilter)
     // Tras aceptar una invitación se vuelve con ?tab=participaciones
@@ -194,9 +196,13 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   )
   const [playSwipeHintMotion, setPlaySwipeHintMotion] = useState(false)
 
-  // Al pulsar "Mis Décimos" en la cabecera, volver a la pestaña Décimos
+  // Al pulsar "Mis Décimos" en la cabecera, volver a la pestaña Décimos.
+  // v1.39.0: solo cuando el contador cambia con la lista ya montada; al volver desde el
+  // detalle la lista se monta de nuevo con el contador antiguo y no debe perder la pestaña.
+  const lastResetTriggerRef = useRef(resetFilterTrigger)
   useEffect(() => {
-    if (resetFilterTrigger > 0) {
+    if (resetFilterTrigger !== lastResetTriggerRef.current) {
+      lastResetTriggerRef.current = resetFilterTrigger
       setActiveFilter(DEFAULT_HOME_FILTER)
       if (searchParams.get('filter')) {
         const nextParams = new URLSearchParams(searchParams)

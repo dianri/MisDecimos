@@ -105,3 +105,21 @@ export function resolveUnavailableInviteIds(
     })
     .map((item) => item.id)
 }
+
+/**
+ * v1.39.0: lado del QR para que quepa entero en el modal de compartir sin desplazarse.
+ * `viewportHeight` es la altura visible; `fixedHeight` suma cabecera, guía, pie y márgenes.
+ * El QR se encoge hasta `min` y nunca pasa de `max` (180 px, el tamaño de siempre).
+ */
+export function computeShareQrSize(params: {
+  viewportHeight: number
+  fixedHeight: number
+  maxModalRatio?: number
+  min?: number
+  max?: number
+}): number {
+  const { viewportHeight, fixedHeight, maxModalRatio = 0.9, min = 112, max = 180 } = params
+  if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return max
+  const available = Math.floor(viewportHeight * maxModalRatio - Math.max(0, fixedHeight || 0))
+  return Math.max(min, Math.min(max, available))
+}

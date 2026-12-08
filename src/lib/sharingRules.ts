@@ -108,7 +108,11 @@ export interface ShareChangeAuditLike {
 
 export interface ShareChangeHistoryItem {
   created_at: string
-  event_type: 'INVITE_REJECTED_REGENERATED' | 'INVITE_DELETED_RECOVERED' | 'INVITE_DELETED_REDISTRIBUTED'
+  event_type:
+    | 'INVITE_REJECTED_REGENERATED'
+    | 'INVITE_DELETED_RECOVERED'
+    | 'INVITE_DELETED_REDISTRIBUTED'
+    | 'SHARES_EQUALIZED'
   label: string
   detail: string
 }
@@ -155,6 +159,16 @@ export function buildShareChangeHistory(
           detail: `Se eliminó una invitación del ${pct}; el porcentaje vuelve al propietario.`,
         })
       }
+    } else if (ev.action === 'REPARTO_IGUALADO') {
+      // v1.39.0: el propietario iguala todas las participaciones desde su tarjeta
+      const each = formatPct(Number(meta.each_percentage) || 0)
+      const parts = Math.max(0, Math.floor(Number(meta.recipients) || 0))
+      out.push({
+        created_at: ev.created_at,
+        event_type: 'SHARES_EQUALIZED',
+        label: 'Reparto igualado',
+        detail: `El propietario repartió el décimo a partes iguales entre ${parts} partes (${each} cada una). Las firmas existentes siguen siendo válidas con el nuevo porcentaje.`,
+      })
     }
   }
   return out.sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)))
@@ -215,4 +229,20 @@ export function visibleOwnerPercent(ownerPercent: number, otherPercents: number[
   if (Math.abs(owner - first) < 0.1) return first
   if (owner < 0.1) return 0
   return owner
+}
+
+/**
+ * v1.39.0: ¿el reparto actual NO es a partes iguales? Reproduce el cálculo de
+ * `equalize_ticket_shares`: el propietario entra si tiene al menos 0,10 %; partes truncadas
+ * a centésimas y el resto para el propietario.
+ */
+export function needsEqualization(ownerPercent: number, otherPercents: number[]): boolean {
+  const owner = Math.round((Number(ownerPercent) || 0) * 100)
+  const others = otherPercents.map((p) => Math.round((Number(p) || 0) * 100)).filter((p) => p > 0)
+  if (others.length === 0) return false
+  const ownerIn = owner >= 10
+  const pool = owner + others.reduce((a, b) => a + b, 0)
+  const each = Math.floor(pool / (others.length + (ownerIn ? 1 : 0)))
+  const ownerNew = pool - each * others.length
+  return others.some((p) => p !== each) || owner !== ownerNew
 }
