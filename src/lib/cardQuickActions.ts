@@ -209,3 +209,27 @@ export function shouldShowCreateParticipationButton(params: {
     !params.sharingClosed
   )
 }
+
+/**
+ * v1.38.0: el propietario puede editar los datos del décimo (deslizando a la izquierda: Editar
+ * bajo Eliminar) mientras nadie haya aceptado una participación, no esté firmado y no se haya
+ * comprobado. El servidor (`update_ticket_details`) repite todas estas comprobaciones.
+ */
+export function canEditTicketFromList(params: {
+  ticketId: string
+  isOwner: boolean
+  status: string | null | undefined
+  lastCheckedAt?: string | null
+  shares: Pick<OwnershipShareRow, 'ticket_id' | 'role' | 'status' | 'percentage'>[]
+  isSigned: boolean
+}): boolean {
+  if (!params.isOwner || params.isSigned) return false
+  if (params.status !== 'PENDIENTE' || params.lastCheckedAt) return false
+  return !params.shares.some(
+    (s) =>
+      s.ticket_id === params.ticketId &&
+      s.role === 'PARTICIPANTE' &&
+      s.status === 'ACEPTADA' &&
+      Number(s.percentage) > 0
+  )
+}

@@ -9,7 +9,7 @@ import {
   type PendingInvite,
 } from '../components/tickets/OwnershipBreakdownCard'
 import { ShareInviteModal } from '../components/tickets/ShareInviteModal'
-import type { ShareableInviteItem } from '../lib/shareBatchHelper'
+import { resolveUnavailableInviteIds, type ShareableInviteItem } from '../lib/shareBatchHelper'
 import {
   findNewlyAcceptedShares,
   formatShareClaimedToast,
@@ -187,6 +187,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
   } | null>(null)
   const [shareModalInvitations, setShareModalInvitations] = useState<ShareableInviteItem[]>([])
   const shareModalInvitationsRef = useRef<ShareableInviteItem[]>([])
+  // v1.38.0: invitaciones del lote que ya no están pendientes (p. ej. reclamadas con el QR)
+  const [shareModalUnavailableIds, setShareModalUnavailableIds] = useState<string[]>([])
   shareModalInvitationsRef.current = shareModalInvitations
   const hasTriggeredShareToastRef = useRef(false)
   const hasLoadedOnceRef = useRef(false)
@@ -410,6 +412,12 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         if (invitesErr) console.error('Error cargando invitaciones pendientes:', invitesErr)
         const loadedInvites = invitesData || []
         setPendingInvites(loadedInvites)
+        if (shareModalInvitationsRef.current.length > 0) {
+          const unavailable = resolveUnavailableInviteIds(shareModalInvitationsRef.current, loadedInvites)
+          setShareModalUnavailableIds((prev) =>
+            prev.join(',') === unavailable.join(',') ? prev : unavailable
+          )
+        }
         if (
           shareModalInvitationsRef.current.length > 0 &&
           shareModalInvitationsRef.current.every((inv) =>
@@ -843,7 +851,10 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
               onRenounced={handleShareRenounced}
               autoOpenCreateShare={autoOpenCreateShare}
               onAutoOpenHandled={handleAutoOpenHandled}
-              onOpenShareModal={(invites) => setShareModalInvitations(invites)}
+              onOpenShareModal={(invites) => {
+                setShareModalUnavailableIds(resolveUnavailableInviteIds(invites, pendingInvites))
+                setShareModalInvitations(invites)
+              }}
               hasDigitalSignatureForCurrentUser={hasCurrentUserDigitalSignature}
               isCertifiedTicket={Boolean(certification)}
               onRequireDigitalRenounce={() => {
@@ -1040,6 +1051,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         isOpen={shareModalInvitations.length > 0}
         onClose={() => {
           setShareModalInvitations([])
+          setShareModalUnavailableIds([])
           void loadTicketDetails()
         }}
         onInviteShared={(inviteId, sharedAt) => {
@@ -1047,6 +1059,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           void loadTicketDetails()
         }}
         invitations={shareModalInvitations}
+        unavailableIds={shareModalUnavailableIds}
       />
     </div>
   )

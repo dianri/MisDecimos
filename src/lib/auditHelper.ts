@@ -79,6 +79,14 @@ const ACTION_MAP: Record<string, AuditEventPresentation> = {
     bgClass: 'bg-[#3A5245]/10 dark:bg-[#C5A880]/15',
     borderClass: 'border-[#3A5245]/25 dark:border-[#C5A880]/30',
   },
+  DECIMO_EDITADO: {
+    title: 'Datos del décimo editados',
+    category: 'ticket',
+    iconName: 'ticket',
+    colorClass: 'text-[#3A5245] dark:text-[#C5A880]',
+    bgClass: 'bg-[#3A5245]/10 dark:bg-[#C5A880]/15',
+    borderClass: 'border-[#3A5245]/25 dark:border-[#C5A880]/30',
+  },
   ESCANEO_CODIGO_BARRAS: {
     title: 'Escaneo GS1-128',
     category: 'ticket',

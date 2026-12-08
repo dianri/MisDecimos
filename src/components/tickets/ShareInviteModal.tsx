@@ -8,7 +8,11 @@ import {
   buildWhatsAppShareMessage,
   buildWhatsAppShareUrl,
 } from '../../lib/shareHelper'
-import { findNextPendingInviteIndex, type ShareableInviteItem } from '../../lib/shareBatchHelper'
+import {
+  computeShareGuideProgress,
+  findNextSendableInviteIndex,
+  type ShareableInviteItem,
+} from '../../lib/shareBatchHelper'
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
 import { APP_PUBLIC_ORIGIN } from '../../lib/appDomain'
 
@@ -18,6 +22,8 @@ export interface ShareInviteModalProps {
   invite?: ShareableInviteItem | null
   invitations?: ShareableInviteItem[]
   onInviteShared?: (inviteId: string, sharedAt: string) => void
+  /** v1.38.0: invitaciones del lote que ya no están pendientes (reclamadas, rechazadas o eliminadas). */
+  unavailableIds?: string[]
 }
 
 export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
@@ -26,6 +32,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   invite,
   invitations,
   onInviteShared,
+  unavailableIds,
 }) => {
   const effectiveInvites = useMemo(() => {
     if (invitations && invitations.length > 0) return invitations
@@ -59,14 +66,35 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
     }
   }, [isOpen, inviteBatchKey])
 
+  const unavailableKey = (unavailableIds || []).join(',')
+  const unavailableSet = useMemo(
+    () => new Set(unavailableKey ? unavailableKey.split(',') : []),
+    [unavailableKey]
+  )
+
   const activeInvite = effectiveInvites[currentIndex] || effectiveInvites[0] || null
+  const activeId = activeInvite?.id ?? null
+
+  // v1.38.0: si la invitación en pantalla se reclama (p. ej. con el QR) o deja de estar pendiente,
+  // se pasa sola a la siguiente para no enviarla por WhatsApp por error.
+  useEffect(() => {
+    if (!isOpen || !activeId || !unavailableSet.has(activeId)) return
+    const nextIdx = findNextSendableInviteIndex(effectiveInvites, sharedIds, unavailableSet, currentIndex)
+    if (nextIdx !== null && nextIdx !== currentIndex) {
+      setCurrentIndex(nextIdx)
+      setCopied(false)
+      setShowCode(false)
+    }
+  }, [isOpen, activeId, unavailableSet, effectiveInvites, sharedIds, currentIndex])
 
   useModalBackHandler({ isOpen: isOpen && !!activeInvite, onClose, modalKey: 'share_invite_modal' })
 
   if (!isOpen || !activeInvite) return null
 
   const isBatchMode = effectiveInvites.length > 1
-  const allShared = isBatchMode && effectiveInvites.every((item) => sharedIds.has(item.id))
+  const progress = computeShareGuideProgress(effectiveInvites, sharedIds, unavailableSet)
+  const allShared = isBatchMode && progress.allDone
+  const isActiveUnavailable = unavailableSet.has(activeInvite.id)
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : APP_PUBLIC_ORIGIN
@@ -105,7 +133,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
     ])
 
     if (isBatchMode) {
-      const nextIdx = findNextPendingInviteIndex(effectiveInvites, nextShared, currentIndex)
+      const nextIdx = findNextSendableInviteIndex(effectiveInvites, nextShared, unavailableSet, currentIndex)
       if (nextIdx !== null) {
         setCurrentIndex(nextIdx)
         setCopied(false)
@@ -115,6 +143,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   }
 
   const handleCopyCode = async () => {
+    if (isActiveUnavailable) return
     markCurrentSharedAndAdvance()
     try {
       await navigator.clipboard.writeText(activeInvite.short_code)
@@ -127,6 +156,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   }
 
   const handleShareWhatsApp = async () => {
+    if (isActiveUnavailable) return
     markCurrentSharedAndAdvance()
     try {
       if (navigator.clipboard?.writeText) {
@@ -144,6 +174,7 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   }
 
   const handleShareSystem = async () => {
+    if (isActiveUnavailable) return
     if (navigator.share) {
       markCurrentSharedAndAdvance()
       try {
@@ -193,33 +224,63 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
         {/* Selector de lote (solo cuando invitations.length > 1) */}
         {isBatchMode && (
           <div className="px-4 py-3 border-b border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7]/40 dark:bg-[#2C2C2E]/40 space-y-2 shrink-0">
-            <p className="text-[11px] font-semibold text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 text-center">
-              Invitación {currentIndex + 1} de {effectiveInvites.length} · Código único por persona
-            </p>
+            {/* v1.38.0: guía paso a paso, una persona por envío */}
+            <div className="space-y-1.5">
+              <p className="text-[12px] font-bold text-[#1D1D1F] dark:text-[#F5F5F7] text-center leading-snug">
+                {allShared
+                  ? 'Todas las participaciones están enviadas'
+                  : `Participación ${currentIndex + 1} de ${effectiveInvites.length}: elige una sola persona en WhatsApp`}
+              </p>
+              <div
+                className="h-1.5 w-full rounded-full bg-[#1D1D1F]/10 dark:bg-[#F5F5F7]/10 overflow-hidden"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={progress.total}
+                aria-valuenow={progress.done}
+                aria-label="Participaciones enviadas"
+              >
+                <div
+                  className="h-full rounded-full bg-[#3A5245] dark:bg-[#C5A880] transition-all duration-300"
+                  style={{ width: `${progress.percent}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60 text-center">
+                {progress.done} de {progress.total} enviadas · cada persona recibe su propio enlace
+              </p>
+            </div>
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
               {effectiveInvites.map((item, idx) => {
                 const isSelected = idx === currentIndex
                 const isItemShared = sharedIds.has(item.id)
+                const isItemClaimed = unavailableSet.has(item.id)
                 const pillLabel = getShareDisplayName(item, idx)
                 return (
                   <button
                     key={item.id}
                     type="button"
+                    disabled={isItemClaimed}
                     onClick={() => {
                       setCurrentIndex(idx)
                       setCopied(false)
                       setShowCode(false)
                     }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border ${
-                      isSelected
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border disabled:cursor-default ${
+                      isItemClaimed
+                        ? 'bg-[#1D1D1F]/[0.04] dark:bg-[#F5F5F7]/[0.06] text-[#1D1D1F]/45 dark:text-[#F5F5F7]/45 border-transparent'
+                        : isSelected
                         ? 'bg-[#C5A880] text-[#1D1D1F] border-[#C5A880] shadow-xs'
                         : isItemShared
                         ? 'bg-[#3A5245]/12 dark:bg-[#3A5245]/30 text-[#3A5245] dark:text-[#96BFA9] border-[#3A5245]/30'
                         : 'bg-white dark:bg-[#1D1D1F] text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70 border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 hover:border-[#C5A880]/60'
                     }`}
                   >
-                    {isItemShared && <Check className="h-3 w-3 shrink-0" />}
+                    {(isItemShared || isItemClaimed) && <Check className="h-3 w-3 shrink-0" />}
                     <span>{pillLabel}</span>
+                    {isItemClaimed ? (
+                      <span className="font-medium">· Reclamada</span>
+                    ) : isItemShared ? (
+                      <span className="font-medium">· Enviada</span>
+                    ) : null}
                   </button>
                 )
               })}
@@ -309,10 +370,17 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
             </div>
           )}
 
+          {isActiveUnavailable && !allShared && (
+            <p className="text-[11px] font-semibold text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
+              Esta participación ya se ha reclamado: no hace falta enviarla.
+            </p>
+          )}
+
           <button
             type="button"
             onClick={handleShareWhatsApp}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold shadow-sm active:scale-98 transition cursor-pointer"
+            disabled={isActiveUnavailable}
+            className="disabled:opacity-40 disabled:pointer-events-none w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] text-xs font-semibold shadow-sm active:scale-98 transition cursor-pointer"
           >
             <MessageCircle className="h-4 w-4" />
             <span>Enviar por WhatsApp</span>
@@ -321,7 +389,8 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
           <button
             type="button"
             onClick={handleShareSystem}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold hover:opacity-85 active:scale-98 transition cursor-pointer"
+            disabled={isActiveUnavailable}
+            className="disabled:opacity-40 disabled:pointer-events-none w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#1D1D1F]/10 dark:border-[#F5F5F7]/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] text-xs font-semibold hover:opacity-85 active:scale-98 transition cursor-pointer"
           >
             <Share2 className="h-3.5 w-3.5" />
             <span>Otras aplicaciones del sistema</span>

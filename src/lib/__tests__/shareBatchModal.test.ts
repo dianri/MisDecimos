@@ -61,7 +61,7 @@ test('CreateParticipationSheet, OwnershipBreakdownCard y ShareInviteModal integr
 
   // ShareInviteModal distingue modo individual (length === 1) vs lote (length > 1)
   assert.ok(modalSource.includes('const isBatchMode = effectiveInvites.length > 1'))
-  assert.ok(modalSource.includes('Invitación {currentIndex + 1} de {effectiveInvites.length} · Código único por persona'))
+  assert.ok(modalSource.includes('`Participación ${currentIndex + 1} de ${effectiveInvites.length}: elige una sola persona en WhatsApp`'))
   assert.ok(modalSource.includes('markCurrentSharedAndAdvance'))
   assert.ok(modalSource.includes('Todas las invitaciones han sido compartidas'))
   assert.ok(modalSource.includes('<span>Listo</span>'))

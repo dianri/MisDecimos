@@ -79,7 +79,7 @@ test('Alta de décimo: sin subtítulo, botón «Guardar» y selector de 1 a 10',
   const form = readFileSync(resolve(process.cwd(), 'src/components/tickets/TicketFormModal.tsx'), 'utf8')
   assert.ok(!form.includes('Añade tu décimo para compartir cuotas'))
   assert.ok(!form.includes('Guardar y Custodiar Décimo'))
-  assert.ok(form.includes('<span>Guardar</span>'))
+  assert.ok(form.includes("isEditMode ? 'Guardar cambios' : 'Guardar'"))
   assert.ok(form.includes('Décimos de este número'))
   assert.ok(form.includes('p_decimo_count: normalizeDecimoCount(decimoCount)'))
 })
