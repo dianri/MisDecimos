@@ -100,6 +100,7 @@ interface OwnershipBreakdownCardProps {
 
 import {
   computeSolidDonutArcs,
+  participantColor,
   DONUT_RADIUS,
   DONUT_STROKE_WIDTH,
 } from '../../lib/ownershipSegments'
@@ -584,7 +585,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     ownerPct,
     coOwnersPct,
     pendingPct,
-    r
+    r,
+    participantShares.map((s) => ({ id: s.id, percent: Number(s.percentage) }))
   )
 
   return (
@@ -717,13 +719,13 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               <div
                 className="bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 relative shadow-xs space-y-2.5 transition overflow-hidden z-10"
               >
-                <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#C5A880]" />
-                {swipeAction !== null && (
-                  <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-[#D04848]" />
-                )}
+                {/* v1.37.0: sin franjas laterales de color en las tarjetas de los partícipes */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] flex items-center justify-center font-bold text-xs">
+                  <div
+                    className="w-10 h-10 rounded-full bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] flex items-center justify-center font-bold text-xs"
+                    style={{ boxShadow: `0 0 0 2px ${participantColor(idx)}` }}
+                  >
                     {safeImageUrl(share.profiles?.avatar_url) ? (
                       <img
                         src={safeImageUrl(share.profiles?.avatar_url)}
@@ -1183,7 +1185,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
               return (
                 <circle
-                  key={arc.category}
+                  key={arc.key}
                   cx="80"
                   cy="80"
                   r={r}
@@ -1221,7 +1223,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
           {participantShares.map((s, idx) => (
             <div key={s.id} className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#C5A880] shrink-0" />
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: participantColor(idx) }}
+              />
               <span>
                 {getShareDisplayName(s, idx)}:{' '}
                 <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{Number(s.percentage)}%</strong>

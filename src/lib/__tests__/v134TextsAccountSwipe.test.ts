@@ -45,7 +45,8 @@ test('pista de deslizamiento: se mueve a ambos lados y vuelve al centro', () => 
   const steps = buildSwipeHintSteps(true)
   assert.deepEqual(steps.map(([o]) => o), [SWIPE_HINT_NUDGE_PX, 0, -SWIPE_HINT_NUDGE_PX, 0])
   const total = steps.reduce((acc, [, w]) => acc + w, 0)
-  assert.ok(total >= 1500 && total <= 2500)
+  // v1.37.0: pista más lenta para que se vea bien
+  assert.ok(total >= 4000 && total <= 6000)
   assert.deepEqual(buildSwipeHintSteps(false).map(([o]) => o), [SWIPE_HINT_NUDGE_PX, 0])
 })
 

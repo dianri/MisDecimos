@@ -6,7 +6,7 @@ import {
   resolveCardTapWithSwipe,
   type SwipeSide,
 } from '../../lib/swipeCardState'
-import { buildSwipeHintSteps } from '../../lib/swipeHint'
+import { buildSwipeHintSteps, SWIPE_HINT_TRANSITION_MS } from '../../lib/swipeHint'
 import { useSwipeGesture } from '../../hooks/useSwipeGesture'
 import { useReliableTap } from '../../hooks/useReliableTap'
 
@@ -180,7 +180,11 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
         onClick={handleWrapperClick}
         style={{
           transform: `translate3d(${dragOffset}px, 0, 0)`,
-          transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: isDragging
+            ? 'none'
+            : playSwipeHint
+            ? `transform ${SWIPE_HINT_TRANSITION_MS}ms cubic-bezier(0.45, 0, 0.55, 1)`
+            : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
         className="relative z-10"
       >

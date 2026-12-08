@@ -21,6 +21,27 @@ export const SEGMENT_COLORS = {
   disponible: '#E5E7EB',
 } as const
 
+/**
+ * v1.37.0: colores distintos para cada partícipe dentro de la paleta de la app
+ * (dorados, terracotas, azules y verdes apagados), sin repetir el verde del propietario.
+ * Si hay más partícipes que colores, se repite la secuencia.
+ */
+export const PARTICIPANT_COLORS = [
+  '#C5A880', // dorado
+  '#5B7FA6', // azul pizarra
+  '#B5714F', // terracota
+  '#8A6FA8', // malva
+  '#6E9C8E', // verde agua
+  '#D1A23F', // ocre
+  '#A65A6A', // granate suave
+  '#7C8A99', // gris azulado
+] as const
+
+export function participantColor(index: number): string {
+  const i = Math.abs(Math.trunc(Number(index) || 0)) % PARTICIPANT_COLORS.length
+  return PARTICIPANT_COLORS[i]
+}
+
 export const TOTAL_RADIAL_SEGMENTS = 50
 export const INNER_RADIUS = 34
 export const OUTER_RADIUS = 42.5
@@ -30,6 +51,8 @@ export const DONUT_STROKE_WIDTH = 15
 export const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
 
 export interface DonutSolidArc {
+  /** Clave única para React (la categoría o `cotitular-<id>`). */
+  key: string
   category: 'propietario' | 'cotitulares' | 'pendientes'
   color: string
   percent: number
@@ -46,7 +69,8 @@ export function computeSolidDonutArcs(
   ownerPercent: number,
   coOwnersPercent: number,
   pendingPercent: number,
-  radius: number = DONUT_RADIUS
+  radius: number = DONUT_RADIUS,
+  participantSlices?: Array<{ id: string; percent: number }>
 ): {
   circumference: number
   arcs: DonutSolidArc[]
@@ -65,6 +89,7 @@ export function computeSolidDonutArcs(
   if (oPct > 0) {
     const length = (oPct / 100) * circumference
     arcs.push({
+      key: 'propietario',
       category: 'propietario',
       color: SEGMENT_COLORS.propietario,
       percent: oPct,
@@ -75,20 +100,42 @@ export function computeSolidDonutArcs(
   }
 
   if (cPct > 0) {
-    const length = (cPct / 100) * circumference
-    arcs.push({
-      category: 'cotitulares',
-      color: SEGMENT_COLORS.cotitulares,
-      percent: cPct,
-      length,
-      offset: -accumulatedLength,
-    })
-    accumulatedLength += length
+    const slices = (participantSlices || [])
+      .map((slice, index) => ({ ...slice, index, percent: Math.max(0, Number(slice.percent) || 0) }))
+      .filter((slice) => slice.percent > 0)
+    const slicesTotal = slices.reduce((acc, slice) => acc + slice.percent, 0)
+    if (slices.length > 0 && Math.abs(slicesTotal - cPct) < 0.01) {
+      // Un tramo por partícipe, cada uno con su color
+      for (const slice of slices) {
+        const length = (slice.percent / 100) * circumference
+        arcs.push({
+          key: `cotitular-${slice.id}`,
+          category: 'cotitulares',
+          color: participantColor(slice.index),
+          percent: slice.percent,
+          length,
+          offset: -accumulatedLength,
+        })
+        accumulatedLength += length
+      }
+    } else {
+      const length = (cPct / 100) * circumference
+      arcs.push({
+        key: 'cotitulares',
+        category: 'cotitulares',
+        color: SEGMENT_COLORS.cotitulares,
+        percent: cPct,
+        length,
+        offset: -accumulatedLength,
+      })
+      accumulatedLength += length
+    }
   }
 
   if (pPct > 0) {
     const length = (pPct / 100) * circumference
     arcs.push({
+      key: 'pendientes',
       category: 'pendientes',
       color: SEGMENT_COLORS.pendientes,
       percent: pPct,

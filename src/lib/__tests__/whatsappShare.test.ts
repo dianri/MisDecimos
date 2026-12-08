@@ -18,9 +18,10 @@ test('buildWhatsAppShareMessage - genera mensaje con porcentaje, décimo y URL, 
   // Validar contenidos esenciales
   assert.ok(message.includes('20%'), 'Debe incluir el porcentaje del 20%')
   assert.ok(message.includes('87671'), 'Debe incluir el número del décimo')
-  assert.ok(message.includes('Sorteo Extraordinario de Navidad'), 'Debe incluir el nombre del sorteo')
+  assert.ok(message.includes('para el Sorteo de Navidad.'), 'Nombre del sorteo abreviado')
   assert.ok(!message.includes('481920'), 'No debe incluir el código de 6 dígitos (confundía)')
-  assert.ok(message.includes('Acepta tu participación al instante aquí:'))
+  assert.ok(message.startsWith('\u{1F384} ¡Hola! Te he pasado una participación del 20% del décimo 87671'))
+  assert.ok(message.includes('Confírmala aquí:'))
   assert.ok(!message.includes('Reclama tu cuota'))
   assert.ok(
     message.includes('https://www.misdecimos.es/invite/8f5a6b7c-1234-5678-90ab-cdef12345678'),
@@ -32,7 +33,7 @@ test('buildWhatsAppShareMessage - genera mensaje con porcentaje, décimo y URL, 
   assert.equal(message.includes('\u{FFFD}'), false, 'No debe contener secuencias malformadas')
 
   // Validar presencia de emojis oficiales restaurados
-  assert.ok(message.includes('\u{1F3AB}'), 'Debe contener el emoji de décimo 🎟️ (\u{1F3AB})')
+  assert.ok(message.includes('\u{1F384}'), 'Debe contener el emoji del árbol 🎄')
   assert.ok(!message.includes('\u{1F511}'), 'Sin el emoji de llave 🔑: ya no hay código')
   assert.ok(message.includes('\u{1F449}'), 'Debe contener el emoji indicador 👉 (\u{1F449})')
 })
@@ -49,11 +50,11 @@ test('buildWhatsAppShareMessage - maneja valores opcionales o nulos de forma lim
   assert.ok(!message.includes('null'), 'No debe renderizar "null"')
   assert.ok(!message.includes('undefined'), 'No debe renderizar "undefined"')
   assert.ok(message.includes('50%'))
-  assert.ok(message.includes('Lotería'))
+  assert.ok(message.includes('para el sorteo.'))
   assert.ok(!message.includes('123456'))
   assert.ok(message.includes('https://www.misdecimos.es/invite/token-abc'))
   assert.equal(message.includes('\uFFFD'), false)
-  assert.ok(message.includes('\u{1F3AB}'))
+  assert.ok(message.includes('\u{1F384}'))
   assert.ok(message.includes('\u{1F449}'))
 })
 
@@ -76,18 +77,28 @@ test('buildWhatsAppShareUrl - codifica limpiamente y permite decodificación exa
 
   assert.equal(decodedText, originalMessage, 'La decodificación debe ser exactamente idéntica al mensaje original')
   assert.equal(decodedText.includes('\uFFFD'), false, 'El texto decodificado no debe tener caracteres corruptos')
-  assert.ok(decodedText.includes('\u{1F3AB}'), 'Debe conservar el emoji 🎟️')
+  assert.ok(decodedText.includes('\u{1F384}'), 'Debe conservar el emoji 🎄')
   assert.ok(decodedText.includes('\u{1F449}'), 'Debe conservar el emoji 👉')
 })
 
 test('buildAppSharePayload - devuelve URL canonica, sin caracter corrupto y clipboardText completo', () => {
   const payload = buildAppSharePayload()
 
-  assert.equal(payload.title, 'MisDécimos')
+  assert.equal(payload.title, 'Mis Décimos')
+  assert.equal(payload.text, '\u{1F384} Estas Navidades, organiza, comparte y comprueba tu lotería sin líos en Mis Décimos.')
+  assert.equal(payload.clipboardText, `${payload.text} https://www.misdecimos.es/`)
   assert.equal(payload.url, 'https://www.misdecimos.es')
   assert.equal(payload.text.includes('\uFFFD'), false)
   assert.equal(payload.clipboardText.includes('\uFFFD'), false)
   assert.ok(payload.text.length > 10)
   assert.ok(payload.clipboardText.includes(payload.text))
   assert.ok(payload.clipboardText.includes('https://www.misdecimos.es'))
+})
+
+test('shortDrawName - abrevia los sorteos extraordinarios', async () => {
+  const { shortDrawName } = await import('../shareHelper.ts')
+  assert.equal(shortDrawName('Sorteo Extraordinario de Navidad 2026'), 'Sorteo de Navidad 2026')
+  assert.equal(shortDrawName('Sorteo Extraordinario del Niño 2027'), 'Sorteo del Niño 2027')
+  assert.equal(shortDrawName('Sorteo Ordinario 098 (2026)'), 'Sorteo Ordinario 098 (2026)')
+  assert.equal(shortDrawName(null), 'el sorteo')
 })
