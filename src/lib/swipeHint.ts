@@ -9,16 +9,21 @@ import { SWIPE_ACTION_WIDTH } from './swipeCardState.ts'
 
 /** Cuánto se asoma cada botón durante la pista (px): el botón entero. */
 export const SWIPE_HINT_NUDGE_PX = SWIPE_ACTION_WIDTH
-/** Duración total del aviso de texto (ms). */
-export const SWIPE_HINT_TEXT_MS = 4500
+/** Duración total del aviso de texto (ms). Más largo desde v1.37.0 (la pista va más despacio). */
+export const SWIPE_HINT_TEXT_MS = 7000
+/** Duración de cada movimiento de la tarjeta durante la pista (ms); al deslizar con el dedo son 220 ms. */
+export const SWIPE_HINT_TRANSITION_MS = 650
 
-/** Secuencia de desplazamientos [offset px, espera ms]: derecha, centro, izquierda, centro (~2 s). */
+/**
+ * Secuencia de desplazamientos [offset px, espera ms]: derecha, centro, izquierda, centro.
+ * Desde v1.37.0 es más lenta (~5 s): cada botón se queda a la vista algo más de un segundo.
+ */
 export function buildSwipeHintSteps(hasRightAction: boolean): Array<[number, number]> {
   const steps: Array<[number, number]> = [
-    [SWIPE_HINT_NUDGE_PX, 450],
-    [0, 600],
+    [SWIPE_HINT_NUDGE_PX, 1400],
+    [0, 1000],
   ]
-  if (hasRightAction) steps.push([-SWIPE_HINT_NUDGE_PX, 450], [0, 600])
+  if (hasRightAction) steps.push([-SWIPE_HINT_NUDGE_PX, 1400], [0, 1000])
   return steps
 }
 

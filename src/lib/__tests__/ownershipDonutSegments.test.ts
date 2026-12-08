@@ -145,3 +145,20 @@ test('computeRadialOwnershipSegments - coordenadas geométricas válidas y 12 en
     assert.ok(s.y2 >= 0 && s.y2 <= 100)
   })
 })
+
+test('v1.37.0: cada partícipe tiene su propio tramo y color en el donut', async () => {
+  const { computeSolidDonutArcs, participantColor, PARTICIPANT_COLORS, SEGMENT_COLORS } = await import('../ownershipSegments.ts')
+  const { arcs } = computeSolidDonutArcs(40, 60, 0, 62, [
+    { id: 'a', percent: 30 },
+    { id: 'b', percent: 30 },
+  ])
+  assert.strictEqual(arcs.length, 3)
+  assert.deepStrictEqual(arcs.map((a) => a.key), ['propietario', 'cotitular-a', 'cotitular-b'])
+  assert.notStrictEqual(arcs[1].color, arcs[2].color)
+  assert.ok(!PARTICIPANT_COLORS.includes(SEGMENT_COLORS.propietario as never))
+  assert.strictEqual(new Set(PARTICIPANT_COLORS).size, PARTICIPANT_COLORS.length)
+  assert.strictEqual(participantColor(PARTICIPANT_COLORS.length), PARTICIPANT_COLORS[0])
+  // Sin desglose coherente, se mantiene un único tramo dorado
+  const fallback = computeSolidDonutArcs(40, 60, 0, 62)
+  assert.strictEqual(fallback.arcs[1].color, SEGMENT_COLORS.cotitulares)
+})

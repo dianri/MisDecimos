@@ -1,7 +1,7 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.36.0` (Producción estable)  
-**Última actualización:** 2026-12-06  
+**Versión actual:** `1.37.0` (Producción estable)  
+**Última actualización:** 2026-12-08  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru` (producción) · `lpwhggayqccsmszijmqj` (pre-producción, preparado)  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Mensajes al compartir y diseño (v1.37.0):**
+- Texto nuevo de WhatsApp para invitaciones (sorteo abreviado con `shortDrawName`) y para compartir la app; vista previa con `og-icon.png` (256 px, negro a sangre) y descripción «Organiza, comparte y comprueba tu lotería de forma clara y sencilla.». Inicio en «Participaciones» si el usuario no tiene décimos propios (`resolveInitialHomeFilter`, salvo filtro explícito). Donut con un tramo y color por partícipe (`PARTICIPANT_COLORS`), sin franjas laterales en sus tarjetas, y pista de deslizar más lenta (≈4,8 s). Sin cambios de base de datos.
 
 **Sin volver a firmar, cambios de porcentaje en el PDF y un solo escudo (v1.36.0):**
 - Un aumento de porcentaje por reparto no obliga a volver a firmar: se quita el aviso «Volver a firmar» (partícipe y propietario) y la migración `20261206120000_one_signature_per_participation` (producción y staging) devuelve `guard_client_handwritten_signature_insert` a una firma manuscrita por participación. Probado en producción en transacción revertida: segunda firma tras subir el porcentaje bloqueada; primera firma de otro partícipe admitida. El anexo cronológico del PDF añade, desde `audit_events`, los rechazos (`PARTICIPACION_RECHAZADA`) y las invitaciones eliminadas (`PARTICIPACION_CANCELADA`, recuperar o repartir). La lista usa el escudo dorado para los dos tipos de firma.

@@ -213,3 +213,17 @@ export function formatDrawLabel(drawDate?: string | null): string {
   }
   return `Sorteo: ${trimmed}`
 }
+
+/**
+ * Pestaña inicial (v1.37.0): si no tienes décimos propios pero sí participaciones, se abre
+ * «Participaciones». Solo se aplica cuando no se ha pedido otra pestaña (enlace o vuelta atrás).
+ */
+export function resolveInitialHomeFilter(params: {
+  explicitFilter: boolean
+  ownCount: number
+  participationCount: number
+}): HomeTicketFilter | null {
+  if (params.explicitFilter) return null
+  if (params.ownCount === 0 && params.participationCount > 0) return 'participaciones'
+  return null
+}
