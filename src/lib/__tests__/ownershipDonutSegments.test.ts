@@ -167,7 +167,10 @@ test('v1.37.1: la tarjeta del partícipe no deja asomar resalte al deslizar', as
   const { readFileSync } = await import('node:fs')
   const share = readFileSync(new URL('../../components/tickets/SwipeableShareCard.tsx', import.meta.url), 'utf8')
   assert.match(share, /SWIPE_ACTION_WIDTH \+ SHARE_SWIPE_UNDERLAP_PX/)
-  assert.match(share, /justify-end bg-\[#D04848\]/)
+  // v1.39.0: el fondo depende del tono; el rojo sigue siendo el de por defecto
+  assert.match(share, /justify-end \$\{toneBg\}/)
+  assert.match(share, /actionTone = 'danger'/)
+  assert.match(share, /: 'bg-\[#D04848\]'/)
   const card = readFileSync(new URL('../../components/tickets/OwnershipBreakdownCard.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(card, /p-4 relative shadow-xs space-y-2\.5/)
 })
