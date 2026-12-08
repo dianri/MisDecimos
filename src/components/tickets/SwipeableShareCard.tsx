@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react'
 import { LogOut } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { SWIPE_ACTION_WIDTH } from '../../lib/swipeCardState'
 import { useReliableTap } from '../../hooks/useReliableTap'
 import { useSwipeGesture } from '../../hooks/useSwipeGesture'
@@ -15,6 +16,9 @@ export interface SwipeableShareCardProps {
   onSwipeOpenChange: (shareId: string | null) => void
   onActionClick: (shareId: string) => void
   isActionDisabled?: boolean
+  /** v1.39.0: color de la acción («danger» rojo, «gold» dorado) e icono. */
+  actionTone?: 'danger' | 'gold'
+  actionIcon?: LucideIcon
   children: React.ReactNode
 }
 
@@ -25,8 +29,15 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
   onSwipeOpenChange,
   onActionClick,
   isActionDisabled = false,
+  actionTone = 'danger',
+  actionIcon: ActionIcon = LogOut,
   children,
 }) => {
+  const toneBg = actionTone === 'gold' ? 'bg-[#C5A880]' : 'bg-[#D04848]'
+  const toneButton =
+    actionTone === 'gold'
+      ? 'bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F]'
+      : 'bg-[#D04848] hover:bg-[#B83B3B] text-white'
   const isEnabled = Boolean(actionLabel)
   const isOpen = openSwipeShareId === shareId
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -83,7 +94,7 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
     >
       {/* Fondo derecho: acción en Rojo Coral (#D04848) revelada al deslizar a la izquierda */}
       <div
-        className={`absolute inset-y-0 right-0 flex items-center justify-end bg-[#D04848] transition-opacity ${
+        className={`absolute inset-y-0 right-0 flex items-center justify-end ${toneBg} transition-opacity ${
           dragOffset < 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         style={{ width: `${SWIPE_ACTION_WIDTH + SHARE_SWIPE_UNDERLAP_PX}px` }}
@@ -94,9 +105,9 @@ export const SwipeableShareCard: React.FC<SwipeableShareCardProps> = ({
           disabled={isActionDisabled}
           {...actionTap}
           aria-label={actionLabel || 'Renunciar'}
-          className="h-full flex flex-col items-center justify-center gap-1 px-1.5 bg-[#D04848] hover:bg-[#B83B3B] text-white font-semibold text-[11px] leading-tight text-center active:scale-95 transition disabled:opacity-50 cursor-pointer"
+          className={`h-full flex flex-col items-center justify-center gap-1 px-1.5 ${toneButton} font-semibold text-[11px] leading-tight text-center active:scale-95 transition disabled:opacity-50 cursor-pointer`}
         >
-          <LogOut className="w-4.5 h-4.5 shrink-0" />
+          <ActionIcon className="w-4.5 h-4.5 shrink-0" />
           <span>{actionLabel}</span>
         </button>
       </div>

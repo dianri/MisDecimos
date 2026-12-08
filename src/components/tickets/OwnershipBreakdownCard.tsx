@@ -15,6 +15,7 @@ import {
   buildDeleteInviteOptions,
   regeneratedInviteNote,
   visibleOwnerPercent,
+  needsEqualization,
   type DeleteInviteMode,
 } from '../../lib/sharingRules'
 import {
@@ -23,6 +24,7 @@ import {
   buildRequestWaiverConfirmConfig,
   buildWaiverResponseConfirmConfig,
   buildSignedWaiverConfirmConfig,
+  buildEqualizeSharesConfirmConfig,
   type ConfirmDialogConfig,
 } from '../../lib/confirmDialogs'
 import {
@@ -45,6 +47,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   Pencil,
+  Scale,
 } from 'lucide-react'
 import {
   requestPrizePayoutConfirmation,
@@ -562,6 +565,49 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     ...activePendingInvites.map((i) => Number(i.percentage)),
   ])
 
+  // v1.39.0: deslizar la tarjeta del propietario → «Repartir a partes iguales»
+  const otherActivePercents = [
+    ...participantShares.map((s) => Number(s.percentage)),
+    ...activePendingInvites.map((i) => Number(i.percentage)),
+  ]
+  const canEqualize =
+    isOwner &&
+    Boolean(ownerShare) &&
+    !sharingClosed &&
+    ticketStatus !== 'LIQUIDADO' &&
+    needsEqualization(ownerPct, otherActivePercents)
+
+  const handleEqualizeShares = () => {
+    const peopleCount = otherActivePercents.length + (ownerPct >= 0.1 ? 1 : 0)
+    setConfirmState({
+      ...buildEqualizeSharesConfirmConfig(peopleCount),
+      onConfirm: async () => {
+        setActionLoadingId('__equalize__')
+        setActionMsg(null)
+        try {
+          const { data, error } = await supabase.rpc('equalize_ticket_shares', { p_ticket_id: ticketId })
+          if (error) throw new Error(extractSupabaseErrorMessage(error, 'No se pudo repartir a partes iguales.'))
+          const each = (data as { each_percentage?: number } | null)?.each_percentage
+          setActionMsg({
+            type: 'success',
+            text: each != null
+              ? `Reparto igualado: cada participación queda con el ${each}%.`
+              : 'Reparto igualado.',
+          })
+          await onRefresh()
+        } catch (err: unknown) {
+          console.error('Error igualando el reparto:', err)
+          setActionMsg({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'No se pudo repartir a partes iguales.',
+          })
+        } finally {
+          setActionLoadingId(null)
+        }
+      },
+    })
+  }
+
   // Reparto en céntimos que siempre cuadra con el total: partícipes e invitaciones
   // redondean a la baja y el depositario absorbe el resto (shareAmountAllocation.ts).
   // Un partícipe no ve las invitaciones, así que lo pendiente cuenta como una porción.
@@ -620,6 +666,16 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
       <div className="space-y-3">
         {/* Tarjeta del Propietario (con trigger oculto de 5 toques para sorteo de pruebas) */}
         {ownerShare && (
+          <SwipeableShareCard
+            shareId={ownerShare.id}
+            actionLabel={canEqualize ? 'Repartir a partes iguales' : null}
+            openSwipeShareId={openSwipeShareId}
+            onSwipeOpenChange={setOpenSwipeShareId}
+            isActionDisabled={actionLoadingId === '__equalize__'}
+            actionTone="gold"
+            actionIcon={Scale}
+            onActionClick={handleEqualizeShares}
+          >
           <div
             onClick={onOwnerCardTap}
             className={`bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 flex items-center justify-between relative overflow-hidden shadow-xs ${
@@ -685,6 +741,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               )}
             </div>
           </div>
+          </SwipeableShareCard>
         )}
 
         {/* Tarjetas de Participantes Aceptados */}
@@ -1028,9 +1085,19 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             editingAlias?.table === 'pending_invites' && editingAlias.id === invite.id
 
           return (
-          <div
+          <SwipeableShareCard
             key={invite.id}
-            className="bg-[#C5A880]/15 border border-dashed border-[#C5A880] rounded-2xl p-3.5 relative overflow-hidden shadow-xs space-y-2.5"
+            shareId={invite.id}
+            actionLabel={ticketStatus !== 'LIQUIDADO' ? 'Eliminar' : null}
+            openSwipeShareId={openSwipeShareId}
+            onSwipeOpenChange={setOpenSwipeShareId}
+            actionIcon={Trash2}
+            onActionClick={() => setDeletingInvite({ invite, name: inviteDisplayName })}
+          >
+          {/* v1.39.0: fondo opaco para que el rojo del deslizamiento no se transparente */}
+          <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px]">
+          <div
+            className="bg-[#C5A880]/15 border border-dashed border-[#C5A880] rounded-[22px] p-3.5 relative overflow-hidden space-y-2.5"
           >
             <div className="flex items-center justify-between">
               <div className="space-y-0.5 min-w-0">
@@ -1107,7 +1174,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               </div>
             </div>
 
-            {/* Compartir (ancho principal) y Eliminar (recuperar o repartir) */}
+            {/* Compartir; v1.39.0: Eliminar se hace deslizando la tarjeta a la izquierda */}
             <div className="pt-1 border-t border-[#C5A880]/30 flex gap-2">
               <button
                 type="button"
@@ -1117,19 +1184,10 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                 <Share2 className="h-3.5 w-3.5 text-[#1D1D1F] dark:text-[#C5A880]" />
                 <span>Compartir</span>
               </button>
-              {ticketStatus !== 'LIQUIDADO' && (
-                <button
-                  type="button"
-                  onClick={() => setDeletingInvite({ invite, name: inviteDisplayName })}
-                  aria-label={`Eliminar ${inviteDisplayName}`}
-                  className="min-h-[44px] py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Eliminar</span>
-                </button>
-              )}
             </div>
           </div>
+          </div>
+          </SwipeableShareCard>
           )
         })}
       </div>

@@ -9,6 +9,7 @@ import { buildAppSharePayload } from '../../lib/shareHelper'
 import { PushPermissionModal } from '../pwa/PushPermissionModal'
 import { syncPushSubscription } from '../../lib/pushNotifications'
 import { TicketsPage } from '../../pages/TicketsPage'
+import { clearTicketsReturnState } from '../../lib/ticketListScrollHelper'
 import { TicketDetailPage } from '../../pages/TicketDetailPage'
 import { AlertsPage } from '../../pages/AlertsPage'
 import { AuditPage } from '../../pages/AuditPage'
@@ -207,6 +208,8 @@ export const AppShell: React.FC = () => {
     if (activeTab === 'billetes' && !selectedTicketId) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } else {
+      // v1.39.0: la casita lleva a Décimos arriba, sin restaurar la pestaña de la vuelta atrás
+      clearTicketsReturnState()
       navigateTo({ tab: 'billetes', ticketId: null })
       window.scrollTo({ top: 0 })
     }

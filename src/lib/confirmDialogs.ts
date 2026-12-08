@@ -203,3 +203,14 @@ export function buildConfirmPrizePayoutConfirmConfig(): ConfirmDialogConfig {
     icon: 'info',
   }
 }
+
+/** v1.39.0: confirmación de «Repartir a partes iguales» desde la tarjeta del propietario. */
+export function buildEqualizeSharesConfirmConfig(peopleCount: number): ConfirmDialogConfig {
+  return {
+    title: 'Repartir a partes iguales',
+    description: `Todas las participaciones (${peopleCount} en total, contando la tuya si participas) quedarán con el mismo porcentaje. Se avisará a quien cambie su parte y no hará falta volver a firmar.`,
+    confirmLabel: 'Repartir',
+    variant: 'default',
+    icon: 'info',
+  }
+}
