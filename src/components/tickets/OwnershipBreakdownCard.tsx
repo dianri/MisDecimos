@@ -14,6 +14,7 @@ import { DeleteInviteChoiceModal } from './DeleteInviteChoiceModal'
 import {
   buildDeleteInviteOptions,
   regeneratedInviteNote,
+  visibleOwnerPercent,
   type DeleteInviteMode,
 } from '../../lib/sharingRules'
 import {
@@ -555,6 +556,11 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   const unassignedPct = Math.max(0, Math.round((100 - totalAcceptedSharesPct) * 100) / 100)
 
   const coOwnersPct = participantShares.reduce((acc, s) => acc + Number(s.percentage), 0)
+  // v1.38.0: el resto de centésimas del propietario no se muestra (todos ven el mismo %)
+  const ownerVisiblePct = visibleOwnerPercent(ownerPct, [
+    ...participantShares.map((s) => Number(s.percentage)),
+    ...activePendingInvites.map((i) => Number(i.percentage)),
+  ])
 
   // Reparto en céntimos que siempre cuadra con el total: partícipes e invitaciones
   // redondean a la baja y el depositario absorbe el resto (shareAmountAllocation.ts).
@@ -659,7 +665,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
             <div className="text-right">
               <span className="text-sm sm:text-base font-extrabold tabular-nums text-[#3A5245] dark:text-[#C5A880] break-words">
-                {ownerShare.percentage}%
+                {ownerVisiblePct}%
               </span>
               {prizeAmountCents > 0 ? (
                 <div className="space-y-0.5">
@@ -1204,7 +1210,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
             <span className="text-xl sm:text-2xl font-black text-[#3A5245] dark:text-[#C5A880] tracking-tight tabular-nums break-words">
-              {ownerPct}%
+              {ownerVisiblePct}%
             </span>
             <span className="text-[10px] font-semibold text-[#1D1D1F]/60 dark:text-[#F5F5F7]/60">
               Tu cuota
@@ -1217,7 +1223,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-[#4E6E5D] shrink-0" />
             <span>
               {ownerShare?.profiles?.display_name || 'Propietario'}:{' '}
-              <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{ownerPct}%</strong>
+              <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{ownerVisiblePct}%</strong>
             </span>
           </div>
 

@@ -19,7 +19,8 @@ import {
   prefersReducedMotion,
   shouldShowSwipeHint,
 } from '../lib/swipeHint'
-import { TicketFormModal } from '../components/tickets/TicketFormModal'
+import { TicketFormModal, type EditableTicketData } from '../components/tickets/TicketFormModal'
+import { visibleOwnerPercent } from '../lib/sharingRules'
 import { InviteClaimModal } from '../components/tickets/InviteClaimModal'
 import { LazyBarcodeScannerModal } from '../components/tickets/LazyBarcodeScannerModal'
 import type { ScannedTicketPhoto } from '../lib/scannedPhotoHelper'
@@ -45,6 +46,7 @@ import {
   evaluateQuickPrizeCheckPrecondition,
   formatQuickPrizeCheckToast,
   hasThirdPartyParticipations,
+  canEditTicketFromList,
 } from '../lib/cardQuickActions'
 import { resolveScannerHaveCodeTransition, resolveSwipeRightAction } from '../lib/swipeCardState'
 import { ARCHIVE_SUCCESS_TOAST, RESTORE_SUCCESS_TOAST } from '../lib/archivedTickets'
@@ -149,6 +151,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     () => cachedEntry?.pendingInviteTicketIds ?? new Set()
   )
   const [allTickets, setAllTickets] = useState<TicketRow[]>(() => cachedEntry?.allTickets ?? [])
+  const [editingTicket, setEditingTicket] = useState<EditableTicketData | null>(null)
   const [allShares, setAllShares] = useState<OwnershipShareRow[]>(
     () => cachedEntry?.allShares ?? []
   )
@@ -957,6 +960,20 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
               Boolean(ownerOrUserShare?.prize_paid_confirmed) ||
               item.ticket.status === 'LIQUIDADO'
 
+            const itemSealStatus = resolveTicketSealState({
+              hasDigitalCert: Boolean(certByTicketId[item.ticket.id]),
+              hasCustodianHandwritten: hwCustodianTicketIds.has(item.ticket.id),
+              verificationCode: certByTicketId[item.ticket.id] || null,
+            })
+            const itemCanEdit = canEditTicketFromList({
+              ticketId: item.ticket.id,
+              isOwner: item.isOwner,
+              status: item.ticket.status,
+              lastCheckedAt: item.ticket.last_checked_at,
+              shares: allShares,
+              isSigned: Boolean(itemSealStatus?.isSigned),
+            })
+
             return (
               <SwipeableTicketCard
                 key={item.ticket.id}
@@ -977,12 +994,29 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
                   )
                 }
                 onRenounceClick={() => handleSwipeRenounce(item.ticket, item.userPercentage)}
+                allowEdit={itemCanEdit}
+                onEditClick={() =>
+                  setEditingTicket({
+                    id: item.ticket.id,
+                    number: item.ticket.number,
+                    serie: item.ticket.serie,
+                    fraccion: item.ticket.fraccion,
+                    draw_type: item.ticket.draw_type,
+                    draw_name: item.ticket.draw_name,
+                    draw_date: item.ticket.draw_date,
+                    decimo_count: item.ticket.decimo_count,
+                  })
+                }
                 onCardClick={handleTicketClick}
                 playSwipeHint={playSwipeHintMotion && index === 0}
               >
                 <TicketListItemCard
                   ticket={item.ticket}
-                  userPercentage={item.userPercentage}
+                  userPercentage={
+                    item.isOwner
+                      ? visibleOwnerPercent(item.userPercentage, getOwnerOtherPercentages(item.ticket.id))
+                      : item.userPercentage
+                  }
                   isOwner={item.isOwner}
                   otherPercentages={item.isOwner ? getOwnerOtherPercentages(item.ticket.id) : undefined}
                   participantsCount={item.participantsCount}
@@ -996,11 +1030,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
                   isCollected={isItemCollected}
                   isCheckingPrize={checkingTicketId === item.ticket.id}
                   isTogglingCollected={togglingCollectedTicketId === item.ticket.id}
-                  sealStatus={resolveTicketSealState({
-                    hasDigitalCert: Boolean(certByTicketId[item.ticket.id]),
-                    hasCustodianHandwritten: hwCustodianTicketIds.has(item.ticket.id),
-                    verificationCode: certByTicketId[item.ticket.id] || null,
-                  })}
+                  sealStatus={itemSealStatus}
                   onShareClick={handleQuickShare}
                   onSealClick={handleSealBadgeClick}
                   onCheckPrizeClick={handleQuickPrizeCheck}
@@ -1032,6 +1062,18 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       </div>
 
       {/* Modales */}
+      <TicketFormModal
+        isOpen={Boolean(editingTicket)}
+        editTicket={editingTicket}
+        onClose={() => setEditingTicket(null)}
+        onCreated={() => {}}
+        onUpdated={() => {
+          loadTickets()
+          setToastVariant('success')
+          setToastDurationMs(TICKET_CREATED_TOAST_MS)
+          setClaimToastMsg('Décimo actualizado')
+        }}
+      />
       <TicketFormModal
         isOpen={isAddTicketOpen}
         initialTab={addTicketInitialTab}

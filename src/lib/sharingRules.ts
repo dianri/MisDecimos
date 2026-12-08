@@ -200,3 +200,19 @@ export function keepLatestHandwrittenPerSigner<
   }
   return signatures.filter((s) => [...byKey.values()].includes(s))
 }
+
+/**
+ * v1.38.0: en un reparto a partes iguales el propietario se queda el resto de centésimas
+ * (p. ej. 33,34 % frente a 33,33 %). En pantalla se muestra el mismo porcentaje que los demás
+ * (o 0 % si no participa) para evitar desconfianzas; los importes siguen usando el valor real.
+ */
+export function visibleOwnerPercent(ownerPercent: number, otherPercents: number[]): number {
+  const owner = Number(ownerPercent) || 0
+  const others = otherPercents.map((p) => Number(p) || 0).filter((p) => p > 0)
+  if (others.length === 0) return owner
+  const first = others[0]
+  if (!others.every((p) => Math.abs(p - first) < 0.001)) return owner
+  if (Math.abs(owner - first) < 0.1) return first
+  if (owner < 0.1) return 0
+  return owner
+}

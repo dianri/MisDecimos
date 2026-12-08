@@ -285,7 +285,7 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
     fireEvent.click(sheetCreateBtn(screen.getAllByText('Crear participaciones')))
 
     await waitFor(() => {
-      assert.ok(screen.getByText(/Invitación 1 de 2 · Código único por persona/))
+      assert.ok(screen.getByText(/Participación 1 de 2: elige una sola persona en WhatsApp/))
       assert.ok(screen.getByText('Participación 1'))
       assert.ok(screen.getByText('Participación 2'))
     })
@@ -295,7 +295,7 @@ test('Integración UI (@testing-library/react): crear 1 o múltiples participaci
     // Simular envío por WhatsApp en Participación 1 -> avanza automáticamente a Participación 2 (222222)
     fireEvent.click(screen.getByText('Enviar por WhatsApp'))
     await waitFor(() => {
-      assert.ok(screen.getByText(/Invitación 2 de 2 · Código único por persona/))
+      assert.ok(screen.getByText(/Participación 2 de 2: elige una sola persona en WhatsApp/))
     })
     fireEvent.click(screen.getByText('Mostrar código'))
     assert.ok(screen.getByText('222222'))

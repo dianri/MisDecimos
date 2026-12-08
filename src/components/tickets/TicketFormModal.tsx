@@ -45,6 +45,20 @@ export interface TicketFormModalProps {
   onCreated: (ticketId: string, ticketNumber?: string) => void
   onInviteScanned?: (inviteCode: string) => void
   onRequestScanner?: () => void
+  /** v1.38.0: si llega, el formulario edita ese décimo en lugar de crear uno nuevo. */
+  editTicket?: EditableTicketData | null
+  onUpdated?: (ticketId: string) => void
+}
+
+export interface EditableTicketData {
+  id: string
+  number: string
+  serie: string | null
+  fraccion: string | null
+  draw_type: string
+  draw_name: string
+  draw_date: string
+  decimo_count: number | null
 }
 
 export const TicketFormModal: React.FC<TicketFormModalProps> = ({
@@ -56,7 +70,10 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
   onCreated,
   onInviteScanned,
   onRequestScanner,
+  editTicket = null,
+  onUpdated,
 }) => {
+  const isEditMode = Boolean(editTicket)
   useModalBackHandler({ isOpen, onClose, modalKey: 'ticket_form_modal' })
 
   const [tab, setTab] = useState<'scan' | 'manual'>('manual')
@@ -71,7 +88,22 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
   // Sincronizar pestaña inicial, escáner y datos escaneados al abrir el modal
   useEffect(() => {
     if (isOpen) {
-      if (initialScannedData) {
+      if (editTicket) {
+        setTab('manual')
+        setIsScannerOpen(false)
+        setErrorMsg(null)
+        setScanSuccessBanner(null)
+        setNumber(editTicket.number || '')
+        setSerie(editTicket.serie || '')
+        setFraccion(editTicket.fraccion || '')
+        setBarcodeRaw(null)
+        setOrigin('MANUAL')
+        handleDrawTypeChangeRef.current(
+          editTicket.draw_type === 'EL_NINO' ? 'EL_NINO' : 'NAVIDAD',
+          editTicket.draw_date,
+          editTicket.draw_name
+        )
+      } else if (initialScannedData) {
         setTab('manual')
         setIsScannerOpen(false)
         setBarcodeRaw(initialScannedData.barcodeRaw || null)
@@ -124,7 +156,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
       setIsScannerOpen(false)
       setScanSuccessBanner(null)
     }
-  }, [isOpen, initialTab, initialScannedData, initialScannedPhoto])
+  }, [isOpen, initialTab, initialScannedData, initialScannedPhoto, editTicket])
 
   // Campos del décimo
   const [number, setNumber] = useState('')
@@ -149,8 +181,8 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
   // Varios décimos del mismo número (1-10): fijo tras guardar
   const [decimoCount, setDecimoCount] = useState(1)
   useEffect(() => {
-    if (isOpen) setDecimoCount(1)
-  }, [isOpen])
+    if (isOpen) setDecimoCount(editTicket ? normalizeDecimoCount(editTicket.decimo_count ?? 1) : 1)
+  }, [isOpen, editTicket])
 
   // Cargar plantillas de draw_templates
   useEffect(() => {
@@ -272,6 +304,32 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
     if (normalized.serie) setSerie(normalized.serie)
     if (normalized.fraccion) setFraccion(normalized.fraccion)
 
+    if (editTicket) {
+      try {
+        setIsLoading(true)
+        const { error } = await supabase.rpc('update_ticket_details', {
+          p_ticket_id: editTicket.id,
+          p_number: normalized.number,
+          p_serie: normalized.serie || '001',
+          p_fraccion: normalized.fraccion || '01',
+          p_draw_type: drawType,
+          p_draw_name: drawName,
+          p_draw_date: drawDate,
+          p_decimo_count: normalizeDecimoCount(decimoCount),
+        })
+        if (error) throw error
+        onUpdated?.(editTicket.id)
+        onClose()
+      } catch (err: unknown) {
+        console.error('Error al editar décimo:', err)
+        const message = (err as { message?: unknown } | null)?.message
+        setErrorMsg(typeof message === 'string' && message ? message : 'No se pudo guardar el décimo.')
+      } finally {
+        setIsLoading(false)
+      }
+      return
+    }
+
     try {
       setIsLoading(true)
 
@@ -337,7 +395,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  Registrar Décimo
+                  {isEditMode ? 'Editar décimo' : 'Registrar Décimo'}
                 </h3>
               </div>
             </div>
@@ -349,7 +407,8 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
             </button>
           </div>
 
-          {/* Selector de modo: Escáner vs Manual (shrink-0) */}
+          {/* Selector de modo: Escáner vs Manual (shrink-0); no aparece al editar */}
+          {!isEditMode && (
           <div className="p-4 pb-2 shrink-0 border-b border-[#1D1D1F]/5 dark:border-[#F5F5F7]/5 bg-white dark:bg-[#1D1D1F]">
             <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] text-xs font-semibold">
               <button
@@ -387,6 +446,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
               </button>
             </div>
           </div>
+          )}
 
           {/* Formulario con scroll en campos y botón fijo abajo */}
           <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -571,7 +631,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                 </label>
                 <p className="text-[10px] leading-snug text-gray-400 dark:text-gray-500">
                   {decimoCount > 1
-                    ? `Se guardan juntos: importe total ${(FIXED_TICKET_PRICE_EUROS * decimoCount).toLocaleString('es-ES', { minimumFractionDigits: 2 })} € y premio por ${decimoCount}. No se puede cambiar después.`
+                    ? `Se guardan juntos: importe total ${(FIXED_TICKET_PRICE_EUROS * decimoCount).toLocaleString('es-ES', { minimumFractionDigits: 2 })} € y premio por ${decimoCount}.${isEditMode ? '' : ' Podrás cambiarlo mientras nadie acepte una participación.'}`
                     : 'Si tienes varios del mismo número, indícalo aquí (hasta 10).'}
                 </p>
               </div>
@@ -588,10 +648,10 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Registrando décimo...</span>
+                    <span>{isEditMode ? 'Guardando cambios...' : 'Registrando décimo...'}</span>
                   </>
                 ) : (
-                  <span>Guardar</span>
+                  <span>{isEditMode ? 'Guardar cambios' : 'Guardar'}</span>
                 )}
               </button>
             </div>

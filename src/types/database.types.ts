@@ -888,6 +888,7 @@ export type Database = {
       }
       app_anon_key: { Args: never; Returns: string }
       app_project_url: { Args: never; Returns: string }
+      can_edit_ticket_details: { Args: { p_ticket_id: string }; Returns: boolean }
       can_view_profile: { Args: { p_profile_id: string }; Returns: boolean }
       cancel_all_pending_invites: {
         Args: { p_ticket_id: string }
@@ -1021,6 +1022,19 @@ export type Database = {
       }
       toggle_archive_ticket: {
         Args: { p_archive: boolean; p_ticket_id: string }
+        Returns: boolean
+      }
+      update_ticket_details: {
+        Args: {
+          p_decimo_count: number
+          p_draw_date: string
+          p_draw_name: string
+          p_draw_type: string
+          p_fraccion: string
+          p_number: string
+          p_serie: string
+          p_ticket_id: string
+        }
         Returns: boolean
       }
       user_can_access_ticket: {

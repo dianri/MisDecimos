@@ -53,3 +53,55 @@ export function findNextPendingInviteIndex(
   }
   return null
 }
+
+/**
+ * v1.38.0: siguiente invitación que todavía se puede enviar en el paso a paso de compartir.
+ * Se saltan las ya enviadas y las que ya no están pendientes (reclamadas con el QR, rechazadas
+ * o eliminadas), para no mandar nunca por WhatsApp una invitación que ya no sirve.
+ * Devuelve null si no queda ninguna.
+ */
+export function findNextSendableInviteIndex(
+  invites: Pick<ShareableInviteItem, 'id'>[],
+  sharedIds: ReadonlySet<string>,
+  unavailableIds: ReadonlySet<string>,
+  currentIndex: number
+): number | null {
+  const isSendable = (i: number) => !sharedIds.has(invites[i].id) && !unavailableIds.has(invites[i].id)
+  for (let i = currentIndex + 1; i < invites.length; i += 1) {
+    if (isSendable(i)) return i
+  }
+  for (let i = 0; i <= Math.min(currentIndex, invites.length - 1); i += 1) {
+    if (isSendable(i)) return i
+  }
+  return null
+}
+
+/** Progreso del paso a paso: cuántas invitaciones están ya resueltas (enviadas o reclamadas). */
+export function computeShareGuideProgress(
+  invites: Pick<ShareableInviteItem, 'id'>[],
+  sharedIds: ReadonlySet<string>,
+  unavailableIds: ReadonlySet<string>
+): { done: number; total: number; percent: number; allDone: boolean } {
+  const total = invites.length
+  const done = invites.filter((item) => sharedIds.has(item.id) || unavailableIds.has(item.id)).length
+  return {
+    done,
+    total,
+    percent: total > 0 ? Math.round((done / total) * 100) : 0,
+    allDone: total > 0 && done === total,
+  }
+}
+
+/** Ids del lote que ya no están pendientes según la última carga de invitaciones. */
+export function resolveUnavailableInviteIds(
+  batch: Pick<ShareableInviteItem, 'id'>[],
+  loadedInvites: { id: string; status: string | null }[]
+): string[] {
+  const statusById = new Map(loadedInvites.map((inv) => [inv.id, inv.status]))
+  return batch
+    .filter((item) => {
+      const status = statusById.get(item.id)
+      return status !== undefined && status !== 'PENDIENTE'
+    })
+    .map((item) => item.id)
+}
