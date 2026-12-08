@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.39.0` (Producción estable)  
+**Versión actual:** `1.39.1` (Producción estable)  
 **Última actualización:** 2026-12-08  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Ayuda de permiso de cámara y acuerdo legal (v1.39.1):**
+- `cameraPermissionHelp.ts` detecta app de Android (standalone o TWA), Chrome Android, iPhone/iPad u ordenador y muestra los pasos para reactivar la cámara en el escáner, con «Reintentar» e «Introducir a mano». El PDF con certificado se titula «Acuerdo legal de custodia», los apartados «Firma (digital) del depositario», ambos documentos acaban con `PDF_LIABILITY_DISCLAIMER` y `drawPdfText` coloca cada € por separado para que no se monte sobre el paréntesis. Sin cambios de base de datos.
 
 **Repartir a partes iguales, eliminar invitaciones deslizando, vuelta atrás y QR entero (v1.39.0):**
 - Migración `20261208120000_equalize_ticket_shares` (producción y staging): nueva RPC `equalize_ticket_shares(p_ticket_id)` (solo propietario, reparto abierto) que iguala aceptadas y pendientes con el mismo cálculo que el reparto igualitario (el propietario entra si tiene ≥ 0,10 %; resto de centésimas para él), avisa con `SHARE_INCREASED`/`SHARE_DECREASED` y registra `REPARTO_IGUALADO`. Probado en producción en transacción revertida (50/25/25 → 33,34/33,33/33,33; 40/10/25/25 sin participar → 0/25/25/25; reparto ya igual y otro usuario bloqueados). En la app: deslizar la tarjeta del propietario (acción dorada, solo si `needsEqualization`), invitaciones pendientes con «Eliminar» al deslizar, el PDF anota el igualado, la lista conserva la pestaña al volver (la casita ya no la reinicia al montar) y el QR se dimensiona con `computeShareQrSize`.
