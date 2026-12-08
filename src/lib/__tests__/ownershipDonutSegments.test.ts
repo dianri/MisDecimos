@@ -162,3 +162,12 @@ test('v1.37.0: cada partícipe tiene su propio tramo y color en el donut', async
   const fallback = computeSolidDonutArcs(40, 60, 0, 62)
   assert.strictEqual(fallback.arcs[1].color, SEGMENT_COLORS.cotitulares)
 })
+
+test('v1.37.1: la tarjeta del partícipe no deja asomar resalte al deslizar', async () => {
+  const { readFileSync } = await import('node:fs')
+  const share = readFileSync(new URL('../../components/tickets/SwipeableShareCard.tsx', import.meta.url), 'utf8')
+  assert.match(share, /SWIPE_ACTION_WIDTH \+ SHARE_SWIPE_UNDERLAP_PX/)
+  assert.match(share, /justify-end bg-\[#D04848\]/)
+  const card = readFileSync(new URL('../../components/tickets/OwnershipBreakdownCard.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(card, /p-4 relative shadow-xs space-y-2\.5/)
+})

@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.37.0` (Producción estable)  
+**Versión actual:** `1.37.1` (Producción estable)  
 **Última actualización:** 2026-12-08  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Sin resalte al deslizar partícipes (v1.37.1):**
+- `SwipeableShareCard` pinta el rojo de la acción con 22 px extra por debajo de las esquinas (como `SwipeableTicketCard`) y la tarjeta del partícipe pierde la sombra, así que al deslizar no asoma ningún borde claro. Sin cambios de base de datos.
 
 **Mensajes al compartir y diseño (v1.37.0):**
 - Texto nuevo de WhatsApp para invitaciones (sorteo abreviado con `shortDrawName`) y para compartir la app; vista previa con `og-icon.png` (256 px, negro a sangre) y descripción «Organiza, comparte y comprueba tu lotería de forma clara y sencilla.». Inicio en «Participaciones» si el usuario no tiene décimos propios (`resolveInitialHomeFilter`, salvo filtro explícito). Donut con un tramo y color por partícipe (`PARTICIPANT_COLORS`), sin franjas laterales en sus tarjetas, y pista de deslizar más lenta (≈4,8 s). Sin cambios de base de datos.

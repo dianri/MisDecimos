@@ -717,7 +717,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
               }}
             >
               <div
-                className="bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 relative shadow-xs space-y-2.5 transition overflow-hidden z-10"
+                className="bg-white dark:bg-[#1D1D1F] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] rounded-[22px] p-4 relative space-y-2.5 transition overflow-hidden z-10"
               >
                 {/* v1.37.0: sin franjas laterales de color en las tarjetas de los partícipes */}
               <div className="flex items-center justify-between">
