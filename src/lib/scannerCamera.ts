@@ -182,7 +182,7 @@ export function computeHighResScanRegion(
  */
 export function cameraStartErrorMessage(err: unknown, isPermissionError: boolean): string {
   if (isPermissionError) {
-    return 'Permiso de cámara denegado. Actívalo en los ajustes del navegador o sube una foto del décimo.'
+    return 'Permiso de cámara denegado. Actívalo en los ajustes del móvil o del navegador, o introduce el décimo a mano.'
   }
   const raw = `${err instanceof Error ? `${err.name} ${err.message}` : String(err)}`
   if (/NotFoundError|DevicesNotFoundError|Requested device not found/i.test(raw)) {
