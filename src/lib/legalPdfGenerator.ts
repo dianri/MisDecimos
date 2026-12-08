@@ -85,6 +85,58 @@ export const PDF_DISCLAIMER_LINES = [
   'en el cobro o reparto de premios. El unico resultado valido es la lista oficial de SELAE.',
 ]
 
+/** v1.39.1: cláusula final de exención de responsabilidad (al final del documento). */
+export const PDF_LIABILITY_DISCLAIMER =
+  'Mis Décimos es una herramienta de registro entre particulares. No es una entidad certificadora ni intermediaria, no custodia décimos ni dinero y no se hace responsable del cumplimiento de este acuerdo, de la veracidad de los datos introducidos ni del cobro o reparto de premios, que corresponde exclusivamente a las partes.'
+
+/** Parte un texto en líneas que caben en `maxWidth` con la fuente y el tamaño dados. */
+export function wrapPdfText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const words = safePdfText(text).split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word
+    if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      lines.push(line)
+      line = word
+    } else {
+      line = candidate
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+/**
+ * v1.39.1: dibuja el texto colocando cada «€» por separado, con un pequeño margen a cada lado,
+ * para que el símbolo no se monte sobre el paréntesis en visores que usan otra métrica de fuente.
+ */
+export function drawPdfText(
+  page: PDFPage,
+  text: string,
+  opts: { x: number; y: number; size: number; font: PDFFont; color: ReturnType<typeof rgb> }
+): void {
+  const safe = safePdfText(text)
+  if (!safe.includes('€')) {
+    page.drawText(safe, opts)
+    return
+  }
+  const gap = opts.size * 0.1
+  const parts = safe.split('€')
+  let cx = opts.x
+  parts.forEach((part, idx) => {
+    if (part) {
+      page.drawText(part, { ...opts, x: cx })
+      cx += opts.font.widthOfTextAtSize(part, opts.size)
+    }
+    if (idx < parts.length - 1) {
+      cx += gap
+      page.drawText('€', { ...opts, x: cx })
+      cx += opts.font.widthOfTextAtSize('€', opts.size) + gap
+    }
+  })
+}
+
 function drawDisclaimerFooter(doc: PDFDocument, font: PDFFont, color: ReturnType<typeof rgb>, margin: number): void {
   for (const pg of doc.getPages()) {
     PDF_DISCLAIMER_LINES.forEach((line, idx) => {
@@ -174,7 +226,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     font: PDFFont = fontRegular,
     color = dark
   ) => {
-    page.drawText(safePdfText(text), { x, y: yPos, size, font, color })
+    drawPdfText(page, text, { x, y: yPos, size, font, color })
   }
 
   const drawWrappedLine = (
@@ -221,7 +273,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
   })
   drawText(
     input.certification
-      ? 'MIS DECIMOS - CERTIFICADO LEGAL DE CUSTODIA'
+      ? 'MIS DECIMOS - ACUERDO LEGAL DE CUSTODIA'
       : 'MIS DECIMOS - DOCUMENTO DE ACUERDO',
     margin + 14,
     y - 22,
@@ -330,7 +382,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     const custodianBoxHeight = hasDualCustodianName ? 92 : 78
 
     ensureSpace(custodianBoxHeight + 38)
-    drawText('2. CERTIFICACION DIGITAL DEL DEPOSITARIO', margin, y, 10.5, fontBold, granite)
+    drawText('2. FIRMA DIGITAL DEL DEPOSITARIO', margin, y, 10.5, fontBold, granite)
     y -= 6
     page.drawLine({
       start: { x: margin, y },
@@ -428,7 +480,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     y -= custodianBoxHeight + 14
   } else {
     ensureSpace(88)
-    drawText('2. CERTIFICACION DEL DEPOSITARIO', margin, y, 10.5, fontBold, granite)
+    drawText('2. FIRMA DEL DEPOSITARIO', margin, y, 10.5, fontBold, granite)
     y -= 6
     page.drawLine({
       start: { x: margin, y },
@@ -647,6 +699,19 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
     }
   }
 
+  // v1.39.1: exención de responsabilidad al final del documento
+  {
+    const lines = wrapPdfText(PDF_LIABILITY_DISCLAIMER, fontRegular, 8, contentWidth)
+    ensureSpace(24 + lines.length * 10)
+    y -= 6
+    drawText('AVISO DE RESPONSABILIDAD', margin, y, 9, fontBold, granite)
+    y -= 12
+    for (const line of lines) {
+      drawText(line, margin, y, 8, fontRegular, dark)
+      y -= 10
+    }
+  }
+
   drawDisclaimerFooter(doc, fontRegular, muted, margin)
   return doc.save()
 }
@@ -733,7 +798,7 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
     font: PDFFont = fontRegular,
     color = dark
   ) => {
-    page.drawText(safePdfText(text), { x, y: yPos, size, font, color })
+    drawPdfText(page, text, { x, y: yPos, size, font, color })
   }
 
   // Cabecera
@@ -929,6 +994,19 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
       dark
     )
     y -= 13
+  }
+
+  // v1.39.1: exención de responsabilidad al final del documento
+  {
+    const lines = wrapPdfText(PDF_LIABILITY_DISCLAIMER, fontRegular, 8, contentWidth)
+    ensureSpace(24 + lines.length * 10)
+    y -= 6
+    drawText('AVISO DE RESPONSABILIDAD', margin, y, 9, fontBold, granite)
+    y -= 12
+    for (const line of lines) {
+      drawText(line, margin, y, 8, fontRegular, dark)
+      y -= 10
+    }
   }
 
   drawDisclaimerFooter(doc, fontRegular, muted, margin)

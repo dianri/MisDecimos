@@ -15,6 +15,11 @@ import {
   supportsContinuousFocus,
   supportsTorch,
 } from '../../lib/scannerCamera'
+import {
+  cameraPermissionHelp,
+  currentCameraHelpPlatform,
+  type CameraPermissionHelp,
+} from '../../lib/cameraPermissionHelp'
 import { X, Camera, AlertCircle, RefreshCw, KeyRound, Flashlight, FlashlightOff } from 'lucide-react'
 import { DecimoIcon } from '../icons/DecimoIcon'
 
@@ -106,6 +111,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   }, [onClose])
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // v1.39.1: permiso denegado → instrucciones según el dispositivo
+  const [permissionHelp, setPermissionHelp] = useState<CameraPermissionHelp | null>(null)
   const [warningMsg, setWarningMsg] = useState<string | null>(null)
   const [showProximityHint, setShowProximityHint] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
@@ -444,6 +451,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         await forceReleaseCamera()
         setIsInitializing(false)
 
+        setPermissionHelp(isPermissionError ? cameraPermissionHelp(currentCameraHelpPlatform()) : null)
         setErrorMsg(cameraStartErrorMessage(err, isPermissionError))
       } finally {
         isTransitioningRef.current = false
@@ -627,20 +635,47 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
           {/* Mensaje de error / diagnóstico con botón de reintento limpio */}
           {errorMsg && (
-            <div className="absolute inset-4 flex flex-col items-center justify-center text-center p-5 bg-[#1D1D1F]/95 rounded-2xl border border-[#D04848]/40 space-y-3 z-30 animate-in fade-in zoom-in-95 duration-200">
+            <div className="absolute inset-4 flex flex-col items-center justify-center text-center p-5 bg-[#1D1D1F]/95 rounded-2xl border border-[#D04848]/40 space-y-3 z-30 animate-in fade-in zoom-in-95 duration-200 overflow-y-auto">
               <AlertCircle className="h-8 w-8 text-[#D04848] shrink-0" />
-              <p className="text-xs text-[#F5F5F7]/80 leading-relaxed max-w-xs">{errorMsg}</p>
-              <button
-                type="button"
-                onClick={async () => {
-                  setErrorMsg(null)
-                  await forceReleaseCamera()
-                  startCamera(0)
-                }}
-                className="px-4 py-2 rounded-xl bg-[#F5F5F7]/10 hover:bg-[#F5F5F7]/15 text-xs font-semibold text-[#F5F5F7] transition active:scale-95 shadow-sm cursor-pointer"
-              >
-                Reintentar cámara
-              </button>
+              {permissionHelp ? (
+                <div className="space-y-2 text-left max-w-xs">
+                  <p className="text-sm font-bold text-[#F5F5F7] text-center">{permissionHelp.title}</p>
+                  <p className="text-[11px] text-[#F5F5F7]/75 leading-relaxed">{permissionHelp.intro}</p>
+                  <ol className="list-decimal pl-4 space-y-1 text-[11px] text-[#F5F5F7]/90 leading-relaxed">
+                    {permissionHelp.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                  {permissionHelp.fallback && (
+                    <p className="text-[10px] text-[#F5F5F7]/60 leading-relaxed">{permissionHelp.fallback}</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-[#F5F5F7]/80 leading-relaxed max-w-xs">{errorMsg}</p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setErrorMsg(null)
+                    setPermissionHelp(null)
+                    await forceReleaseCamera()
+                    startCamera(0)
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#F5F5F7]/10 hover:bg-[#F5F5F7]/15 text-xs font-semibold text-[#F5F5F7] transition active:scale-95 shadow-sm cursor-pointer"
+                >
+                  Reintentar
+                </button>
+                {onManualEntry && (
+                  <button
+                    type="button"
+                    onClick={() => onManualEntry()}
+                    className="px-4 py-2 rounded-xl bg-[#C5A880] hover:bg-[#B8996E] text-xs font-semibold text-[#1D1D1F] transition active:scale-95 shadow-sm cursor-pointer"
+                  >
+                    Introducir a mano
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
