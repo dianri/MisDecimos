@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Archive, ArchiveRestore, Trash2, LogOut } from 'lucide-react'
+import { Archive, ArchiveRestore, Trash2, LogOut, Pencil } from 'lucide-react'
 import {
   SWIPE_ACTION_WIDTH,
   SWIPE_REVEAL_THRESHOLD_PX,
@@ -26,6 +26,9 @@ export interface SwipeableTicketCardProps {
   onArchiveClick: (ticketId: string) => void
   onDeleteClick: (ticketId: string) => void
   onRenounceClick?: (ticketId: string) => void
+  /** v1.38.0: el hueco de Eliminar se divide en Eliminar (arriba) y Editar (abajo). */
+  allowEdit?: boolean
+  onEditClick?: (ticketId: string) => void
   onCardClick: (ticketId: string) => void
   /** Pista única: la tarjeta se mueve sola a ambos lados (v1.34.0). */
   playSwipeHint?: boolean
@@ -42,6 +45,8 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
   onArchiveClick,
   onDeleteClick,
   onRenounceClick,
+  allowEdit = false,
+  onEditClick,
   onCardClick,
   playSwipeHint = false,
   children,
@@ -73,6 +78,13 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       onDeleteClick(ticketId)
     }
   })
+
+  const editTap = useReliableTap(() => {
+    setDragOffset(0)
+    onSwipeOpenChange(null, null)
+    onEditClick?.(ticketId)
+  })
+  const showEditAction = allowEdit && rightActionMode === 'delete' && Boolean(onEditClick)
 
   // Pista de deslizamiento: derecha, centro, izquierda, centro. Un toque la cancela.
   useEffect(() => {
@@ -146,8 +158,39 @@ export const SwipeableTicketCard: React.FC<SwipeableTicketCardProps> = ({
       </div>
       )}
 
-      {/* Fondo derecho: botón Eliminar (propietario) o Renunciar (participación) */}
-      {showRightAction && (
+      {/* Fondo derecho: botón Eliminar (propietario) o Renunciar (participación); con Editar
+          debajo cuando el décimo aún se puede editar (v1.38.0) */}
+      {showRightAction && showEditAction && (
+        <div
+          className="absolute inset-y-0 right-0 flex flex-col items-end"
+          style={{
+            width: `${SWIPE_ACTION_WIDTH + SWIPE_UNDERLAP_PX}px`,
+            background: 'linear-gradient(to bottom, #D04848 50%, #C5A880 50%)',
+          }}
+        >
+          <button
+            type="button"
+            style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
+            {...rightActionTap}
+            aria-label="Eliminar décimo"
+            className="flex-1 min-h-0 flex flex-col items-center justify-center gap-0.5 bg-[#D04848] hover:bg-[#B83B3B] text-white font-semibold text-[11px] active:scale-95 transition cursor-pointer"
+          >
+            <Trash2 className="w-4.5 h-4.5" />
+            <span>Eliminar</span>
+          </button>
+          <button
+            type="button"
+            style={{ width: `${SWIPE_ACTION_WIDTH}px` }}
+            {...editTap}
+            aria-label="Editar décimo"
+            className="flex-1 min-h-0 flex flex-col items-center justify-center gap-0.5 bg-[#C5A880] hover:bg-[#B8996E] text-[#1D1D1F] font-semibold text-[11px] active:scale-95 transition cursor-pointer"
+          >
+            <Pencil className="w-4.5 h-4.5" />
+            <span>Editar</span>
+          </button>
+        </div>
+      )}
+      {showRightAction && !showEditAction && (
         <div
           className="absolute inset-y-0 right-0 flex items-center justify-end bg-[#D04848]"
           style={{ width: `${SWIPE_ACTION_WIDTH + SWIPE_UNDERLAP_PX}px` }}

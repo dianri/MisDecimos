@@ -4,7 +4,7 @@
  * reproduce los importes y los textos que ve el propietario antes de confirmar.
  */
 export interface EqualSplitPreview {
-  /** Porcentaje que conserva el propietario (0 si no se incluye). */
+  /** Porcentaje real que conserva el propietario, con el resto oculto (v1.38.0). */
   ownerPart: number
   /** Porcentaje de cada participación creada para otras personas. */
   basePart: number
@@ -19,6 +19,8 @@ export interface EqualSplitPreview {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
+/** Trunca a centésimas como `trunc(x, 2)` en PostgreSQL. */
+const trunc2 = (n: number) => Math.floor(n * 100 + 1e-9) / 100
 
 export function computeEqualSplitPreview(input: {
   availablePercentage: number
@@ -27,16 +29,17 @@ export function computeEqualSplitPreview(input: {
 }): EqualSplitPreview {
   const available = Number(input.availablePercentage) || 0
   const parts = Math.max(1, Math.floor(Number(input.partsCount) || 1))
-  const basePart = round2(available / parts)
+  // v1.38.0: todas las partes iguales (truncadas); el resto se lo queda el propietario sin mostrarlo
+  const basePart = trunc2(available / parts)
   const participationCount = input.ownerIncluded ? parts - 1 : parts
-  // El propietario absorbe el redondeo cuando participa
-  const ownerPart = input.ownerIncluded ? round2(available - basePart * (parts - 1)) : 0
+  const ownerPart = round2(available - basePart * participationCount)
+  const visibleOwnerPart = input.ownerIncluded ? basePart : 0
 
   return {
     ownerPart,
     basePart,
     participationCount,
-    ownerLine: `Tú: ${ownerPart}%`,
+    ownerLine: `Tú: ${visibleOwnerPart}%`,
     participationLines: Array.from(
       { length: Math.max(0, participationCount) },
       (_, i) => (participationCount === 1 ? `Participación: ${basePart}%` : `Participación ${i + 1}: ${basePart}%`)

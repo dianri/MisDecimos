@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.37.1` (Producción estable)  
+**Versión actual:** `1.38.0` (Producción estable)  
 **Última actualización:** 2026-12-08  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Reparto exacto, editar décimo y compartir paso a paso (v1.38.0):**
+- Migración `20261208090000_exact_split_and_ticket_edit` (producción y staging, funciones idénticas comprobadas por md5): `create_equal_split_participations` trunca las partes y deja el resto al propietario (participe o no); `cancel_pending_invite` en modo «repartir» recalcula el reparto completo cuando es igualitario (4 → 3 → 2 partes deja 50 % / 50 %); nuevas `can_edit_ticket_details` y `update_ticket_details` (solo propietario, sin participaciones aceptadas, sin firma ni comprobación; evento `DECIMO_EDITADO`). Probado en producción en transacción revertida (33,34/33,33/33,33 → 50/50; sin participar 0,01 oculto; edición bloqueada con participación aceptada, a otro usuario y por `UPDATE` directo). En pantalla el propietario ve el mismo % que los demás (`visibleOwnerPercent`). Editar al deslizar (Eliminar arriba, Editar abajo) reutiliza `TicketFormModal` en modo edición. `ShareInviteModal` guía paso a paso con barra de progreso y salta las invitaciones que ya no están pendientes (`resolveUnavailableInviteIds`), lo que corrige el envío de una invitación ya reclamada.
 
 **Sin resalte al deslizar partícipes (v1.37.1):**
 - `SwipeableShareCard` pinta el rojo de la acción con 22 px extra por debajo de las esquinas (como `SwipeableTicketCard`) y la tarjeta del partícipe pierde la sombra, así que al deslizar no asoma ningún borde claro. Sin cambios de base de datos.

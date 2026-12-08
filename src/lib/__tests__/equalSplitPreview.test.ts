@@ -9,7 +9,8 @@ test('Partes iguales incluyéndote: tú absorbes el redondeo y se crean N-1 part
   assert.equal(p.basePart, 33.33)
   assert.equal(p.ownerPart, 33.34)
   assert.equal(p.participationCount, 2)
-  assert.equal(p.ownerLine, 'Tú: 33.34%')
+  // v1.38.0: el propietario ve el mismo porcentaje que los demás; el resto queda oculto
+  assert.equal(p.ownerLine, 'Tú: 33.33%')
   assert.deepEqual(p.participationLines, ['Participación 1: 33.33%', 'Participación 2: 33.33%'])
   assert.equal(p.excludedNotice, null)
 })
@@ -53,4 +54,15 @@ test('CreateParticipationSheet usa «¿Te incluye?», textos nuevos y sin colore
   assert.ok(!equalBlock.includes('bg-white '))
   assert.ok(!equalBlock.includes('text-gray-'))
   assert.ok(equalBlock.includes('aria-checked={ownerParticipates}'))
+})
+
+test('v1.38.0: sin incluirte, las partes se truncan y el resto (0,01) queda oculto para el propietario', () => {
+  const p = computeEqualSplitPreview({ availablePercentage: 100, partsCount: 3, ownerIncluded: false })
+  assert.equal(p.basePart, 33.33)
+  assert.equal(p.ownerPart, 0.01)
+  assert.equal(p.ownerLine, 'Tú: 0%')
+  const six = computeEqualSplitPreview({ availablePercentage: 100, partsCount: 6, ownerIncluded: true })
+  assert.equal(six.basePart, 16.66)
+  assert.equal(six.ownerPart, 16.7)
+  assert.equal(six.ownerLine, 'Tú: 16.66%')
 })
