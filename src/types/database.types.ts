@@ -904,6 +904,10 @@ export type Database = {
       }
       confirm_prize_received: { Args: { p_ticket_id: string }; Returns: Json }
       equalize_ticket_shares: { Args: { p_ticket_id: string }; Returns: Json }
+      delete_own_ticket: {
+        Args: { p_ticket_id: string; p_from_archive?: boolean }
+        Returns: undefined
+      }
       create_equal_split_participations: {
         Args: {
           p_owner_participates?: boolean

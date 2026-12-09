@@ -79,14 +79,14 @@ export const TermsAndConditionsModal: React.FC<TermsAndConditionsModalProps> = (
           </button>
         </div>
 
-        {/* Contenido completo de los 7 apartados */}
+        {/* Contenido completo de los apartados */}
         <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4 text-xs text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 leading-relaxed">
           {TERMS_AND_CONDITIONS_SECTIONS.map((section) => (
             <section key={section.id} className="space-y-1">
               <h4 className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {section.title}
               </h4>
-              <p>{section.body}</p>
+              <p className="whitespace-pre-line">{section.body}</p>
             </section>
           ))}
         </div>

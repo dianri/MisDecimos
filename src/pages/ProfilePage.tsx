@@ -210,7 +210,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       onConfirm: async () => {
         try {
           setArchivedActionId(ticketId)
-          const { error } = await supabase.from('tickets').delete().eq('id', ticketId)
+          // v1.39.2: el servidor comprueba las reglas y confirma el borrado (antes RLS lo descartaba en silencio)
+          const { error } = await supabase.rpc('delete_own_ticket', {
+            p_ticket_id: ticketId,
+            p_from_archive: true,
+          })
           if (error) throw error
 
           setStatusMsg({ type: 'success', text: 'Décimo eliminado definitivamente.' })

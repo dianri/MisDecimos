@@ -1,7 +1,7 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.39.1` (Producción estable)  
-**Última actualización:** 2026-12-08  
+**Versión actual:** `1.39.2` (Producción estable)  
+**Última actualización:** 2026-12-09  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
 **Backend Supabase:** `xmdghpyfrblmtjtevtru` (producción) · `lpwhggayqccsmszijmqj` (pre-producción, preparado)  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**Borrado verificado, importes iguales y Términos v2 (v1.39.2):**
+- Migración `20261209090000_delete_own_ticket` (producción y staging): RPC `delete_own_ticket(p_ticket_id, p_from_archive)` que comprueba propietario, liquidado y participaciones aceptadas (y, desde Archivados, invitaciones pendientes) y confirma que la fila se ha borrado; la lista y Archivados la usan en lugar de `delete` directo (la política `tickets_delete` descartaba en silencio los décimos con participaciones aceptadas). `computeDisplayShares` muestra a todos el mismo % e importe a la baja (detalle, «Nueva participación», resúmenes y PDF) y `formatRemainderNote` añade al PDF el resto a cargo del propietario. Términos `2026-12-v2` con el texto del propietario (8 apartados, párrafos separados).
 
 **Ayuda de permiso de cámara y acuerdo legal (v1.39.1):**
 - `cameraPermissionHelp.ts` detecta app de Android (standalone o TWA), Chrome Android, iPhone/iPad u ordenador y muestra los pasos para reactivar la cámara en el escáner, con «Reintentar» e «Introducir a mano». El PDF con certificado se titula «Acuerdo legal de custodia», los apartados «Firma (digital) del depositario», ambos documentos acaban con `PDF_LIABILITY_DISCLAIMER` y `drawPdfText` coloca cada € por separado para que no se monte sobre el paréntesis. Sin cambios de base de datos.

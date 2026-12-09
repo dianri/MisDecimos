@@ -2,7 +2,6 @@ import React, { useEffect } from 'react'
 import { ArrowLeft, FileText, ShieldCheck, UserX } from 'lucide-react'
 import {
   LEGAL_CONTACT_EMAIL,
-  LEGAL_LAST_UPDATED,
   LEGAL_PATHS,
   getLegalPageContent,
   type LegalPageKind,
@@ -56,7 +55,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
               {content.title}
             </h1>
             <p className="text-[11px] font-medium text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-              Mis Décimos · Última actualización: {LEGAL_LAST_UPDATED} · Versión {content.version}
+              Mis Décimos · Última actualización: {content.lastUpdated} · Versión {content.version}
             </p>
           </header>
 
@@ -64,7 +63,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
             {content.sections.map((section) => (
               <section key={section.id} id={section.id} className="space-y-1.5">
                 <h2 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">{section.title}</h2>
-                <p className="text-[13px] leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80">
+                <p className="text-[13px] leading-relaxed text-[#1D1D1F]/80 dark:text-[#F5F5F7]/80 whitespace-pre-line">
                   {section.body}
                 </p>
               </section>
