@@ -119,6 +119,14 @@ const ACTION_MAP: Record<string, AuditEventPresentation> = {
     bgClass: 'bg-red-50 dark:bg-red-500/15',
     borderClass: 'border-red-200 dark:border-red-500/30',
   },
+  ACCOUNT_DELETED: {
+    title: 'Cuenta eliminada',
+    category: 'ticket',
+    iconName: 'trash',
+    colorClass: 'text-red-700 dark:text-red-300',
+    bgClass: 'bg-red-50 dark:bg-red-500/15',
+    borderClass: 'border-red-200 dark:border-red-500/30',
+  },
 
   // --- Ciclo de vida de participaciones ---
   SHARE_INVITED: {

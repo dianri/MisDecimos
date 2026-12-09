@@ -358,6 +358,8 @@ export const AlertsPage: React.FC<AlertsPageProps> = ({
       case 'WAIVER_REQUEST':
       case 'WAIVER_REJECTED':
       case 'PAYOUT_REMINDER':
+      case 'ACCOUNT_DELETION_REQUESTED':
+      case 'ACCOUNT_DELETED':
         return {
           icon: AlertTriangle,
           bgClass: 'bg-amber-100',

@@ -47,7 +47,7 @@ test('eliminar-cuenta - ruta pública con pasos, datos borrados, conservados y p
   const page = getLegalPageContent('eliminar-cuenta')
   assert.match(page.title, /Mis Décimos/)
   const text = page.sections.map((s) => s.body).join(' ')
-  for (const word of ['Perfil', 'Eliminar mi cuenta', LEGAL_CONTACT_EMAIL, '30 días', '5 años']) {
+  for (const word of ['Perfil', 'Eliminar mi cuenta', 'ELIMINAR', LEGAL_CONTACT_EMAIL, '30 días', '5 años', '17.3.e', 'se aplaza', 'avisamos']) {
     assert.ok(text.includes(word), `falta «${word}»`)
   }
   assert.ok(page.sections.some((s) => s.id === 'se-borra'))

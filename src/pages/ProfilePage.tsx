@@ -26,6 +26,7 @@ import { restoreScrollSoon, saveProfileScroll, takeProfileScroll } from '../lib/
 import { VersionBadge } from '../components/common/VersionBadge'
 import { TermsAndConditionsModal } from '../components/common/TermsAndConditionsModal'
 import { ConfirmActionModal } from '../components/common/ConfirmActionModal'
+import { AccountDeletionCard } from '../components/profile/AccountDeletionCard'
 import {
   buildDeleteTicketConfirmConfig,
   buildSignOutConfirmConfig,
@@ -74,12 +75,6 @@ import {
   MessageCircleQuestion,
   UserCog,
 } from 'lucide-react'
-import {
-  ACCOUNT_DELETION_MAX_DAYS,
-  LEGAL_CONTACT_EMAIL,
-  LEGAL_PATHS,
-  buildAccountDeletionMailto,
-} from '../lib/legalPages'
 
 export type ProfileSection = 'datos' | 'notificaciones' | 'seguridad' | 'archivados' | 'cuenta'
 
@@ -1005,27 +1000,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   Formas con las que puedes entrar en tu cuenta.
                 </p>
               </div>
-              <div className="bg-white dark:bg-[#1D1D1F] rounded-[22px] border border-[#1D1D1F]/[0.07] dark:border-[#F5F5F7]/[0.08] shadow-sm p-5 space-y-3 text-xs leading-relaxed text-[#1D1D1F]/70 dark:text-[#F5F5F7]/70">
-                <h3 className="text-sm font-bold text-[#D04848]">Eliminar mi cuenta</h3>
-            <p>
-              Se eliminarán tu cuenta, tu perfil, tus décimos no compartidos y tus notas en un plazo máximo de{' '}
-              {ACCOUNT_DELETION_MAX_DAYS} días. Los datos de décimos compartidos con otras personas se conservan
-              bloqueados el tiempo que exige la ley.{' '}
-              <a href={LEGAL_PATHS['eliminar-cuenta']} className="font-semibold underline text-[#3A5245] dark:text-[#C5A880]">
-                Ver qué se borra y qué se conserva
-              </a>
-              .
-            </p>
-            <a
-              href={buildAccountDeletionMailto(profile?.email || user?.email)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition"
-            >
-              Solicitar la eliminación
-            </a>
-            <p className="text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55">
-              Se abrirá un correo ya preparado para {LEGAL_CONTACT_EMAIL}. Envíalo sin cambiar el asunto.
-            </p>
-              </div>
+              {user?.id && <AccountDeletionCard userId={user.id} onSignOut={signOut} />}
             </div>
           )}
 
