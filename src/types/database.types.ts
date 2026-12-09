@@ -329,6 +329,8 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          deleted_at: string | null
+          deletion_requested_at: string | null
           display_name: string | null
           email: string | null
           id: string
@@ -341,6 +343,8 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deletion_requested_at?: string | null
           display_name?: string | null
           email?: string | null
           id: string
@@ -353,6 +357,8 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deletion_requested_at?: string | null
           display_name?: string | null
           email?: string | null
           id?: string
@@ -890,6 +896,7 @@ export type Database = {
       app_project_url: { Args: never; Returns: string }
       can_edit_ticket_details: { Args: { p_ticket_id: string }; Returns: boolean }
       can_view_profile: { Args: { p_profile_id: string }; Returns: boolean }
+      cancel_account_deletion: { Args: never; Returns: boolean }
       cancel_all_pending_invites: {
         Args: { p_ticket_id: string }
         Returns: number
@@ -908,6 +915,8 @@ export type Database = {
         Args: { p_ticket_id: string; p_from_archive?: boolean }
         Returns: undefined
       }
+      get_account_deletion_status: { Args: never; Returns: Json }
+      request_account_deletion: { Args: never; Returns: Json }
       create_equal_split_participations: {
         Args: {
           p_owner_participates?: boolean

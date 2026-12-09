@@ -12,9 +12,10 @@ import {
 export type LegalPageKind = 'privacidad' | 'terminos' | 'eliminar-cuenta'
 
 export const LEGAL_CONTACT_EMAIL = 'privacidad@misdecimos.es'
-export const PRIVACY_POLICY_VERSION = '2026-12-v1'
-export const LEGAL_LAST_UPDATED = '4 de diciembre de 2026'
-/** v1.39.2: los Términos (versión 2026-12-v2) se actualizaron después que la privacidad. */
+export const PRIVACY_POLICY_VERSION = '2026-12-v2'
+/** v1.40.0: privacidad y eliminación de cuenta actualizadas por la eliminación automática. */
+export const LEGAL_LAST_UPDATED = '9 de diciembre de 2026'
+/** v1.39.2: Términos versión 2026-12-v2. */
 export const TERMS_LAST_UPDATED = '9 de diciembre de 2026'
 
 export const LEGAL_PATHS: Record<LegalPageKind, string> = {
@@ -63,7 +64,7 @@ export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
   {
     id: 'conservacion',
     title: '6. Cuánto tiempo los conservamos',
-    body: 'Mientras mantengas tu cuenta. Si la eliminas, borraremos tus datos salvo los que deban conservarse por obligación legal o para la defensa de derechos de las partes de una participación (por ejemplo, el registro de auditoría de un décimo compartido), que se conservarán bloqueados durante los plazos legales.',
+    body: 'Mientras mantengas tu cuenta. Si la eliminas, borraremos tus datos salvo los que deban conservarse por obligación legal o para la defensa de los derechos de las demás partes de un décimo compartido (tu nombre, tu participación, el registro de auditoría, los cobros, las firmas y el acuerdo), que se conservarán bloqueados hasta 5 años desde el sorteo. Si tienes un décimo compartido cuyo sorteo aún no se ha celebrado o con un premio sin repartir, la eliminación se aplaza hasta que termine, porque esos datos son necesarios para que las demás partes puedan reclamar su parte (artículo 17.3.e del RGPD).',
   },
   {
     id: 'derechos',
@@ -88,7 +89,7 @@ export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
 ]
 
 export const ACCOUNT_DELETION_TITLE = 'Eliminar tu cuenta de Mis Décimos'
-export const ACCOUNT_DELETION_VERSION = '2026-12-v1'
+export const ACCOUNT_DELETION_VERSION = '2026-12-v2'
 /** Plazo máximo (días) para atender una solicitud de eliminación (RGPD: un mes). */
 export const ACCOUNT_DELETION_MAX_DAYS = 30
 export const ACCOUNT_DELETION_SUBJECT = 'Solicitud de eliminación de cuenta - Mis Décimos'
@@ -96,27 +97,32 @@ export const ACCOUNT_DELETION_SUBJECT = 'Solicitud de eliminación de cuenta - M
 export const ACCOUNT_DELETION_SECTIONS: TermsSection[] = [
   {
     id: 'como',
-    title: '1. Cómo solicitarlo',
-    body: `Desde la app Mis Décimos: entra en Perfil y pulsa «Eliminar mi cuenta» y después «Solicitar la eliminación». Se abrirá un correo ya preparado a ${LEGAL_CONTACT_EMAIL}; envíalo sin cambiar el asunto. Si no puedes entrar en la app, escribe tú mismo a ${LEGAL_CONTACT_EMAIL} desde el correo con el que usas Mis Décimos, con el asunto «${ACCOUNT_DELETION_SUBJECT}».`,
+    title: '1. Cómo eliminarla',
+    body: `Desde la app Mis Décimos: entra en Perfil → Cuenta, pulsa «Eliminar mi cuenta», escribe ELIMINAR y confirma. No hace falta escribirnos. Si no puedes entrar en la app, escribe a ${LEGAL_CONTACT_EMAIL} desde el correo con el que usas Mis Décimos, con el asunto «${ACCOUNT_DELETION_SUBJECT}», y la eliminaremos en un plazo máximo de ${ACCOUNT_DELETION_MAX_DAYS} días con las mismas reglas.`,
   },
   {
     id: 'plazo',
-    title: '2. Qué pasa después',
-    body: `Comprobaremos que la solicitud viene del correo de la cuenta y la eliminaremos en un plazo máximo de ${ACCOUNT_DELETION_MAX_DAYS} días. Te confirmaremos por correo cuando esté hecho. Desde ese momento no podrás volver a entrar con esa cuenta; si más adelante quieres usar la app, tendrás que registrarte de nuevo.`,
+    title: '2. Cuándo se elimina',
+    body: 'Si no tienes décimos compartidos pendientes, al momento. Si tienes algún décimo compartido cuyo sorteo aún no se ha celebrado o con un premio sin repartir, la eliminación se aplaza y se completa sola cuando termine: esos datos son necesarios para que las demás personas puedan reclamar su parte (artículo 17.3.e del RGPD). Mientras tanto puedes seguir usando la app o cancelar la solicitud. Una vez eliminada no podrás volver a entrar con esa cuenta; si más adelante quieres usar la app, tendrás que registrarte de nuevo.',
+  },
+  {
+    id: 'avisos',
+    title: '3. Aviso a las demás personas',
+    body: 'Cuando pides la eliminación y cuando se completa, avisamos en la app a las personas con las que compartes décimos, para que sepan que su participación y el acuerdo siguen vigentes y puedan descargar el PDF del acuerdo.',
   },
   {
     id: 'se-borra',
-    title: '3. Datos que se eliminan',
-    body: 'Tu cuenta y tus datos de acceso; tu perfil (nombre visible, foto, teléfono y correo); los décimos que tienes guardados y que no compartes con nadie, con sus fotos; tus notas privadas; tus suscripciones a notificaciones y tus avisos; y las invitaciones pendientes que hayas enviado o recibido.',
+    title: '4. Datos que se eliminan',
+    body: 'Tu acceso (correo, inicio de sesión con Google y sesiones abiertas); tu correo, teléfono y foto de perfil; los décimos que tienes guardados y que no compartes con nadie, con sus fotos; tus notas privadas; tus avisos y suscripciones a notificaciones; tus mensajes de ayuda; y las invitaciones pendientes que hayas enviado.',
   },
   {
     id: 'se-conserva',
-    title: '4. Datos que se conservan y durante cuánto tiempo',
-    body: 'Si participas en un décimo compartido con otras personas, se conservan, bloqueados y sin uso para otros fines, los datos necesarios para proteger a las demás partes: tu porcentaje en ese décimo, el registro de auditoría, los premios cobrados y, si firmaste la custodia, la firma, el DNI/NIE o el certificado y el documento generado. Se guardan durante el plazo de prescripción de las acciones legales que puedan derivarse (hasta 5 años desde el sorteo) y después se eliminan. En la app, el resto de participantes dejarán de ver tu foto y tu nombre se sustituirá por «Usuario eliminado».',
+    title: '5. Datos que se conservan y durante cuánto tiempo',
+    body: 'En los décimos compartidos con otras personas se conservan, bloqueados y sin uso para otros fines, los datos necesarios para protegerlas: tu nombre tal como figuraba, tu participación, el registro de auditoría, los cobros y, si firmaste el acuerdo, la firma, el DNI/NIE o el certificado. Tu correo y tu teléfono se guardan aparte, bloqueados y solo accesibles por el responsable ante un requerimiento legal. Todo ello se conserva durante el plazo de prescripción de las acciones legales (hasta 5 años desde el último sorteo) y después se borra automáticamente; tu nombre pasa a mostrarse como «Usuario eliminado».',
   },
   {
     id: 'parcial',
-    title: '5. Eliminar solo algunos datos',
+    title: '6. Eliminar solo algunos datos',
     body: `Sin eliminar la cuenta puedes borrar tú mismo tu foto de perfil y tus décimos archivados desde Perfil, y tus notas desde cada décimo. Para cualquier otro dato, escribe a ${LEGAL_CONTACT_EMAIL} indicando qué quieres eliminar.`,
   },
 ]
