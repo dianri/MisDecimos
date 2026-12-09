@@ -16,6 +16,10 @@ export interface EqualSplitPreview {
   participationLines: string[]
   /** Aviso cuando el propietario no se incluye en el reparto (null si se incluye). */
   excludedNotice: string | null
+  /** v1.39.2: porcentaje que se muestra al propietario (igual que los demás, o 0 si no participa). */
+  visibleOwnerPart: number
+  /** v1.39.2: importe de cada parte en céntimos, redondeado a la baja (null sin importe total). */
+  partCents: number | null
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -26,6 +30,8 @@ export function computeEqualSplitPreview(input: {
   availablePercentage: number
   partsCount: number
   ownerIncluded: boolean
+  /** Importe total del registro en céntimos (20 € × décimos). */
+  totalCents?: number
 }): EqualSplitPreview {
   const available = Number(input.availablePercentage) || 0
   const parts = Math.max(1, Math.floor(Number(input.partsCount) || 1))
@@ -35,9 +41,17 @@ export function computeEqualSplitPreview(input: {
   const ownerPart = round2(available - basePart * participationCount)
   const visibleOwnerPart = input.ownerIncluded ? basePart : 0
 
+  const totalCents = Number(input.totalCents)
+  const partCents =
+    Number.isFinite(totalCents) && totalCents > 0
+      ? Math.floor((Math.round(totalCents) * Math.round(basePart * 100)) / 10_000)
+      : null
+
   return {
     ownerPart,
     basePart,
+    visibleOwnerPart,
+    partCents,
     participationCount,
     ownerLine: `Tú: ${visibleOwnerPart}%`,
     participationLines: Array.from(

@@ -55,7 +55,7 @@ import {
 } from '../../services/prizeService'
 import { extractSupabaseErrorMessage } from '../../lib/legalAuditHelper'
 
-import { allocateShareCents, participantShareCents, type ShareSlice } from '../../lib/shareAmountAllocation'
+import { computeDisplayShares, participantShareCents, type ShareSlice } from '../../lib/shareAmountAllocation'
 
 // Importe base del décimo usado en el reparto (20 €)
 const TICKET_BASE_CENTS_PER_DECIMO = 2000
@@ -620,13 +620,16 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
       ? [{ id: '__pendiente__', percentage: unassignedPct, isOwner: false }]
       : []),
   ]
-  const prizeCentsById = allocateShareCents(prizeAmountCents, allocationSlices)
+  // v1.39.2: todos ven el mismo importe (redondeo a la baja); el resto queda al propietario sin mostrarlo
+  const toCentsMap = (display: ReturnType<typeof computeDisplayShares>) =>
+    new Map([...display.byId].map(([id, item]) => [id, item.cents]))
+  const prizeCentsById = toCentsMap(computeDisplayShares(prizeAmountCents, allocationSlices))
   // Importe aportado por cada participación: total del registro (20 € × décimos)
   const TICKET_BASE_CENTS =
     Number(ticketPrice) > 0
       ? Math.round(Number(ticketPrice) * 100)
       : TICKET_BASE_CENTS_PER_DECIMO * normalizeDecimoCount(decimoCount)
-  const baseCentsById = allocateShareCents(TICKET_BASE_CENTS, allocationSlices)
+  const baseCentsById = toCentsMap(computeDisplayShares(TICKET_BASE_CENTS, allocationSlices))
   const formatCents = (cents: number) =>
     (cents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const pendingPct = isOwner ? totalPendingPct : unassignedPct
@@ -1371,6 +1374,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         ticketNumber={ticketNumber}
         drawName={drawName}
         availablePercentage={ownerPct}
+        totalCents={TICKET_BASE_CENTS}
         onEqualSplitComplete={async (createdInvitations) => {
           setShowCreateSheet(false)
           if (createdInvitations.length > 0) {

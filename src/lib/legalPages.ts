@@ -14,6 +14,8 @@ export type LegalPageKind = 'privacidad' | 'terminos' | 'eliminar-cuenta'
 export const LEGAL_CONTACT_EMAIL = 'privacidad@misdecimos.es'
 export const PRIVACY_POLICY_VERSION = '2026-12-v1'
 export const LEGAL_LAST_UPDATED = '4 de diciembre de 2026'
+/** v1.39.2: los Términos (versión 2026-12-v2) se actualizaron después que la privacidad. */
+export const TERMS_LAST_UPDATED = '9 de diciembre de 2026'
 
 export const LEGAL_PATHS: Record<LegalPageKind, string> = {
   privacidad: '/privacidad',
@@ -137,19 +139,21 @@ export interface LegalPageContent {
   kind: LegalPageKind
   title: string
   version: string
+  lastUpdated: string
   sections: TermsSection[]
 }
 
 export function getLegalPageContent(kind: LegalPageKind): LegalPageContent {
   if (kind === 'eliminar-cuenta') {
-    return { kind, title: ACCOUNT_DELETION_TITLE, version: ACCOUNT_DELETION_VERSION, sections: ACCOUNT_DELETION_SECTIONS }
+    return { kind, title: ACCOUNT_DELETION_TITLE, version: ACCOUNT_DELETION_VERSION, lastUpdated: LEGAL_LAST_UPDATED, sections: ACCOUNT_DELETION_SECTIONS }
   }
   return kind === 'privacidad'
-    ? { kind, title: PRIVACY_POLICY_TITLE, version: PRIVACY_POLICY_VERSION, sections: PRIVACY_POLICY_SECTIONS }
+    ? { kind, title: PRIVACY_POLICY_TITLE, version: PRIVACY_POLICY_VERSION, lastUpdated: LEGAL_LAST_UPDATED, sections: PRIVACY_POLICY_SECTIONS }
     : {
         kind,
         title: TERMS_AND_CONDITIONS_TITLE,
         version: CURRENT_TERMS_VERSION,
+        lastUpdated: TERMS_LAST_UPDATED,
         sections: TERMS_AND_CONDITIONS_SECTIONS,
       }
 }
