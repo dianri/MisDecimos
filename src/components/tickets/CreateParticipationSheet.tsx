@@ -18,6 +18,8 @@ export interface CreateParticipationSheetProps {
   ticketNumber: string
   drawName: string
   availablePercentage: number
+  /** v1.39.2: importe total del registro en céntimos, para mostrar el importe de cada parte. */
+  totalCents?: number
   onClose: () => void
   onEqualSplitComplete: (createdInvitations: ShareableInviteItem[]) => void
 }
@@ -28,6 +30,7 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
   ticketNumber,
   drawName,
   availablePercentage,
+  totalCents,
   onClose,
   onEqualSplitComplete,
 }) => {
@@ -126,7 +129,12 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
     availablePercentage,
     partsCount,
     ownerIncluded: ownerParticipates,
+    totalCents,
   })
+  const partAmountLabel =
+    splitPreview.partCents != null
+      ? ` · ${(splitPreview.partCents / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`
+      : ''
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-sm">
@@ -238,7 +246,8 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                 <p>
                   • Tú:{' '}
                   <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {splitPreview.ownerPart}%
+                    {splitPreview.visibleOwnerPart}%
+                    {splitPreview.visibleOwnerPart > 0 ? partAmountLabel : ''}
                   </strong>
                 </p>
                 {splitPreview.participationLines.map((line) => {
@@ -246,7 +255,10 @@ export const CreateParticipationSheet: React.FC<CreateParticipationSheetProps> =
                   return (
                     <p key={line}>
                       • {name}:{' '}
-                      <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{pct}</strong>
+                      <strong className="tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {pct}
+                        {partAmountLabel}
+                      </strong>
                     </p>
                   )
                 })}

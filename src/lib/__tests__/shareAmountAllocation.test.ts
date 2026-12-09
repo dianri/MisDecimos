@@ -58,7 +58,12 @@ test('userShareCents - partícipe a la baja; depositario sin datos del resto usa
   assert.equal(userShareCents({ totalCents: 2000, percentage: 33.34, isOwner: true }), 667)
   assert.equal(
     userShareCents({ totalCents: 2000, percentage: 33.34, isOwner: true, otherPercentages: [33.33, 33.33] }),
-    668
+    666 // v1.39.2: en un reparto igual el propietario ve lo mismo que los demás
+  )
+  // Reparto no igual: el propietario sigue absorbiendo el resto
+  assert.equal(
+    userShareCents({ totalCents: 2000, percentage: 50, isOwner: true, otherPercentages: [25, 25] }),
+    1000
   )
 })
 
@@ -70,7 +75,7 @@ test('resolveTicketCardPresentation - «Has ganado» cuadra con el reparto exact
   const participant = resolveTicketCardPresentation({
     prizeAmountCents: 2000, status: 'VALIDADO', userPercentage: 33.33, isOwner: false,
   })
-  assert.equal(owner.userPrizeFormatted, '6,68 €')
+  assert.equal(owner.userPrizeFormatted, '6,66 €') // v1.39.2: mismo importe visible para todos
   assert.equal(participant.userPrizeFormatted, '6,66 €')
 })
 
@@ -81,7 +86,7 @@ test('buildPrizesSummary - el depositario cuenta invitaciones pendientes en el r
   }] as never
   const shares = [{ id: 's1', ticket_id: 't1', user_id: 'u1', role: 'PROPIETARIO', status: 'ACEPTADA', percentage: 33.34, prize_paid_confirmed: false }] as never
   const summary = buildPrizesSummary(tickets, shares, new Set(), 'u1', { t1: [33.33, 33.33] })
-  assert.equal(summary.scrutinizedItems[0].userPrizeCents, 668)
+  assert.equal(summary.scrutinizedItems[0].userPrizeCents, 666) // v1.39.2
 })
 
 test('isNotificationTicketUnavailable - detecta avisos de décimos eliminados', () => {

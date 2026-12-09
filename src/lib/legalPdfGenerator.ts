@@ -60,6 +60,8 @@ export interface LegalPdfInput {
   photoBytes?: Uint8Array | null
   photoMimeType?: string | null
   participants: LegalPdfParticipantItem[]
+  /** v1.39.2: nota del resto por redondeo a cargo del propietario (null si no hay). */
+  amountsNote?: string | null
   events: LegalPdfEventItem[]
   handwrittenSigners?: HandwrittenSignaturePdfSigner[]
 }
@@ -84,6 +86,12 @@ export const PDF_DISCLAIMER_LINES = [
   'Documento privado entre los participantes. Mis Decimos no es una entidad certificadora, no vende loteria ni interviene',
   'en el cobro o reparto de premios. El unico resultado valido es la lista oficial de SELAE.',
 ]
+
+/** v1.39.2: los importes del PDF se redondean a la baja (nunca suman más del total). */
+export function floorEuros(amount: number): number {
+  const n = Number(amount) || 0
+  return Math.floor(n * 100 + 1e-6) / 100
+}
 
 /** v1.39.1: cláusula final de exención de responsabilidad (al final del documento). */
 export const PDF_LIABILITY_DISCLAIMER =
@@ -558,7 +566,7 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
       ? 'SIN RECLAMAR'
       : 'ACTIVA'
     const displayPct = isRenounced ? 0 : p.percentage
-    const displayAmount = isRenounced ? 0 : p.amountEuros
+    const displayAmount = isRenounced ? 0 : floorEuros(p.amountEuros)
 
     let sigText = 'Aceptacion estandar'
     if (isPending) {
@@ -581,6 +589,14 @@ export async function generateLegalCustodyPdf(input: LegalPdfInput): Promise<Uin
       drawText(legalName.slice(0, 38), margin, y, 7.8, fontRegular, muted)
     }
     y -= 14
+  }
+
+  if (input.amountsNote) {
+    for (const line of wrapPdfText(input.amountsNote, fontRegular, 7.5, contentWidth)) {
+      ensureSpace(12)
+      drawText(line, margin, y, 7.5, fontRegular, muted)
+      y -= 10
+    }
   }
 
   y -= 10
@@ -941,7 +957,7 @@ export async function generateHandwrittenAgreementPdf(input: HandwrittenPdfInput
       dark
     )
     drawText(
-      `Cuota: ${signer.percentage}% (${signer.amountEuros.toFixed(2)} €)   |   Estado: ${signer.status}`,
+      `Cuota: ${signer.percentage}% (${floorEuros(signer.amountEuros).toFixed(2)} €)   |   Estado: ${signer.status}`,
       margin + 10,
       y - 28,
       8.3,

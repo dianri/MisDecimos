@@ -37,6 +37,7 @@ import {
 } from '../../lib/scannedPhotoHelper'
 import { getShareDisplayName } from '../../lib/shareDisplayHelper'
 import { buildSignatureRows, type SignatureRowTone } from '../../lib/signatureRows'
+import { computeDisplayShares, formatRemainderNote } from '../../lib/shareAmountAllocation'
 import {
   buildShareChangeHistory,
   keepLatestHandwrittenPerSigner,
@@ -684,7 +685,24 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
       const verificationCode =
         certification?.verification_code || latestHandwritten[0]?.verification_code || 'LEGAL'
 
+      // v1.39.2: en el PDF todos ven el mismo % e importe (a la baja); el resto se indica en una nota
+      const pdfTotalCents = Math.round(Number(ticket.ticket_price || 20) * 100)
+      const isActivePdfShare = (st: string | null | undefined) => {
+        const v = String(st || '').trim().toUpperCase()
+        return !['RENUNCIADA', 'CANCELADA', 'RECHAZADA', 'CANCELLED', 'REJECTED', 'DECLINED'].includes(v)
+      }
+      const pdfDisplay = computeDisplayShares(pdfTotalCents, [
+        ...shares
+          .filter((s) => isActivePdfShare(s.status))
+          .map((s) => ({ id: s.id, percentage: Number(s.percentage), isOwner: s.role === 'PROPIETARIO' })),
+        ...activePendingInvites.map((inv) => ({ id: inv.id, percentage: Number(inv.percentage), isOwner: false })),
+      ])
+      const pdfPct = (id: string, fallback: number) => pdfDisplay.byId.get(id)?.percentage ?? fallback
+      const pdfEuros = (id: string, pct: number) =>
+        (pdfDisplay.byId.get(id)?.cents ?? Math.floor((pdfTotalCents * Math.round(pct * 100)) / 10_000)) / 100
+
       const pdfBytes = await generateLegalCustodyPdf({
+        amountsNote: formatRemainderNote(pdfDisplay),
         ticket: {
           id: ticket.id,
           number: ticket.number,
@@ -713,8 +731,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             })
             .map((s, idx) => {
               const isRenounced = s.status === 'RENUNCIADA'
-              const pct = isRenounced ? 0 : Number(s.percentage)
-              const amountEuros = isRenounced ? 0 : (Number(ticket.ticket_price || 20) * pct) / 100
+              const pct = isRenounced ? 0 : pdfPct(s.id, Number(s.percentage))
+              const amountEuros = isRenounced ? 0 : pdfEuros(s.id, pct)
               const sigEv = participantSignatureByShareId.get(s.id)
               const hwEv =
                 s.role === 'PROPIETARIO'
@@ -759,14 +777,14 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               }
             }),
           ...activePendingInvites.map((inv, idx) => {
-            const pct = Number(inv.percentage)
+            const pct = pdfPct(inv.id, Number(inv.percentage))
             const displayName = getShareDisplayName(inv, participantShares.length + idx)
             return {
               name: displayName,
               appName: displayName,
               legalName: null,
               percentage: pct,
-              amountEuros: (Number(ticket.ticket_price || 20) * pct) / 100,
+              amountEuros: pdfEuros(inv.id, pct),
               status: 'PENDIENTE',
               isOwner: false,
               signedNif: null,
@@ -811,7 +829,8 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
               ? shares.find((s) => s.role === 'PROPIETARIO')
               : shares.find((s) => s.id === hw.participation_id) ||
                 shares.find((s) => s.user_id === hw.signer_user_id && s.role === 'PARTICIPANTE')
-          const pct = Number(share?.percentage ?? (hw.signer_role === 'custodian' ? 100 : 0))
+          const rawPct = Number(share?.percentage ?? (hw.signer_role === 'custodian' ? 100 : 0))
+          const pct = share ? pdfPct(share.id, rawPct) : rawPct
           const effective = resolveEffectiveSignerIdentity({
             signerRole: hw.signer_role,
             participationId: hw.participation_id,
@@ -826,7 +845,7 @@ export const LegalCertificationTab: React.FC<LegalCertificationTabProps> = ({
             nif: effective.nif,
             phone: hw.phone,
             percentage: pct,
-            amountEuros: (Number(ticket.ticket_price || 20) * pct) / 100,
+            amountEuros: share ? pdfEuros(share.id, pct) : Math.floor(pdfTotalCents * pct) / 10_000,
             status: share?.status || 'ACEPTADA',
             signaturePngBase64: hw.signature_image_b64,
             signatureSha256: hw.signature_sha256,

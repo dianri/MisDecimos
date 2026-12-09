@@ -10,6 +10,8 @@
  *   -> 6,68 € + 6,66 € + 6,66 € = 20,00 € (antes se mostraba 6,67 × 3 = 20,01 €).
  */
 
+import { visibleOwnerPercent } from './sharingRules.ts'
+
 /** Porcentaje en centésimas enteras (33.33 -> 3333) para evitar errores de coma flotante. */
 function toBasisPoints(percentage: number): number {
   const value = Number(percentage)
@@ -89,7 +91,69 @@ export function userShareCents(params: {
 }): number {
   if (!params.isOwner) return participantShareCents(params.totalCents, params.percentage)
   if (params.otherPercentages) {
+    // v1.39.2: en un reparto igual el propietario ve lo mismo que los demás (redondeo a la baja)
+    const visible = visibleOwnerPercent(params.percentage, params.otherPercentages)
+    if (visible !== params.percentage) return participantShareCents(params.totalCents, visible)
     return ownerShareCents(params.totalCents, params.percentage, params.otherPercentages)
   }
   return Math.round((Math.max(0, params.totalCents) * toBasisPoints(params.percentage)) / 10_000)
+}
+
+/* ------------------------------------------------------------------------- */
+/* Importes visibles iguales (v1.39.2)                                        */
+/* ------------------------------------------------------------------------- */
+
+export interface DisplayShareItem {
+  /** Porcentaje que se muestra (el del propietario sin las centésimas sobrantes). */
+  percentage: number
+  /** Importe que se muestra, siempre redondeado a la baja. */
+  cents: number
+}
+
+export interface DisplayShares {
+  byId: Map<string, DisplayShareItem>
+  /** Céntimos que no se muestran por el redondeo a la baja (a cargo del propietario). */
+  remainderCents: number
+  /** Centésimas de porcentaje que no se muestran (a cargo del propietario). */
+  remainderPercent: number
+}
+
+/**
+ * v1.39.2: lo que ven los usuarios. En un reparto a partes iguales todos ven el mismo
+ * porcentaje y el mismo importe (p. ej. 33,33 % y 6,66 € de 20 €), redondeado a la baja.
+ * El propietario se queda internamente el resto (0,01 % y 0,02 €), que solo se indica en el PDF.
+ */
+export function computeDisplayShares(totalCents: number, slices: ShareSlice[]): DisplayShares {
+  const total = Math.max(0, Math.round(Number(totalCents) || 0))
+  const others = slices.filter((s) => !s.isOwner).map((s) => Number(s.percentage) || 0)
+  const byId = new Map<string, DisplayShareItem>()
+  let shownBp = 0
+  let realBp = 0
+  let shownCents = 0
+  for (const slice of slices) {
+    const real = Number(slice.percentage) || 0
+    const pct = slice.isOwner ? visibleOwnerPercent(real, others) : real
+    const cents = participantShareCents(total, pct)
+    byId.set(slice.id, { percentage: pct, cents })
+    shownBp += toBasisPoints(pct)
+    realBp += toBasisPoints(real)
+    shownCents += cents
+  }
+  const realCents = Math.round((total * Math.min(10_000, realBp)) / 10_000)
+  return {
+    byId,
+    remainderCents: Math.max(0, realCents - shownCents),
+    remainderPercent: Math.max(0, realBp - shownBp) / 100,
+  }
+}
+
+/** Texto de la nota del PDF; null si no hay resto. */
+export function formatRemainderNote(display: Pick<DisplayShares, 'remainderCents' | 'remainderPercent'>): string | null {
+  if (display.remainderCents <= 0 && display.remainderPercent <= 0) return null
+  const pct = display.remainderPercent.toLocaleString('es-ES', { maximumFractionDigits: 2 })
+  const eur = (display.remainderCents / 100).toLocaleString('es-ES', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return `Resto por redondeo (${pct} % · ${eur} €) a cargo del propietario: todas las participaciones se muestran con el mismo importe redondeado a la baja.`
 }

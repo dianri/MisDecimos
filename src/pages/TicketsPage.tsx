@@ -632,7 +632,8 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       ...buildDeleteTicketConfirmConfig(ticketNumber),
       onConfirm: async () => {
         try {
-          const { error } = await supabase.from('tickets').delete().eq('id', ticketId)
+          // v1.39.2: el servidor comprueba las reglas y confirma el borrado
+          const { error } = await supabase.rpc('delete_own_ticket', { p_ticket_id: ticketId })
           if (error) throw error
 
           setToastVariant('success')
