@@ -76,8 +76,8 @@ test('perfil: fila «Cuenta» con métodos de acceso y eliminar cuenta; sin text
   assert.ok(src.indexOf("id: 'ayuda'") < src.indexOf("id: 'cuenta'"))
   const cuenta = src.slice(src.indexOf("activeSection === 'cuenta'"), src.indexOf("activeSection === 'archivados'"))
   assert.match(cuenta, /Métodos de acceso/)
-  assert.match(cuenta, /Eliminar mi cuenta/)
-  assert.match(cuenta, /Solicitar la eliminación/)
+  // v1.40.0: la eliminación es automática desde la tarjeta AccountDeletionCard.
+  assert.match(cuenta, /<AccountDeletionCard/)
   assert.doesNotMatch(src, /isDeleteAccountOpen/)
   assert.match(src, /Activar notificaciones/)
   assert.doesNotMatch(src, /Notificaciones Push de Sorteos y Participaciones/)
