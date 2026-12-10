@@ -9,6 +9,7 @@ import { getLegalPageFromPath } from './lib/legalPages'
 import { isTesterPagePath } from './lib/testerSignup'
 import { isHelpPagePath } from './lib/supportMessage'
 import { AppShell } from './components/layout/AppShell'
+import { TermsReacceptanceGate } from './components/common/TermsReacceptanceGate'
 import { BiometricLockScreen } from './components/auth/BiometricLockScreen'
 import { registerVisibilitySessionRefresh } from './lib/sessionManager'
 import { useAutoAppUpdate } from './hooks/useAutoAppUpdate'
@@ -147,6 +148,7 @@ const AppContent: React.FC = () => {
   return (
     <>
       <AppShell />
+      <TermsReacceptanceGate />
       {isBiometricLocked && user?.id && (lockHasBiometric || lockHasPin) && (
         <BiometricLockScreen
           userId={user.id}

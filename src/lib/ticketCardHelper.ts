@@ -227,3 +227,14 @@ export function resolveInitialHomeFilter(params: {
   if (params.ownCount === 0 && params.participationCount > 0) return 'participaciones'
   return null
 }
+
+/**
+ * v1.41.0: vista previa de las notas privadas en la tarjeta de la lista.
+ * Una sola línea (saltos y espacios colapsados); `null` si no hay notas.
+ * El recorte con «…» lo hace el CSS (`truncate`) según el ancho disponible.
+ */
+export function resolveCardNotePreview(notes?: string | null): string | null {
+  if (typeof notes !== 'string') return null
+  const compact = notes.replace(/\s+/g, ' ').trim()
+  return compact.length > 0 ? compact : null
+}

@@ -89,6 +89,9 @@ flowchart TD
 
 ---
 
+### Aceptar los Términos actualizados (v1.41.0)
+- Si se publica una versión nueva de los Términos y Condiciones (`CURRENT_TERMS_VERSION`, hoy `2026-12-v3`), quien ya tenía sesión ve al abrir la app una ventana que no se puede cerrar: **«Hemos actualizado los Términos y Condiciones de Uso»**, con el texto completo y un enlace a la Política de Privacidad. **«Acepto los Términos y Condiciones»** guarda la aceptación y deja seguir; **«No acepto, cerrar sesión»** cierra la sesión. Si la app está bloqueada con huella o código, primero se desbloquea.
+
 ## 2. Estructura Base y Navegación
 
 - **Componente Contenedor:** [`src/components/layout/AppShell.tsx`](../src/components/layout/AppShell.tsx)
@@ -148,6 +151,7 @@ flowchart TD
     - Muestra primero los décimos premiados de mayor a menor importe (con categoría oficial y cuota del usuario) y a continuación los ya comprobados sin premio (`Comprobado · Sin premio`, `0,00 €`) ordenados del sorteo más reciente al más antiguo. Al pulsar cualquier fila navega a `/billetes/:id`.
 - **Listado Principal Único y Unificado:** `TicketsPage.tsx` muestra en una sola lista unificada todos los décimos propios activos y las participaciones aceptadas activas sin pestañas ni filtros superiores; los décimos archivados se consultan, restauran o eliminan desde **Mi Perfil** (`/perfil`).
 - **Diseño de Tarjetas en el Listado (`<TicketListItemCard />`):**
+  - **Notas en la tarjeta (v1.41.0):** si el usuario tiene notas privadas en ese décimo o participación, aparecen al final de la tarjeta en una sola línea discreta, en cursiva con el icono de nota y cortadas con «…» si no caben (en Décimos, Participaciones y Premiados). Sin notas no se muestra nada.
   - **Icono Oficial de Décimo (`<DecimoIcon />`):** Representación rectangular limpia sin muescas laterales de tómbola, con marco interior, sello circular y líneas de numeración (usado también en la navegación inferior y pestañas).
   - **Filos Laterales de Deslizamiento:** Borde izquierdo verde (`border-l-4 border-l-emerald-600`) y derecho rojo (`border-r-4 border-r-rose-500`) en cada tarjeta (`rounded-2xl overflow-hidden`) indicando visualmente los gestos de **Archivar** y **Eliminar**.
   - **Tarjetas Pendientes o No Premiadas:** Contenedor blanco minimalista (`bg-white rounded-2xl`), icono de décimo o archivo en esquina superior izquierda, recuadro de número central en gris claro (`bg-gray-50/90`) y pie de tarjeta con botones de acción rápida aislados.
