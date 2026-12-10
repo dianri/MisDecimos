@@ -1,4 +1,4 @@
-export const CURRENT_TERMS_VERSION = '2026-12-v2'
+export const CURRENT_TERMS_VERSION = '2026-12-v3'
 
 /** Aviso breve de no responsabilidad que se muestra en Acuerdo y en Ayuda (detalle en el punto 7 de los Términos). */
 export const USAGE_DISCLAIMER =
@@ -12,7 +12,7 @@ export interface TermsSection {
   body: string
 }
 
-// v1.39.2: texto facilitado por el propietario (versión 2026-12-v2). Los párrafos se separan con «\n\n».
+// v1.41.0: texto facilitado por el propietario (versión 2026-12-v3, 10 dic 2026). Los párrafos se separan con «\n\n».
 export const TERMS_AND_CONDITIONS_SECTIONS: TermsSection[] = [
   {
     id: "objeto",
@@ -26,24 +26,28 @@ export const TERMS_AND_CONDITIONS_SECTIONS: TermsSection[] = [
     id: "acceso",
     title: "2. Acceso, cuentas y uso aceptable",
     body: [
-      "El acceso y uso de Mis Décimos están reservados exclusivamente a personas mayores de 18 años con plena capacidad legal para contratar. El acceso puede realizarse mediante cuenta de Google, identificación con usuario y código enviado al correo electrónico o mediante credenciales/contraseña, según las opciones habilitadas en cada momento.",
+      "El acceso y uso de Mis Décimos están reservados exclusivamente a personas mayores de 18 años con plena capacidad legal para contratar. El acceso puede realizarse mediante cuenta de Google, identificación con usuario y código enviado al correo electrónico o mediante contraseña/credenciales, según las opciones habilitadas en cada momento.",
       "Eres responsable de mantener la confidencialidad y seguridad de tu correo electrónico, contraseña, sesión y dispositivos desde los que accedas, así como de la veracidad de los datos que indiques. Queda prohibido utilizar la aplicación para fines ilícitos, fraudes, suplantación de identidad, reventa comercial no autorizada, envío masivo o no deseado de invitaciones, extracción automatizada de datos (scraping), interferencias técnicas o cualquier uso que perjudique a terceros o al servicio. Mis Décimos podrá suspender o restringir cuentas ante usos indebidos o contrarios a estos Términos.",
     ].join('\n\n'),
   },
   {
     id: "decimo-fisico",
-    title: "3. Décimo físico, repartos, archivo y blindaje ante eliminaciones no previstas",
+    title: "3. Décimo físico, invitaciones, renuncias, archivo y contingencias técnicas",
     body: [
-      "El décimo físico original es el único documento válido para solicitar y cobrar premios conforme a la normativa vigente, y su tenencia, conservación y custodia física corresponden exclusivamente a quien lo tenga en su poder. Registrar un décimo, enviar o aceptar una invitación de participación o marcar estados (como pendiente de cobro, cobrado o archivado) son funciones de organización y constancia privada entre los participantes, y no suponen garantía de pago, entrega del boleto ni cumplimiento por parte de terceros.",
-      "Cuando un décimo o participación se comparte, el registro no se elimina mediante borrado ordinario, sino que únicamente puede archivarse para mantener su constancia dentro de la aplicación. No obstante, al tratarse de un sistema digital y de una PWA, pueden producirse errores de software, fallos de red o sincronización, o secuencias inesperadas de eventos que provoquen la pérdida, alteración o eliminación accidental o no prevista de algún dato o registro. En tales supuestos, Mis Décimos no garantiza la recuperación íntegra de la información afectada ni asume responsabilidad por los perjuicios derivados de dicha incidencia técnica, más allá de procurar subsanar el fallo cuando sea detectado. Se recomienda a los usuarios descargar y conservar copia de sus PDFs y comprobantes relevantes.",
+      "El décimo físico original es el único documento válido para solicitar y cobrar premios conforme a la normativa vigente, y su tenencia, conservación y custodia física corresponden en todo caso a quien lo tenga en su poder. Registrar un décimo, enviar o aceptar una invitación de participación o marcar estados son funciones de organización y constancia privada entre los participantes, y no suponen garantía de pago, entrega del boleto ni cumplimiento por parte de terceros.",
+      "Rechazo de invitaciones: Si se rechaza una invitación pendiente, pasa a estado rechazada, puede generarse una nueva invitación con ese porcentaje (o revertirse al propietario si el décimo ya se comprobó) y queda constancia en el registro cronológico, sin que otros partícipes accedan a invitaciones pendientes ni a sus códigos.",
+      "Renuncia a participaciones: No es posible renunciar a una participación aceptada si el décimo está liquidado o tiene un premio pendiente de cobro; si la participación se firmó con certificado, la renuncia exige también firma. Al renunciar, la cuota pasa a 0 %, puede generarse una nueva invitación (o volver al propietario si ya se comprobó), se notifica al propietario y queda anotado en la auditoría, dejando el usuario de ver el décimo y manteniendo intactos los derechos, firmas e historial del resto de participantes.",
+      "Archivo y no borrado en compartidos: En los décimos o participaciones compartidos no procede el borrado ordinario, sino el archivo para preservar la trazabilidad del reparto.",
+      "Blindaje ante fallos o secuencias inesperadas: Al tratarse de un sistema digital y de una PWA, pueden producirse errores de software, fallos de red o sincronización, o secuencias inesperadas de eventos que provoquen la pérdida, alteración o eliminación accidental o no prevista de algún dato o registro. En tales supuestos, Mis Décimos no garantiza la recuperación íntegra de la información afectada ni asume responsabilidad por los perjuicios derivados de dicha incidencia técnica, más allá de procurar subsanar el fallo cuando sea detectado. Se recomienda a los usuarios descargar y conservar copia de sus PDFs y comprobantes relevantes.",
     ].join('\n\n'),
   },
   {
     id: "acuerdo",
     title: "4. Sección «Acuerdo», PDF descargable, firma táctil y AutoFirma",
     body: [
-      "La sección «Acuerdo» permite registrar información de contexto entre participantes y generar un documento PDF descargable con fines de constancia privada. Las firmas táctiles se capturan directamente en el navegador o dispositivo del cliente tal y como las introduce el usuario. Cuando se utilice firma mediante certificado digital a través de la plataforma AutoFirma, la operación se apoya en dicha plataforma y en los certificados y entornos del propio usuario.",
-      "Mis Décimos no es entidad certificadora, no da fe pública, no valida la autenticidad ni la tenencia del décimo físico original ni garantiza la validez o eficacia probatoria que terceros, entidades financieras, administraciones o tribunales puedan otorgar al PDF o a las firmas incorporadas. Asimismo, Mis Décimos no controla ni garantiza la disponibilidad, compatibilidad o correcto funcionamiento de AutoFirma ni de los certificados digitales en todos los dispositivos, sistemas o navegadores, siendo responsabilidad exclusiva del usuario la custodia y el uso legítimo de sus propios certificados y dispositivos. Cualquier disputa o desacuerdo entre participantes deberá resolverse directamente entre ellos.",
+      "La sección «Acuerdo» permite visualizar el estado y las firmas en la aplicación y generar un documento PDF descargable con fines de constancia privada (incluyendo datos del décimo, partícipes, firmas, registro cronológico/de cambios y advertencias). El PDF se genera en el dispositivo o navegador del usuario al solicitar la descarga a partir de los datos registrados y no se almacena de forma permanente como archivo independiente en el servidor.",
+      "Las firmas táctiles se capturan en el navegador o dispositivo del cliente tal y como las introduce el usuario, registrándose junto con el DNI/NIE indicado y su huella criptográfica (SHA-256). Cuando se utilice firma mediante certificado digital a través de AutoFirma, la firma se realiza en el dispositivo del usuario (sin que la clave privada salga de su entorno) mediante un intercambio temporal, y la firma resultante es validada en servidor frente a la relación con el décimo, el acto firmado, la validez de la firma y una autoridad admitida, tomándose los datos identificativos del propio certificado.",
+      "Mis Décimos no es entidad certificadora, no da fe pública, no valida la autenticidad ni la tenencia del décimo físico original ni garantiza la validez o eficacia probatoria que terceros, entidades financieras, administraciones o tribunales puedan otorgar al PDF o a las firmas incorporadas. Asimismo, Mis Décimos no controla ni garantiza la disponibilidad, compatibilidad o funcionamiento de AutoFirma ni de los certificados digitales en todos los dispositivos o navegadores, siendo responsabilidad exclusiva del usuario la custodia y el uso legítimo de sus dispositivos, claves y certificados. Cualquier disputa o desacuerdo entre participantes deberá resolverse directamente entre ellos.",
     ].join('\n\n'),
   },
   {
@@ -60,7 +64,7 @@ export const TERMS_AND_CONDITIONS_SECTIONS: TermsSection[] = [
     body: [
       "Conservas los derechos que te correspondan sobre los contenidos, imágenes o datos que aportes, declarando que cuentas con legitimación suficiente para ello y no infringes derechos de terceros. Concedes a Mis Décimos una licencia limitada, gratuita, no exclusiva y revocable para alojar, procesar, mostrar y generar los contenidos y documentos PDF solicitados para prestar el servicio.",
       "Todos los derechos de propiedad intelectual e industrial sobre la aplicación, su código, diseño, textos, marca y logotipos de Mis Décimos pertenecen a su titular o licenciantes, quedando prohibida su explotación o copia no autorizada.",
-      "El tratamiento de datos personales (como correo, datos de acceso, identificador de cuenta de Google si se emplea, trazos de firma o metadatos asociados) se rige por el RGPD (UE) 2016/679, la LOPDGDD 3/2018 y la Política de Privacidad de la aplicación, donde se detallan las finalidades, bases jurídicas, plazos, cesiones/encargados y el ejercicio de derechos. El uso de almacenamiento local o tecnologías similares vinculadas a la PWA y a la publicidad se regula en la información/política correspondiente.",
+      "El tratamiento de datos personales se rige por el RGPD (UE) 2016/679, la LOPDGDD 3/2018 y la Política de Privacidad de la aplicación, donde se detallan las finalidades, bases jurídicas, plazos, bloqueo/conservación en compartidos y ejercicio de derechos. El uso de almacenamiento local o tecnologías similares vinculadas a la PWA y a la publicidad se regula en la información/política correspondiente.",
     ].join('\n\n'),
   },
   {
@@ -117,4 +121,16 @@ export function hasAcceptedCurrentTerms(
     return true
   }
   return localAcceptedVersion === CURRENT_TERMS_VERSION
+}
+
+/**
+ * v1.41.0: hay que pedir de nuevo la aceptación cuando el perfil ya está cargado y ni el perfil ni
+ * la preferencia local tienen la versión vigente. Mientras el perfil carga (null) no se pide nada.
+ */
+export function needsTermsReacceptance(
+  profile?: { terms_version?: string | null; terms_accepted_at?: string | null } | null,
+  localAcceptedVersion?: string | null
+): boolean {
+  if (!profile) return false
+  return !hasAcceptedCurrentTerms(profile, localAcceptedVersion)
 }

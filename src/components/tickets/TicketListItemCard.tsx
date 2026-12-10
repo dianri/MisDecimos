@@ -1,7 +1,7 @@
 import React from 'react'
 import { formatDecimoCount, normalizeDecimoCount } from '../../lib/decimoCount'
 import type { Database } from '../../types/database.types'
-import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Banknote, Clover, Calendar, Search, Loader2, Users, CheckCircle2, ShieldCheck, StickyNote } from 'lucide-react'
 import {
   formatDrawLabel,
   isTicketChecked,
@@ -29,6 +29,8 @@ export interface TicketListItemCardProps {
   isCheckingPrize?: boolean
   isTogglingCollected?: boolean
   sealStatus?: TicketSealStatus
+  /** v1.41.0: notas privadas del usuario en una línea (solo si tiene). */
+  notePreview?: string | null
   onClick?: (ticketId: string) => void
   onSealClick?: (ticketId: string) => void
   onShareClick?: (ticketId: string, hasParticipations: boolean) => void
@@ -49,6 +51,7 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
   isCheckingPrize = false,
   isTogglingCollected = false,
   sealStatus,
+  notePreview,
   onClick,
   onSealClick,
   onShareClick,
@@ -317,6 +320,18 @@ export const TicketListItemCard: React.FC<TicketListItemCardProps> = ({
               : `Tu cuota: ${userPercentage}%`}
           </span>
         </div>
+
+        {notePreview && (
+          <div
+            className={`flex items-center gap-1.5 min-w-0 text-[11px] ${secondaryTextClass}`}
+            title={notePreview}
+          >
+            <StickyNote className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate italic" aria-label={`Notas: ${notePreview}`}>
+              {notePreview}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

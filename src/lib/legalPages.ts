@@ -12,11 +12,11 @@ import {
 export type LegalPageKind = 'privacidad' | 'terminos' | 'eliminar-cuenta'
 
 export const LEGAL_CONTACT_EMAIL = 'privacidad@misdecimos.es'
-export const PRIVACY_POLICY_VERSION = '2026-12-v2'
-/** v1.40.0: privacidad y eliminación de cuenta actualizadas por la eliminación automática. */
-export const LEGAL_LAST_UPDATED = '9 de diciembre de 2026'
-/** v1.39.2: Términos versión 2026-12-v2. */
-export const TERMS_LAST_UPDATED = '9 de diciembre de 2026'
+export const PRIVACY_POLICY_VERSION = '2026-12-v3'
+/** v1.41.0: Política de Privacidad 2026-12-v3 (la eliminación de cuenta se actualizó el 9 dic). */
+export const LEGAL_LAST_UPDATED = '10 de diciembre de 2026'
+/** v1.41.0: Términos versión 2026-12-v3. */
+export const TERMS_LAST_UPDATED = '10 de diciembre de 2026'
 
 export const LEGAL_PATHS: Record<LegalPageKind, string> = {
   privacidad: '/privacidad',
@@ -35,56 +35,80 @@ export function getLegalPageFromPath(pathname: string | null | undefined): Legal
 
 export const PRIVACY_POLICY_TITLE = 'Política de Privacidad'
 
+// v1.41.0: texto facilitado por el propietario (versión 2026-12-v3, 10 dic 2026).
 export const PRIVACY_POLICY_SECTIONS: TermsSection[] = [
   {
-    id: 'responsable',
-    title: '1. Responsable del tratamiento',
-    body: `El responsable de los datos tratados en MisDécimos (https://www.misdecimos.es) es el titular del servicio. Para cualquier consulta sobre privacidad o para ejercer tus derechos puedes escribir a ${LEGAL_CONTACT_EMAIL}.`,
+    id: "responsable",
+    title: "1. Responsable del tratamiento",
+    body: [
+      "El responsable del tratamiento de los datos personales recabados a través de Mis Décimos (tanto en su versión web/PWA en https://www.misdecimos.es como en sus aplicaciones móviles asociadas, incluida la app para Android en Google Play) es el desarrollador y responsable del servicio Mis Décimos. Para cualquier consulta relacionada con la privacidad, el funcionamiento del servicio o el ejercicio de tus derechos, puedes ponerte en contacto a través de privacidad@misdecimos.es.",
+    ].join('\n\n'),
   },
   {
-    id: 'datos',
-    title: '2. Qué datos tratamos',
-    body: 'Datos de cuenta: correo electrónico y, si entras con Google, el nombre, el correo y la foto de perfil que Google comparte con tu autorización. Datos que tú añades: nombre visible, foto de perfil, décimos (número, sorteo, fotografía del anverso), participaciones, notas privadas y, si decides firmar el acuerdo, la firma táctil, el DNI/NIE o los datos del certificado digital. Datos técnicos: registros de actividad necesarios para la trazabilidad de las participaciones y, si activas las notificaciones, el identificador de suscripción de tu dispositivo. Si te apuntas como tester de la app Android en https://www.misdecimos.es/testers, guardamos el correo y el nombre que indiques solo para invitarte a la prueba de Google Play; puedes pedir que los borremos en cualquier momento. Si nos escribes desde la pantalla de Ayuda de la app, guardamos tu mensaje junto con tu nombre visible, tu correo y la versión de la app solo para responderte.',
+    id: "datos",
+    title: "2. Qué datos tratamos y cómo se obtienen",
+    body: [
+      "Datos de cuenta y acceso: correo electrónico, identificadores de autenticación o credenciales/códigos de acceso según el método empleado (cuenta de Google, acceso con usuario y código al correo o contraseña), así como el nombre, correo y foto de perfil que Google comparta si eliges iniciar sesión con Google.",
+      "Datos que introduces o generas en la aplicación: nombre visible, foto de perfil, datos de décimos o boletos (número, sorteo, imágenes asociadas), participaciones, notas privadas, estados y registros de actividad/auditoría.",
+      "Datos de acuerdos y firmas: cuando utilizas la sección «Acuerdo», se tratan los datos necesarios para dejar constancia privada entre participantes y generar el PDF descargable en tu dispositivo: en firma táctil, el DNI/NIE que indiques, la imagen de la firma y su huella SHA-256; en firma con certificado digital a través de AutoFirma, la firma resultante, el DNI/NIE, nombre, emisor y número de serie extraídos del certificado y los eventos asociados (tras la validación correspondiente), sin que en ningún caso se almacene la clave privada del certificado.",
+      "Comunicaciones, pruebas y notificaciones: si activas notificaciones push, el identificador de suscripción de tu dispositivo; si solicitas acceso como tester de Android, el correo y nombre facilitados para la invitación; si escribes desde Ayuda o contacto, el contenido del mensaje, tu nombre visible, correo y versión de la aplicación.",
+    ].join('\n\n'),
   },
   {
-    id: 'finalidades',
-    title: '3. Para qué los usamos',
-    body: 'Para identificarte e iniciar sesión, gestionar tus décimos y las participaciones que compartes o recibes, comprobar los premios, enviarte avisos sobre tus décimos, generar los documentos de custodia que solicites y mantener un registro de auditoría que proteja a todas las partes. No vendemos tus datos ni los usamos para elaborar perfiles comerciales.',
+    id: "finalidades",
+    title: "3. Finalidades del tratamiento",
+    body: [
+      "Tratamos tus datos para: (a) crear y gestionar tu cuenta e iniciar sesión; (b) permitir el registro de décimos, invitaciones, cuotas, renuncias, archivo, comprobación orientativa de resultados y trazabilidad/auditoría entre participantes; (c) generar los documentos PDF que solicites en tu dispositivo y registrar los eventos de firma correspondientes; (d) enviarte avisos o notificaciones solicitadas y responder a tus consultas; y (e) mantener la seguridad, integridad y funcionamiento del servicio, así como cumplir obligaciones legales. No vendemos tus datos personales ni los empleamos para elaborar perfiles comerciales propios.",
+    ].join('\n\n'),
   },
   {
-    id: 'base-legal',
-    title: '4. Base legal',
-    body: 'La ejecución del servicio que solicitas al registrarte y aceptar los Términos y Condiciones (art. 6.1.b RGPD), tu consentimiento para funciones opcionales como las notificaciones o el inicio de sesión con Google (art. 6.1.a RGPD) y el interés legítimo en mantener la seguridad y la trazabilidad del servicio (art. 6.1.f RGPD).',
+    id: "base-legal",
+    title: "4. Base jurídica",
+    body: [
+      "Ejecución del servicio (art. 6.1.b RGPD): para prestar las funciones de cuenta, registro, participaciones, trazabilidad y generación de documentos solicitadas.",
+      "Consentimiento (art. 6.1.a RGPD): para funciones o canales opcionales como el inicio de sesión con Google, las notificaciones push, la inscripción como tester o el tratamiento de cookies/tecnologías no técnicas cuando resulte exigible.",
+      "Interés legítimo (art. 6.1.f RGPD): para garantizar la seguridad técnica, prevenir abusos o fraudes y proteger la integridad y trazabilidad de los décimos compartidos entre participantes (incluyendo el aplazamiento de la baja cuando existan décimos compartidos pendientes de sorteo o reparto de premios, o la conservación bloqueada de registros compartidos para la defensa de derechos de las partes).",
+      "Obligación legal (art. 6.1.c RGPD): cuando sea preciso atender requerimientos de autoridades o deberes legales aplicables.",
+    ].join('\n\n'),
   },
   {
-    id: 'compartir',
-    title: '5. Con quién se comparten',
-    body: 'Las personas con las que compartes un décimo ven tu nombre visible, tu foto y tu participación en ese décimo. Para prestar el servicio usamos proveedores que tratan los datos por nuestra cuenta: Supabase (base de datos, autenticación y almacenamiento), Vercel (alojamiento web), Resend (envío de correos de acceso), Google (solo si eliges entrar con Google) y los servicios de notificaciones push de tu navegador. Algunos pueden tratar datos fuera del Espacio Económico Europeo con las garantías adecuadas (cláusulas contractuales tipo de la Comisión Europea). Las fuentes de resultados de lotería no reciben datos personales.',
+    id: "compartir",
+    title: "5. Destinatarios, control de acceso y transferencias internacionales",
+    body: [
+      "En los décimos compartidos, los demás participantes ven la información vinculada al reparto (como nombre visible, foto, participación y eventos/firmas del acuerdo según corresponda). El acceso a los registros y certificaciones en la base de datos está restringido mediante políticas de control de acceso (RLS) a los participantes vinculados y a las funciones de servidor autorizadas.",
+      "Contamos con proveedores que actúan como encargados del tratamiento o prestadores técnicos necesarios para el servicio: Supabase (base de datos, autenticación y almacenamiento), Vercel (alojamiento web), Resend (envío de correos de acceso/comunicaciones), Google (si utilizas inicio de sesión con Google o a través de los servicios de distribución y notificaciones asociados a Google Play/Android) y los servicios de notificaciones push del navegador o dispositivo, así como, cuando corresponda, proveedores de publicidad o comprobación de resultados (sin cesión de datos personales a las fuentes de resultados). Algunos proveedores pueden tratar datos fuera del Espacio Económico Europeo bajo mecanismos válidos como Cláusulas Contractuales Tipo de la Comisión Europea u otras garantías adecuadas.",
+    ].join('\n\n'),
   },
   {
-    id: 'conservacion',
-    title: '6. Cuánto tiempo los conservamos',
-    body: 'Mientras mantengas tu cuenta. Si la eliminas, borraremos tus datos salvo los que deban conservarse por obligación legal o para la defensa de los derechos de las demás partes de un décimo compartido (tu nombre, tu participación, el registro de auditoría, los cobros, las firmas y el acuerdo), que se conservarán bloqueados hasta 5 años desde el sorteo. Si tienes un décimo compartido cuyo sorteo aún no se ha celebrado o con un premio sin repartir, la eliminación se aplaza hasta que termine, porque esos datos son necesarios para que las demás partes puedan reclamar su parte (artículo 17.3.e del RGPD).',
+    id: "conservacion",
+    title: "6. Conservación, bloqueo, eliminación de cuenta y purga a los 5 años",
+    body: [
+      "Conservamos los datos mientras mantengas activa tu cuenta y resulten necesarios para las finalidades descritas.",
+      "Eliminación de cuenta: puedes solicitarla desde Perfil → Cuenta → «Eliminar mi cuenta» (o escribiendo a privacidad@misdecimos.es si no puedes acceder). Si tienes décimos compartidos sin sortear o con premios pendientes de repartir, la eliminación se aplaza automáticamente (revisándose periódicamente) hasta que concluyan, para proteger a las demás partes; mientras tanto puedes seguir usando la app o cancelar la solicitud.",
+      "¿Qué ocurre al completarse la baja?: se eliminan o desactivan tus datos de acceso y perfil (correo, teléfono y foto), décimos no compartidos, notas, avisos, suscripciones push, mensajes de ayuda e invitaciones pendientes. En los décimos compartidos (incluso si eras el propietario), se conservan de forma bloqueada y restringida —para proteger la trazabilidad y los derechos de los demás partícipes— tu nombre tal como figuraba, tu participación, auditoría, cobros, firmas y datos de DNI/certificado, quedando correo y teléfono apartados únicamente para posibles requerimientos legales.",
+      "Purga a los 5 años: transcurridos 5 años desde el último sorteo vinculante, se purgan automáticamente los datos conservados de los décimos compartidos y el nombre pasa a mostrarse como «Usuario eliminado», salvo lo que deba conservarse por imperativo legal.",
+    ].join('\n\n'),
   },
   {
-    id: 'derechos',
-    title: '7. Tus derechos',
-    body: `Puedes ejercer los derechos de acceso, rectificación, supresión (para eliminar tu cuenta sigue los pasos de https://www.misdecimos.es/eliminar-cuenta), oposición, limitación del tratamiento y portabilidad escribiendo a ${LEGAL_CONTACT_EMAIL}, y retirar en cualquier momento los consentimientos que hayas dado. Si consideras que no hemos atendido tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`,
+    id: "derechos",
+    title: "7. Tus derechos",
+    body: [
+      "Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, así como retirar tu consentimiento en cualquier momento, escribiendo a privacidad@misdecimos.es (y consultando las instrucciones de baja en https://www.misdecimos.es/eliminar-cuenta). También tienes derecho a presentar una reclamación ante la Agencia Española de Protección de Datos (www.aepd.es).",
+    ].join('\n\n'),
   },
   {
-    id: 'almacenamiento-local',
-    title: '8. Almacenamiento en tu dispositivo',
-    body: 'La aplicación guarda en tu navegador lo imprescindible para funcionar: la sesión iniciada, tus preferencias (tema, aceptación de los términos) y, si lo activas, la configuración del bloqueo con huella o código de 4 dígitos, que nunca sale de tu dispositivo. No usamos cookies publicitarias ni de seguimiento. Si en el futuro se incorpora publicidad, esta política se actualizará y se pedirá tu consentimiento cuando sea necesario.',
+    id: "dispositivo",
+    title: "8. Almacenamiento en tu dispositivo, PWA, app móvil y publicidad",
+    body: [
+      "La aplicación (tanto en su versión web/PWA como en su versión móvil) utiliza almacenamiento local y caché en tu dispositivo para funcionar (sesión iniciada, preferencias como el tema o la aceptación de textos legales y, si lo activas, la configuración local de bloqueo por huella o código de 4 dígitos, que permanece en tu dispositivo). Asimismo, dado que la aplicación incluye publicidad, pueden emplearse tecnologías de almacenamiento o identificadores vinculados a la sesión, el funcionamiento técnico o la publicidad conforme a lo indicado en la información/política de cookies y almacenamiento aplicable y, cuando sea exigible por ley, previo tu consentimiento.",
+    ].join('\n\n'),
   },
   {
-    id: 'seguridad',
-    title: '9. Seguridad y menores',
-    body: 'Aplicamos medidas técnicas y organizativas para proteger tus datos (conexiones cifradas, control de acceso por usuario y registros inmutables). El servicio está reservado a mayores de 18 años; no tratamos conscientemente datos de menores.',
-  },
-  {
-    id: 'cambios',
-    title: '10. Cambios en esta política',
-    body: 'Podemos actualizar esta política por motivos legales o funcionales. Publicaremos la nueva versión en esta página indicando la fecha de actualización y, si el cambio es relevante, te lo comunicaremos en la aplicación.',
+    id: "seguridad",
+    title: "9. Seguridad, edad mínima y actualizaciones",
+    body: [
+      "Aplicamos medidas técnicas y organizativas acordes al riesgo (cifrado en tránsito, control de acceso por usuario/recurso, validación en servidor y registros de auditoría), sin que ningún sistema conectado a internet ofrezca seguridad absoluta. El servicio está destinado exclusivamente a mayores de 18 años. Actualizaremos esta Política cuando sea necesario por cambios legales, técnicos o funcionales, indicando siempre la fecha de la última revisión.",
+    ].join('\n\n'),
   },
 ]
 
