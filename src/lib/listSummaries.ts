@@ -83,7 +83,18 @@ export interface SignedSummary {
   signedPercent: number
 }
 
-/** Pestaña Participaciones: en cuántas he firmado el acuerdo (táctil o con certificado). */
+/**
+ * Décimos firmados por el propietario (certificado digital o firma táctil del depositario):
+ * los mismos que muestran el escudo dorado en la tarjeta (v1.41.1).
+ */
+export function buildCustodianSignedTicketIds(
+  certifiedTicketIds: Iterable<string>,
+  handwrittenCustodianTicketIds: Iterable<string>
+): Set<string> {
+  return new Set([...certifiedTicketIds, ...handwrittenCustodianTicketIds])
+}
+
+/** Pestaña Participaciones: en cuántas ha firmado el acuerdo el propietario (desde la v1.41.1). */
 export function buildSignedSummary(items: SummaryListItem[], signedTicketIds: ReadonlySet<string>): SignedSummary {
   const totalCount = items.length
   const signedCount = items.filter((item) => signedTicketIds.has(item.ticket.id)).length
