@@ -105,6 +105,8 @@ interface TicketsPageCacheEntry {
   allShares: OwnershipShareRow[]
   archivedTicketIds: Set<string>
   pendingInviteTicketIds: Set<string>
+  /** v1.41.3: % de invitaciones pendientes; sin él, «Jugado» salta (70 € → 69,98 €) al revalidar. */
+  pendingInvitePctByTicket: Record<string, number[]>
   certByTicketId: Record<string, string>
   hwCustodianTicketIds: Set<string>
   /** v1.41.0: notas privadas propias por décimo (vista previa en la tarjeta). */
@@ -148,7 +150,9 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   // info: aviso neutro con los colores de la app (ej. «el sorteo aún no se ha celebrado»)
   const [toastVariant, setToastVariant] = useState<'success' | 'warning' | 'info'>('success')
   // Porcentajes de invitaciones pendientes por décimo (para que el reparto en céntimos cuadre)
-  const [pendingInvitePctByTicket, setPendingInvitePctByTicket] = useState<Record<string, number[]>>({})
+  const [pendingInvitePctByTicket, setPendingInvitePctByTicket] = useState<Record<string, number[]>>(
+    () => cachedEntry?.pendingInvitePctByTicket ?? {}
+  )
   const [pendingInviteTicketIds, setPendingInviteTicketIds] = useState<Set<string>>(
     () => cachedEntry?.pendingInviteTicketIds ?? new Set()
   )
@@ -377,6 +381,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         allShares: nextShares,
         archivedTicketIds: nextArchivedIds,
         pendingInviteTicketIds: nextPendingInvites,
+        pendingInvitePctByTicket: nextPendingPct,
         certByTicketId: nextCertMap,
         hwCustodianTicketIds: nextHwCustodians,
         noteByTicketId: nextNotes,

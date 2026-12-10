@@ -1,6 +1,6 @@
 # Estado del Proyecto — MisDecimos
 
-**Versión actual:** `1.41.2` (Producción estable)  
+**Versión actual:** `1.41.3` (Producción estable)  
 **Última actualización:** 2026-12-10  
 **Rama de producción:** `main` (un tag por jornada, ver `AGENTS.md` §2)  
 **Rama de desarrollo:** `develop`  
@@ -65,6 +65,9 @@
 **Firma digital verificada en servidor (v1.18.2, punto 6 de la auditoría):**
 - Edge Function `verify-signature`: verifica la firma CMS (`pkijs`), el documento firmado (décimo, usuario, acto, cuota, foto; máximo 2 h de antigüedad) y la cadena del certificado hasta las raíces admitidas (FNMT, ACCV, Izenpe, Firmaprofesional; intermedios descargados solo de sus dominios). Migración `20261203180000_digital_signatures_server_only`: la app ya no puede insertar certificaciones ni eventos legales con certificado (comprobado en producción en transacción revertida: abusos bloqueados con 42501; manuscrita, aceptación y renuncia simple siguen permitidas).
 - Pendiente (opcional, cuando se decida): admitir el **DNIe** (añadir la raíz «AC RAIZ DNIE 2» a `trustedRoots.ts`) y otras autoridades si algún usuario las usa; hasta entonces su firma se rechaza con un mensaje claro. Probar en móvil AutoFirma y `.p12` con un certificado real.
+
+**«Jugado» sin salto al abrir (v1.41.3):**
+- La caché *stale-while-revalidate* de `TicketsPage` guarda también `pendingInvitePctByTicket`; antes se pintaba con los % pendientes vacíos (tu parte sin descontarlos) y se corregía al revalidar. Sin cambios de base de datos.
 
 **Aviso de compartir solo con invitaciones pendientes (v1.41.2):**
 - `resolveShareButtonNavigation` recibe `hasPendingInvites` (de `pendingInviteTicketIds`); sin pendientes navega sin `selectShareToShare`, así que el detalle no muestra el toast. Sin cambios de base de datos.

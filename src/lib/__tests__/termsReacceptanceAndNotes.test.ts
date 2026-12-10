@@ -56,3 +56,10 @@ test('Firmados en Participaciones (v1.41.1) - cuenta la firma del propietario, i
   assert.match(page, /buildCustodianSignedTicketIds\(Object\.keys\(certByTicketId\), hwCustodianTicketIds\)/)
   assert.doesNotMatch(page, /signedParticipationTicketIds/)
 })
+
+test('Caché de la lista (v1.41.3) - guarda los % de invitaciones pendientes para que «Jugado» no salte al abrir', () => {
+  const page = read('../../pages/TicketsPage.tsx')
+  assert.match(page, /pendingInvitePctByTicket: Record<string, number\[\]>/)
+  assert.match(page, /cachedEntry\?\.pendingInvitePctByTicket \?\? \{\}/)
+  assert.match(page, /pendingInvitePctByTicket: nextPendingPct,/)
+})
