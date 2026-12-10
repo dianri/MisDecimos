@@ -53,6 +53,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
    - La misma regla se aplica en el listado («Has ganado»), el detalle (Reparto y tarjeta de premio), Premios y los avisos de premio del servidor. Los avisos muestran los importes en formato español (`1.234,56 €`).
 5. **Alias Personalizados y Estado Visual `ENVIADA` (`custom_label`, `shared_at`):**
    - Por defecto las participaciones pendientes se numeran como `Participación 1`, `Participación 2`... (`getShareDisplayName`), pudiendo el propietario editar en cualquier momento su alias (`custom_label`) en `pending_invites` u `ownership_shares`.
+   - **Desde la v1.42.0** el alias es una **nota privada del propietario** (`share_owner_notes`, solo la lee él): en las participaciones **aceptadas** se muestra siempre el **nombre real** del partícipe, bloqueado (reparto, «Acuerdo» y PDF), y la nota aparece debajo como «Nota: …»; en las invitaciones **pendientes** la nota sirve de nombre provisional en la pantalla del propietario. Nadie más ve las notas.
    - Al compartir una invitación vía WhatsApp, sistema o copia de código, se registra `shared_at` para mostrar la píldora visual **`ENVIADA`** (`getShareBadgeState`) sin alterar el estado transaccional `status = 'PENDIENTE'`.
 
 ---
@@ -128,7 +129,7 @@ Un décimo (`public.tickets`) atraviesa los siguientes estados:
 ## 5 bis. Integridad: los datos críticos solo los cambia el servidor
 
 - Importes de premio, estado del décimo, datos del sorteo (número, serie, fracción, fecha, precio), porcentajes, roles y estados de participaciones e invitaciones **solo se modifican mediante las RPC del servidor**, que validan las reglas (reparto ≤ 100 %, permisos, auditoría).
-- Desde la app solo se escriben directamente: alias (`custom_label`) y marca de enviada (`shared_at`) de participaciones e invitaciones, y el cobro de la **propia** participación. Ningún usuario puede crear o borrar participaciones o invitaciones fuera de las RPC, ni añadirse a un décimo ajeno.
+- Desde la app solo se escriben directamente: notas privadas del propietario (`share_owner_notes`, desde la v1.42.0; antes el alias `custom_label`) y marca de enviada (`shared_at`) de participaciones e invitaciones, y el cobro de la **propia** participación. Ningún usuario puede crear o borrar participaciones o invitaciones fuera de las RPC, ni añadirse a un décimo ajeno.
 
 ---
 
