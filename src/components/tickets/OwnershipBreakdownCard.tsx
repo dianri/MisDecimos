@@ -67,9 +67,13 @@ export type OwnershipShare = Database['public']['Tables']['ownership_shares']['R
     avatar_url: string | null
     email: string | null
   } | null
+  /** v1.42.0: dónde está guardada la nota privada del propietario que se ve (solo propietario). */
+  owner_note_source?: OwnerNoteSource | null
 }
 
-export type PendingInvite = Database['public']['Tables']['pending_invites']['Row']
+export type PendingInvite = Database['public']['Tables']['pending_invites']['Row'] & {
+  owner_note_source?: OwnerNoteSource | null
+}
 
 interface OwnershipBreakdownCardProps {
   ticketId: string
@@ -115,7 +119,9 @@ import {
   getShareBadgeState,
   getShareDisplayName,
   sortSharesDeterministically,
+  type OwnerNoteSource,
 } from '../../lib/shareDisplayHelper'
+import { sanitizeText } from '../../lib/sanitize'
 
 /** «40 %», «33,34 %»: porcentaje en formato español sin decimales sobrantes. */
 function formatSharePercent(pct: number): string {
@@ -174,6 +180,8 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
   const [editingAlias, setEditingAlias] = useState<{
     table: 'pending_invites' | 'ownership_shares'
     id: string
+    /** Nota que se edita (v1.42.0): la propia o la heredada de la invitación aceptada. */
+    target: OwnerNoteSource
     value: string
     placeholder: string
     hasCustomLabel: boolean
@@ -191,10 +199,21 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
     }
     setIsSavingAlias(true)
     try {
-      const { error } = await supabase
-        .from(editingAlias.table)
-        .update({ custom_label: trimmed || null })
-        .eq('id', editingAlias.id)
+      // v1.42.0: nota privada del propietario (share_owner_notes), nunca en la participación
+      const note = sanitizeText(trimmed).slice(0, 80).trim()
+      const { target } = editingAlias
+      const { error } = note
+        ? await supabase
+            .from('share_owner_notes')
+            .upsert(
+              { ticket_id: ticketId, target_type: target.type, target_id: target.id, note },
+              { onConflict: 'target_type,target_id' }
+            )
+        : await supabase
+            .from('share_owner_notes')
+            .delete()
+            .eq('target_type', target.type)
+            .eq('target_id', target.id)
       if (error) throw error
       setEditingAlias(null)
       await onRefresh()
@@ -751,7 +770,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
         {participantShares.map((share, idx) => {
           const isMe = share.user_id === user?.id
           const shareDisplayName = isMe
-            ? share.custom_label?.trim() || share.profiles?.display_name || 'Tú (Participante)'
+            ? share.profiles?.display_name || 'Tú (Participante)'
             : getShareDisplayName(share, idx)
           const isEditingThisShare =
             editingAlias?.table === 'ownership_shares' && editingAlias.id === share.id
@@ -806,14 +825,29 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
 
                   <div>
                     <div className="flex items-center gap-2">
-                      {isEditingThisShare ? (
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      {/* v1.42.0: nombre real del partícipe, bloqueado */}
+                      <span className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {shareDisplayName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] border border-[#C5A880]/40 uppercase">
+                        Participante
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] text-[#3A5245] dark:text-[#7AA38D] font-medium mt-0.5">
+                      {signedShareIds?.has(share.id) && (
+                        <ShieldCheck className="h-3 w-3" aria-label="Firmada" />
+                      )}
+                      <span>ACEPTADA</span>
+                    </div>
+                    {isOwner && (
+                      <div className="mt-0.5" onClick={(e) => e.stopPropagation()}>
+                        {isEditingThisShare ? (
                           <input
                             type="text"
-                            maxLength={40}
+                            maxLength={80}
                             autoFocus
                             value={editingAlias.value}
-                            placeholder={editingAlias.placeholder}
+                            placeholder="Nota privada (solo la ves tú)"
                             disabled={isSavingAlias}
                             onFocus={(e) => {
                               if (editingAlias.hasCustomLabel) e.currentTarget.select()
@@ -826,46 +860,34 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                               if (e.key === 'Escape') setEditingAlias(null)
                             }}
                             onBlur={() => void handleSaveAlias()}
-                            className="px-2 py-0.5 text-xs font-bold rounded-lg border border-[#C5A880] bg-gray-50 dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#1D1D1F]/40 dark:placeholder:text-[#F5F5F7]/40 focus:outline-none w-36"
+                            className="px-2 py-0.5 text-[11px] rounded-lg border border-[#C5A880] bg-gray-50 dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#1D1D1F]/40 dark:placeholder:text-[#F5F5F7]/40 focus:outline-none w-44"
                           />
-                        </div>
-                      ) : (
-                        <>
-                          <span className="text-xs font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                            {shareDisplayName}
-                          </span>
-                          {isOwner && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                const existingCustom = share.custom_label?.trim() || ''
-                                setEditingAlias({
-                                  table: 'ownership_shares',
-                                  id: share.id,
-                                  value: existingCustom,
-                                  placeholder: shareDisplayName,
-                                  hasCustomLabel: Boolean(existingCustom),
-                                })
-                              }}
-                              aria-label="Editar nombre de participación"
-                              className="p-1 rounded-lg text-[#1D1D1F]/40 dark:text-[#F5F5F7]/40 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </button>
-                          )}
-                        </>
-                      )}
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-[#C5A880]/20 text-[#1D1D1F] dark:text-[#C5A880] border border-[#C5A880]/40 uppercase">
-                        Participante
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 text-[11px] text-[#3A5245] dark:text-[#7AA38D] font-medium mt-0.5">
-                      {signedShareIds?.has(share.id) && (
-                        <ShieldCheck className="h-3 w-3" aria-label="Firmada" />
-                      )}
-                      <span>ACEPTADA</span>
-                    </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const existingNote = share.custom_label?.trim() || ''
+                              setEditingAlias({
+                                table: 'ownership_shares',
+                                id: share.id,
+                                target: share.owner_note_source ?? { type: 'share', id: share.id },
+                                value: existingNote,
+                                placeholder: 'Nota privada',
+                                hasCustomLabel: Boolean(existingNote),
+                              })
+                            }}
+                            aria-label={share.custom_label?.trim() ? 'Editar nota privada' : 'Añadir nota privada'}
+                            className="inline-flex items-center gap-1 max-w-[12rem] text-[11px] text-[#1D1D1F]/55 dark:text-[#F5F5F7]/55 hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition cursor-pointer"
+                          >
+                            <Pencil className="h-3 w-3 shrink-0" />
+                            <span className="truncate italic">
+                              {share.custom_label?.trim() ? `Nota: ${share.custom_label.trim()}` : 'Añadir nota'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1138,6 +1160,7 @@ export const OwnershipBreakdownCard: React.FC<OwnershipBreakdownCardProps> = ({
                           setEditingAlias({
                             table: 'pending_invites',
                             id: invite.id,
+                            target: { type: 'invite', id: invite.id },
                             value: existingCustom,
                             placeholder: inviteDisplayName,
                             hasCustomLabel: Boolean(existingCustom),
