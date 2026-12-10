@@ -61,7 +61,7 @@ test('consumeSelectShareToast - dispara toast flotante al cargar décimo, evita 
   assert.equal(SELECT_SHARE_TOAST_TITLE, 'Selecciona una participación para compartir')
   assert.equal(
     SELECT_SHARE_TOAST_SUBTITLE,
-    'Pulsa sobre cualquiera de las participaciones de la lista para ver su enlace o código.'
+    'Pulsa una invitación pendiente para ver su enlace o código.'
   )
 
   // En segundo montaje (StrictMode) con alreadyTriggered=true no vuelve a dispararse
@@ -197,4 +197,23 @@ test('formatQuickPrizeCheckToast - sin fuentes remite al detalle del décimo (en
   )
   assert.equal(toast.type, 'warning')
   assert.match(toast.text, /Abre el décimo/)
+})
+
+test('resolveShareButtonNavigation (v1.41.2) - con todas las participaciones aceptadas abre el reparto sin aviso', () => {
+  const target = resolveShareButtonNavigation({
+    ticketId: 't9',
+    hasParticipations: true,
+    hasPendingInvites: false,
+    fromTab: 'decimos',
+  })
+  assert.deepEqual(target, { ticketId: 't9', state: { fromTab: 'decimos' } })
+  assert.equal(hasSelectShareToShareFlag(target.state), false)
+
+  const withPending = resolveShareButtonNavigation({
+    ticketId: 't9',
+    hasParticipations: true,
+    hasPendingInvites: true,
+    fromTab: 'decimos',
+  })
+  assert.equal(withPending.state.selectShareToShare, true)
 })

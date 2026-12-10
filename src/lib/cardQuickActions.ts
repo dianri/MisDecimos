@@ -36,9 +36,11 @@ export function hasThirdPartyParticipations(params: {
 export function resolveShareButtonNavigation(params: {
   ticketId: string
   hasParticipations: boolean
+  /** v1.41.2: invitaciones pendientes (las únicas con enlace o código que enviar). Por defecto, true. */
+  hasPendingInvites?: boolean
   fromTab: 'decimos' | 'participaciones' | 'archivados'
 }): ShareNavigationTarget {
-  const { ticketId, hasParticipations, fromTab } = params
+  const { ticketId, hasParticipations, hasPendingInvites = true, fromTab } = params
 
   if (!hasParticipations) {
     return {
@@ -48,6 +50,11 @@ export function resolveShareButtonNavigation(params: {
         openCreateShare: true,
       },
     }
+  }
+
+  // Todas aceptadas: no queda nada que compartir, abre el reparto sin aviso
+  if (!hasPendingInvites) {
+    return { ticketId, state: { fromTab } }
   }
 
   return {
@@ -61,7 +68,7 @@ export function resolveShareButtonNavigation(params: {
 
 export const SELECT_SHARE_TOAST_TITLE = 'Selecciona una participación para compartir'
 export const SELECT_SHARE_TOAST_SUBTITLE =
-  'Pulsa sobre cualquiera de las participaciones de la lista para ver su enlace o código.'
+  'Pulsa una invitación pendiente para ver su enlace o código.'
 
 /**
  * Extrae el flag selectShareToShare del estado de navegación del historial.

@@ -466,6 +466,7 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     const target = resolveShareButtonNavigation({
       ticketId,
       hasParticipations,
+      hasPendingInvites: pendingInviteTicketIds.has(ticketId),
       fromTab: activeTab,
     })
     onSelectTicket(target.ticketId, { state: target.state })
