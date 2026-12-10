@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react'
 import { computeSignedParties } from '../lib/signatureRows'
 import { useSearchParams } from '../hooks/useSearchParams'
 import { supabase } from '../lib/supabase'
@@ -55,6 +55,7 @@ import {
   X,
 } from 'lucide-react'
 import { isTicketChecked } from '../lib/ticketCardHelper'
+import { applyOwnerNotes, buildOwnerNotesMap, type OwnerNotesMap } from '../lib/shareDisplayHelper'
 
 type TicketRow = Database['public']['Tables']['tickets']['Row']
 
@@ -85,6 +86,13 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
   const [ticket, setTicket] = useState<TicketRow | null>(null)
   const [shares, setShares] = useState<OwnershipShare[]>([])
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([])
+  // v1.42.0: notas privadas del propietario por participación/invitación (share_owner_notes)
+  const [ownerNotes, setOwnerNotes] = useState<OwnerNotesMap>({})
+  // Solo el reparto del propietario muestra las notas; Acuerdo y PDF usan siempre los nombres reales
+  const notedBreakdown = useMemo(
+    () => applyOwnerNotes(shares, pendingInvites, ownerNotes),
+    [shares, pendingInvites, ownerNotes]
+  )
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([])
   const [certification, setCertification] = useState<TicketCertificationRow | null>(null)
   const [handwrittenSignatures, setHandwrittenSignatures] = useState<TicketHandwrittenSignatureRow[]>([])
@@ -410,6 +418,12 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
           .order('id', { ascending: true })
 
         if (invitesErr) console.error('Error cargando invitaciones pendientes:', invitesErr)
+        const { data: ownerNotesData, error: ownerNotesErr } = await supabase
+          .from('share_owner_notes')
+          .select('target_type, target_id, note')
+          .eq('ticket_id', ticketId)
+        if (ownerNotesErr) console.error('Error cargando notas privadas del reparto:', ownerNotesErr)
+        setOwnerNotes(buildOwnerNotesMap(ownerNotesData))
         const loadedInvites = invitesData || []
         setPendingInvites(loadedInvites)
         if (shareModalInvitationsRef.current.length > 0) {
@@ -428,6 +442,7 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
         }
       } else {
         setPendingInvites([])
+        setOwnerNotes({})
       }
 
       // 5. Cargar eventos de auditoría con perfil del actor
@@ -845,8 +860,8 @@ export const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
               decimoCount={ticket.decimo_count}
               ticketPrice={Number(ticket.ticket_price)}
               isOwner={isOwner}
-              shares={shares}
-              pendingInvites={pendingInvites}
+              shares={notedBreakdown.shares}
+              pendingInvites={notedBreakdown.invites}
               onRefresh={loadTicketDetails}
               onRenounced={handleShareRenounced}
               autoOpenCreateShare={autoOpenCreateShare}

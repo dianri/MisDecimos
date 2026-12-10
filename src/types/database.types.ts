@@ -370,6 +370,47 @@ export type Database = {
         }
         Relationships: []
       }
+      share_owner_notes: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          owner_id: string
+          target_id: string
+          target_type: string
+          ticket_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note: string
+          owner_id?: string
+          target_id: string
+          target_type: string
+          ticket_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string
+          owner_id?: string
+          target_id?: string
+          target_type?: string
+          ticket_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_owner_notes_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           app_version: string | null
