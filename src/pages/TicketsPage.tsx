@@ -62,7 +62,7 @@ import {
 import { userShareCents } from '../lib/shareAmountAllocation'
 import { buildPrizesSummary, formatEuroAmount } from '../lib/prizesSummary'
 import {
-  PARTICIPATION_SIGNED_EVENT_TYPES,
+  buildCustodianSignedTicketIds,
   buildSignedSummary,
   isSharedListItem,
   percentOf,
@@ -107,7 +107,6 @@ interface TicketsPageCacheEntry {
   pendingInviteTicketIds: Set<string>
   certByTicketId: Record<string, string>
   hwCustodianTicketIds: Set<string>
-  signedParticipationTicketIds: Set<string>
   /** v1.41.0: notas privadas propias por décimo (vista previa en la tarjeta). */
   noteByTicketId: Record<string, string>
   ticketLists: UserTicketListsAndMetrics
@@ -166,10 +165,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
   )
   const [hwCustodianTicketIds, setHwCustodianTicketIds] = useState<Set<string>>(
     () => cachedEntry?.hwCustodianTicketIds ?? new Set()
-  )
-  // Participaciones en las que he firmado el acuerdo (táctil o con certificado)
-  const [signedParticipationTicketIds, setSignedParticipationTicketIds] = useState<Set<string>>(
-    () => cachedEntry?.signedParticipationTicketIds ?? new Set()
   )
   const [noteByTicketId, setNoteByTicketId] = useState<Record<string, string>>(
     () => cachedEntry?.noteByTicketId ?? {}
@@ -336,7 +331,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
       const [
         { data: certsData },
         { data: hwCustodianData },
-        { data: mySignedEvents },
         { data: myNotesData },
       ] = await Promise.all([
         supabase.from('ticket_certifications').select('ticket_id, verification_code'),
@@ -344,11 +338,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
           .from('ticket_handwritten_signatures')
           .select('ticket_id')
           .eq('signer_role', 'custodian'),
-        supabase
-          .from('ticket_legal_events')
-          .select('ticket_id')
-          .eq('actor_user_id', user.id)
-          .in('event_type', [...PARTICIPATION_SIGNED_EVENT_TYPES]),
         // v1.41.0: mis notas privadas, en una sola consulta para toda la lista
         supabase.from('ticket_user_notes').select('ticket_id, notes').eq('user_id', user.id),
       ])
@@ -357,7 +346,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         const preview = resolveCardNotePreview(n.notes)
         if (preview) nextNotes[n.ticket_id] = preview
       }
-      const nextSignedParticipations = new Set((mySignedEvents || []).map((ev) => ev.ticket_id))
 
       const nextCertMap: Record<string, string> = {}
       for (const c of certsData || []) {
@@ -376,7 +364,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
 
       setCertByTicketId(nextCertMap)
       setHwCustodianTicketIds(nextHwCustodians)
-      setSignedParticipationTicketIds(nextSignedParticipations)
       setNoteByTicketId(nextNotes)
       setPendingInviteTicketIds(nextPendingInvites)
       setPendingInvitePctByTicket(nextPendingPct)
@@ -392,7 +379,6 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
         pendingInviteTicketIds: nextPendingInvites,
         certByTicketId: nextCertMap,
         hwCustodianTicketIds: nextHwCustodians,
-        signedParticipationTicketIds: nextSignedParticipations,
         noteByTicketId: nextNotes,
         ticketLists: metrics,
       })
@@ -814,8 +800,13 @@ export const TicketsPage: React.FC<TicketsPageProps> = ({
     [allTickets, allShares, archivedTicketIds, user?.id, pendingInvitePctByTicket]
   )
   const participationSignedSummary = useMemo(
-    () => buildSignedSummary(participationTickets, signedParticipationTicketIds),
-    [participationTickets, signedParticipationTicketIds]
+    // v1.41.1: «Firmados» = el propietario ha firmado (lo mismo que el escudo de la tarjeta)
+    () =>
+      buildSignedSummary(
+        participationTickets,
+        buildCustodianSignedTicketIds(Object.keys(certByTicketId), hwCustodianTicketIds)
+      ),
+    [participationTickets, certByTicketId, hwCustodianTicketIds]
   )
 
   const isAnyTicketsModalOpen =

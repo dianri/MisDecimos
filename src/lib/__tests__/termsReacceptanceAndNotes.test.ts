@@ -44,3 +44,15 @@ test('Política de privacidad v3 (v1.41.0) - 9 secciones del texto del propietar
   assert.equal(PRIVACY_POLICY_SECTIONS.length, 9)
   for (const s of PRIVACY_POLICY_SECTIONS) assert.ok(s.body.trim().length > 30)
 })
+
+test('Firmados en Participaciones (v1.41.1) - cuenta la firma del propietario, igual que el escudo', async () => {
+  const { buildCustodianSignedTicketIds, buildSignedSummary } = await import('../listSummaries.ts')
+  const signed = buildCustodianSignedTicketIds(['a'], new Set(['c']))
+  const items = [{ ticket: { id: 'a' } }, { ticket: { id: 'b' } }, { ticket: { id: 'c' } }, { ticket: { id: 'd' } }]
+  // b: solo yo he firmado mi participación → ya no cuenta
+  assert.deepEqual(buildSignedSummary(items as never, signed), { signedCount: 2, totalCount: 4, signedPercent: 50 })
+
+  const page = read('../../pages/TicketsPage.tsx')
+  assert.match(page, /buildCustodianSignedTicketIds\(Object\.keys\(certByTicketId\), hwCustodianTicketIds\)/)
+  assert.doesNotMatch(page, /signedParticipationTicketIds/)
+})
