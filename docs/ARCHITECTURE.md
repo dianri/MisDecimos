@@ -554,6 +554,11 @@ La identidad gráfica de **MisDecimos** evoluciona hacia una estética de orfebr
 - `<ListSummaryCard />` es la tarjeta común (etiqueta + píldora + barra) con tonos `gold`, `green` y `emerald`; `<PrizesHeroCard />` la usa para Premiados.
 - `SwipeableTicketCard` solo monta las capas de acción cuando el desplazamiento supera `SWIPE_REVEAL_THRESHOLD_PX` (4 px); la tarjeta (`resolveTicketCardPresentation`) ya no lleva filos `border-l`/`border-r` de colores.
 
+## Notas en las tarjetas y reaceptación de Términos (v1.41.0)
+- `TicketsPage.loadTickets` añade al `Promise.all` una consulta `ticket_user_notes (ticket_id, notes)` filtrada por `user_id` (RLS ya limita a las notas propias); el mapa `noteByTicketId` se guarda también en la caché *stale-while-revalidate*. `resolveCardNotePreview` (`ticketCardHelper.ts`) colapsa espacios y saltos; `TicketListItemCard` recibe `notePreview` y lo pinta con `truncate`.
+- `TermsReacceptanceGate` (montado en `App.tsx` tras `AppShell`) usa `needsTermsReacceptance(profile, versiónLocal)`: sin perfil no bloquea; con `terms_version` distinta de `CURRENT_TERMS_VERSION` (y sin aceptación local de la vigente) muestra un modal sin cierre (`z-[45]`, por debajo de `BiometricLockScreen` `z-50`). Aceptar hace `update` de `profiles.terms_accepted_at/terms_version` (columnas en la lista blanca de `guard_client_profiles`), guarda la versión local y llama a `refreshProfile`.
+- Textos legales `2026-12-v3`: `TERMS_AND_CONDITIONS_SECTIONS` (8) y `PRIVACY_POLICY_SECTIONS` (9) copiados literalmente de los documentos del propietario.
+
 ## Eliminación de cuenta automática (v1.40.0)
 
 - Migración `20261209150000_self_service_account_deletion`. RPC para la app (solo `authenticated`): `request_account_deletion()` → `{status: 'deleted', deleted_ticket_ids, kept_tickets}` o `{status: 'scheduled', requested_at, blocking_tickets[]}`; `get_account_deletion_status()`; `cancel_account_deletion()`. Internas (sin `EXECUTE` para `anon`/`authenticated`): `_account_deletion_blocking_tickets(uuid)`, `_account_deletion_blocking_json(uuid)`, `_execute_account_deletion(uuid)`, `process_account_deletions()`.
