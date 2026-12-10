@@ -83,7 +83,7 @@ test('perfil: fila «Cuenta» con métodos de acceso y eliminar cuenta; sin text
   assert.doesNotMatch(src, /Notificaciones Push de Sorteos y Participaciones/)
 })
 
-test('participaciones: «Firmados» cuenta las participaciones con el acuerdo firmado por mí', () => {
+test('participaciones: «Firmados» cuenta las participaciones con el acuerdo firmado (por el propietario desde v1.41.1)', () => {
   const items = ['a', 'b', 'c', 'd'].map((id) => ({ ticket: { id } })) as never[]
   assert.deepEqual(buildSignedSummary(items, new Set(['a', 'c', 'z'])), {
     signedCount: 2,
